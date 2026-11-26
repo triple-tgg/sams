@@ -9,6 +9,7 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { getInvoiceCurrency, type DraftInvoiceItem } from "@/lib/api/contract/invoiceApi";
+import { STICKY_TABLE_HEADER, STICKY_TABLE_WRAPPER } from "./stickyTable";
 
 interface DraftInvoiceTableProps {
     invoices: DraftInvoiceItem[];
@@ -48,8 +49,8 @@ export const DraftInvoiceTable = ({
     }
 
     return (
-        <Table>
-            <TableHeader>
+        <Table wrapperClassName={STICKY_TABLE_WRAPPER}>
+            <TableHeader className={STICKY_TABLE_HEADER}>
                 <TableRow className="bg-muted/50">
                     <TableHead className="w-[80px]">ITEM</TableHead>
                     <TableHead className="min-w-[300px]">DESCRIPTION</TableHead>

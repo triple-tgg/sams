@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { AttachFileStore } from '@/lib/api/hooks/useAttachFileUpload'
 
 export type SubmitPhase =
   | 'idle'
@@ -32,6 +33,8 @@ type StepContextType = {
   /** Fields the target step should mark as errors and focus once it mounts (consumed then cleared). */
   fixTargets?: FixFieldTarget[] | null
   setFixTargets?: (targets: FixFieldTarget[] | null) => void
+  /** Attachment list, kept while the form is open */
+  attachFileStore?: AttachFileStore
 }
 
 export const StepContext = createContext<StepContextType | undefined>(undefined)

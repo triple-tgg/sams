@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { thfRevisionService } from "@/lib/store/useThfRevisionStore";
+import { useThfWorkflowMutation } from "@/lib/api/hooks/useThfWorkflowMutation";
 import { requestRevisionApi } from "@/lib/api/lineMaintenances/thfRevision";
 import type { FlightItem } from "@/lib/api/flight/filghtlist.interface";
 
@@ -30,9 +30,26 @@ const CATEGORIES = [
 export function RequestRevisionModal({ open, onOpenChange, flight, onSuccess }: RequestRevisionModalProps) {
     const [category, setCategory] = useState<string>("Manpower");
     const [reason, setReason] = useState<string>("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const mutation = useThfWorkflowMutation({
+        mutationFn: (lineMaintenanceId: number) =>
+            requestRevisionApi(lineMaintenanceId, {
+                category,
+                reason: reason.trim(),
+                requestedBy: "Accounting Department",
+            }),
+        errorMessage: "Failed to submit revision request.",
+        onSuccess: () => {
+            toast.warning(`Revision request for THF ${flight?.thfNumber || ""} submitted`, {
+                description: "Maintenance can see this request on the Flight List page.",
+            });
+            onSuccess?.();
+            onOpenChange(false);
+            setReason("");
+        },
+    });
+    const isSubmitting = mutation.isPending;
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!flight) return;
 
@@ -41,46 +58,12 @@ export function RequestRevisionModal({ open, onOpenChange, flight, onSuccess }: 
             return;
         }
 
-        try {
-            setIsSubmitting(true);
-            const lineMaintenanceId = flight.lineMaintenancesId;
-
-            // Attempt to call the backend API endpoint
-            if (lineMaintenanceId) {
-                try {
-                    await requestRevisionApi(lineMaintenanceId, {
-                        category,
-                        reason: reason.trim(),
-                        requestedBy: "Accounting Department",
-                    });
-                } catch (apiError) {
-                    console.warn("Backend API request-revision returned error (using local store fallback):", apiError);
-                }
-            }
-
-            // Always update store to guarantee immediate UI reactivity
-            thfRevisionService.requestRevision({
-                flightId: flight.flightInfosId || flight.flightsId,
-                lineMaintenanceId: flight.lineMaintenancesId,
-                thfNumber: flight.thfNumber,
-                category,
-                reason: reason.trim(),
-                requestedBy: "Accounting Department",
-            });
-
-            toast.warning(`Revision request for THF ${flight.thfNumber || ""} submitted`, {
-                description: "Maintenance team has been notified on the Flight List page.",
-            });
-
-            onSuccess?.();
-            onOpenChange(false);
-            setReason("");
-        } catch (error) {
-            console.error("Failed to request revision:", error);
-            toast.error("Failed to submit revision request.");
-        } finally {
-            setIsSubmitting(false);
+        if (!flight.lineMaintenancesId) {
+            toast.error("This row has no THF reference.");
+            return;
         }
+
+        mutation.mutate(flight.lineMaintenancesId);
     };
 
     if (!flight) return null;
@@ -95,7 +78,7 @@ export function RequestRevisionModal({ open, onOpenChange, flight, onSuccess }: 
                             <DialogTitle className="text-lg">Request THF Revision</DialogTitle>
                         </div>
                         <DialogDescription className="text-xs text-muted-foreground pt-1">
-                            Specify the errors or items requiring maintenance team corrections. This document will be held and cannot be used to Create Pre-Invoice until updated.
+                            Specify the errors or items requiring maintenance team corrections. This document will be held and cannot be used to Create Invoice until updated.
                         </DialogDescription>
                     </DialogHeader>
 

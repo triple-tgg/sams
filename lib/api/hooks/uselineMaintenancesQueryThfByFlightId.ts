@@ -26,12 +26,14 @@ export interface FlightFormData {
   acReg: string;
   acTypeCode: { value: string; label: string } | null;
   flightArrival: string;
-  arrivalDate: string;
+  arrivalDate: string; // STA date
   sta: string;
+  ataDate: string; // STA date until an ATA is recorded
   ata: string;
   flightDeparture: string;
-  departureDate: string;
+  departureDate: string; // STD date
   std: string;
+  atdDate: string; // STD date until an ATD is recorded
   atd: string;
   bay: string;
   thfNumber: string;
@@ -68,12 +70,14 @@ export const mapFlightToFormData = (flightItem: Flight | null): FlightFormData |
     flightArrival: flightItem.arrivalFlightNo || '',
     arrivalDate: utcDateToFormFormat(splitUtcDateTime(flightItem.arrivalStaDate).date),
     sta: splitUtcDateTime(flightItem.arrivalStaDate).time,
+    ataDate: utcDateToFormFormat(splitUtcDateTime(flightItem.arrivalAtaDate).date || splitUtcDateTime(flightItem.arrivalStaDate).date),
     ata: splitUtcDateTime(flightItem.arrivalAtaDate).time,
 
     // Departure information (keep UTC for form display)
     flightDeparture: flightItem.departureFlightNo || '',
     departureDate: utcDateToFormFormat(splitUtcDateTime(flightItem.departureStdDate).date),
     std: splitUtcDateTime(flightItem.departureStdDate).time,
+    atdDate: utcDateToFormFormat(splitUtcDateTime(flightItem.departureAtdDate).date || splitUtcDateTime(flightItem.departureStdDate).date),
     atd: splitUtcDateTime(flightItem.departureAtdDate).time,
 
     // Other fields

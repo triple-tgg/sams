@@ -5,6 +5,8 @@ import { useEffect, useRef, useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouteStationCheck } from "@/hooks/use-route-station-check";
+import { useFlightDateTimeFields } from '@/hooks/use-flight-datetime-fields'
+import { getOrderErrorField } from '@/lib/flight-datetime-validation'
 
 import { useStep } from '../step-context'
 import { Separator } from '@/components/ui/separator'
@@ -14,7 +16,7 @@ import { FormActions } from '../shared'
 import type { Step1FormInputs } from './types'
 import { flightFormSchema } from './schema'
 import { getDefaultValues, sanitizeFormData, sendTime } from './utils'
-import { SelectField, InputField, TextareaField, InputFieldDate } from './FormFields'
+import { SelectField, InputField, TextareaField, DateTimeField } from './FormFields'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CreatableRouteSelect } from '@/components/ui/creatable-route-select'
 import { FlightFormData } from '@/lib/api/hooks/uselineMaintenancesQueryThfByFlightId'
@@ -78,13 +80,15 @@ const FlightStep = (props: FlightStepProps) => {
     setError,
     clearErrors,
     getFieldState,
-    formState: { errors },
+    trigger,
+    formState: { errors, isSubmitted },
   } = useForm<Step1FormInputs>({
     resolver: zodResolver(flightFormSchema),
     defaultValues: props.formData ? sanitizeFormData(props.formData) : getDefaultValues(),
   })
   // Live check: Station must differ from Route From / Route To
   useRouteStationCheck({ watch, setError, clearErrors, getFieldState })
+  useFlightDateTimeFields({ watch, setValue, trigger, isSubmitted })
 
   // A/C Type options: POST /flight/aircraftTypes-listdata filtered by selected airline + station
   const watchedCustomer = watch('customer')
@@ -227,7 +231,13 @@ const FlightStep = (props: FlightStepProps) => {
   // Clear a "Fix" error as soon as the user edits that field
   useEffect(() => {
     const sub = watch((_, { name, type }) => {
-      if (name && type === 'change' && getFieldState(name).error?.type === 'server') clearErrors(name)
+      if (!name || type !== 'change') return
+      if (getFieldState(name).error?.type === 'server') clearErrors(name)
+      // An STD / ATD order error also goes away when any other date or time is corrected
+      ;(['std', 'atd'] as const).forEach((field) => {
+        const error = getFieldState(field).error
+        if (error?.type === 'server' && getOrderErrorField(error.message ?? '')) clearErrors(field)
+      })
     })
     return () => sub.unsubscribe()
   }, [watch, getFieldState, clearErrors])
@@ -245,10 +255,10 @@ const FlightStep = (props: FlightStepProps) => {
         acTypeCode: data.acTypeCode?.value || '',
         arrivalFlightNo: data.flightArrival,
         arrivalStaDate: combineToUtcDatetime(convertDateToBackend(data.arrivalDate), data.sta),
-        arrivalAtaDate: data.ata?.trim() ? combineToUtcDatetime(convertDateToBackend(data.arrivalDate), data.ata) : "",
+        arrivalAtaDate: combineToUtcDatetime(convertDateToBackend(data.ataDate), data.ata),
         departureFlightNo: data.flightDeparture,
         departureStdDate: data.departureDate && data.std ? combineToUtcDatetime(convertDateToBackend(data.departureDate), data.std) : "",
-        departureAtdDate: data.departureDate && data.atd?.trim() ? combineToUtcDatetime(convertDateToBackend(data.departureDate), data.atd) : "",
+        departureAtdDate: combineToUtcDatetime(convertDateToBackend(data.atdDate), data.atd),
         bayNo: data.bay || '',
         statusCode: data.status?.value || "Normal",
         note: data.note || '',
@@ -501,29 +511,24 @@ const FlightStep = (props: FlightStepProps) => {
                   placeholder="Enter Flight No"
                   errorMessage={errors.flightArrival?.message}
                 />
-                <InputFieldDate
-                  name="arrivalDate"
+                <DateTimeField
+                  label="STA (UTC) *"
+                  utc
+                  dateName="arrivalDate"
+                  timeName="sta"
                   control={control}
-                  label="Date *"
-                  placeholder="Select Date"
-                  errorMessage={errors.arrivalDate?.message}
+                  dateError={errors.arrivalDate?.message}
+                  timeError={errors.sta?.message}
                 />
-                <div className="grid grid-cols-2 gap-4">
-                  <InputField
-                    name="sta"
-                    control={control}
-                    label="STA (UTC) *"
-                    type="time"
-                    errorMessage={errors.sta?.message}
-                  />
-                  <InputField
-                    name="ata"
-                    control={control}
-                    label="ATA (UTC)"
-                    type="time"
-                    errorMessage={errors.ata?.message}
-                  />
-                </div>
+                <DateTimeField
+                  label="ATA (UTC)"
+                  utc
+                  dateName="ataDate"
+                  timeName="ata"
+                  control={control}
+                  dateError={errors.ataDate?.message}
+                  timeError={errors.ata?.message}
+                />
               </div>
             </CardContent>
           </Card>
@@ -542,29 +547,24 @@ const FlightStep = (props: FlightStepProps) => {
                   placeholder="Enter Flight No"
                   errorMessage={errors.flightDeparture?.message}
                 />
-                <InputFieldDate
-                  name="departureDate"
+                <DateTimeField
+                  label="STD (UTC) *"
+                  utc
+                  dateName="departureDate"
+                  timeName="std"
                   control={control}
-                  label="Date *"
-                  placeholder="Select Date"
-                  errorMessage={errors.departureDate?.message}
+                  dateError={errors.departureDate?.message}
+                  timeError={errors.std?.message}
                 />
-                <div className="grid grid-cols-2 gap-4">
-                  <InputField
-                    name="std"
-                    control={control}
-                    label="STD (UTC) *"
-                    type="time"
-                    errorMessage={errors.std?.message}
-                  />
-                  <InputField
-                    name="atd"
-                    control={control}
-                    label="ATD (UTC)"
-                    type="time"
-                    errorMessage={errors.atd?.message}
-                  />
-                </div>
+                <DateTimeField
+                  label="ATD (UTC)"
+                  utc
+                  dateName="atdDate"
+                  timeName="atd"
+                  control={control}
+                  dateError={errors.atdDate?.message}
+                  timeError={errors.atd?.message}
+                />
               </div>
             </CardContent>
           </Card>

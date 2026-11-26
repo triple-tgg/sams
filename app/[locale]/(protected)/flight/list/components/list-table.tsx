@@ -39,12 +39,12 @@ import CreateThfModal from "../../thf/create/components/CreateThfModal"
 import { PreviewThfModal } from "./PreviewThfModal"
 import EmailPreviewModal from "./EmailPreviewModal"
 import { RequestUnlockModal } from "./RequestUnlockModal"
-import { useAllThfRevisions } from "@/lib/store/useThfRevisionStore"
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard"
 import { AlertTriangle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useConfig } from "@/hooks/use-config"
 import { MENU } from "@/lib/permission-codes";
+import { getThfStatus } from "@/lib/utils/thfStatus"
 
 interface Option {
     value: string; label: string; image?: string;
@@ -134,7 +134,6 @@ const ListTable = ({
     const [requestUnlockOpen, setRequestUnlockOpen] = React.useState(false);
     const [selectedUnlockFlight, setSelectedUnlockFlight] = React.useState<FlightItem | null>(null);
 
-    const { getRevisionForFlight } = useAllThfRevisions();
     const [config] = useConfig();
     const isSidebarLight = config?.sidebarColor === "light";
 
@@ -146,7 +145,8 @@ const ListTable = ({
     const deleteFlightsMutation = useDeleteFlightInfosMutation();
     const [deleteTargets, setDeleteTargets] = React.useState<FlightItem[] | null>(null);
     // Flights with an issued Pre-Invoice (isMapping) can't be deleted
-    const isDeletableFlight = (flight: FlightItem) => !!flight.flightInfosId && flight.isMapping !== true;
+    const isDeletableFlight = (flight: FlightItem) =>
+        !!flight.flightInfosId && flight.isMapping !== true && !getThfStatus(flight).isLocked;
 
     // Convert initialFilters to form format
     const initialDateRange = React.useMemo(() => {
@@ -199,7 +199,6 @@ const ListTable = ({
             setSelectedUnlockFlight(flight);
             setRequestUnlockOpen(true);
         },
-        getRevisionRecord: (flight) => getRevisionForFlight(flight.flightInfosId, flight.lineMaintenancesId, flight.thfNumber),
         onAttach: (filePath: string) => {
             console.log("Attach file:", filePath);
             routerPushNewTab(filePath);
@@ -359,6 +358,7 @@ const ListTable = ({
                 open={createThfOpen}
                 onOpenChange={setCreateThfOpen}
                 flightInfosId={selectedFlightThfId}
+                listRow={projects.find((flight) => flight.flightInfosId === selectedFlightThfId)}
                 onClose={() => setSelectedFlightThfId(null)}
             />
             <EmailPreviewModal
@@ -709,10 +709,7 @@ const ListTable = ({
             </FormProvider>
             {/* Revision Required Alert Banner */}
             {(() => {
-                const revisionRequiredCount = projects.filter(p => {
-                    const rev = getRevisionForFlight(p.flightInfosId, p.lineMaintenancesId, p.thfNumber);
-                    return rev?.state === "revision_required";
-                }).length;
+                const revisionRequiredCount = projects.filter(p => getThfStatus(p).isRevisionRequired).length;
 
                 if (revisionRequiredCount === 0) return null;
 
@@ -754,8 +751,7 @@ const ListTable = ({
                                 table.getRowModel().rows.map((row) => {
                                     const flight = row.original;
                                     const isCancelled = flight.statusObj?.code === "Cancel";
-                                    const revRecord = getRevisionForFlight(flight.flightInfosId, flight.lineMaintenancesId, flight.thfNumber);
-                                    const isRevisionRequired = revRecord?.state === "revision_required";
+                                    const { isRevisionRequired } = getThfStatus(flight);
 
                                     return (
                                         <TableRow

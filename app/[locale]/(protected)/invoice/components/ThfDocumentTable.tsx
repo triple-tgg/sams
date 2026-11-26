@@ -32,16 +32,20 @@ import { useMapContractsV2 } from "@/lib/api/contract/mappingContractsV2.hooks";
 import { RequestRevisionModal } from "./RequestRevisionModal";
 import { Button } from "@/components/ui/button";
 import { BadgeDollarSign, AlertCircle, RotateCcw, RefreshCw, Layers, LockKeyhole, Lock } from "lucide-react";
-import { useAllThfRevisions } from "@/lib/store/useThfRevisionStore";
+import { useThfStates } from "@/lib/api/hooks/useThfStates";
+import { getThfStatus } from "@/lib/utils/thfStatus";
+import { STICKY_TABLE_HEADER, STICKY_TABLE_WRAPPER } from "./stickyTable";
+import { formatUtcToLocalDisplay } from "@/lib/utils/flightDatetime";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import { ReviewUnlockModal } from "./ReviewUnlockModal";
+import { LockThfModal } from "./LockThfModal";
 import { MENU } from "@/lib/permission-codes";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 
 const STATUS_DESCRIPTIONS: Record<ThfMappingStatus, string> = {
-    MAPPED: "THF is mapped to a contract. Data can still be edited and a Pre-Invoice can be issued.",
-    LOCKED: "Mapped and locked after Pre-Invoice creation. The THF cannot be edited, remapped to another contract, or issued a Pre-Invoice again.",
+    MAPPED: "Services are mapped to a contract and the Pre-Invoice / Draft Invoice are created. It can be re-mapped to recalculate prices until the THF is locked.",
+    LOCKED: "This THF job is completed. It can no longer be re-mapped or sent back for revision.",
     REVISED: "Data has been revised successfully.",
     REVISION_REQUESTED: "The person responsible for THF data entry must re-enter the data correctly.",
     NONE: "THF status is done but not yet MAPPED.",
@@ -82,6 +86,8 @@ export const ThfDocumentTable = ({
     const { data: stationsData } = useStations();
     const { data: aircraftTypes } = useAircraftTypesFull();
     const { data: statusData } = useStatus();
+    // Needed to know which rows are waiting for revision / unlock approval
+    const thfStates = useThfStates();
 
     const lookups = useMemo(
         () => ({
@@ -104,8 +110,11 @@ export const ThfDocumentTable = ({
             statusCodeById: new Map(
                 (statusData?.responseData ?? []).map((s) => [s.id, s.code] as const)
             ),
+            thfStateCodeById: new Map(
+                (thfStates.data ?? []).map((s) => [s.id, s.code] as const)
+            ),
         }),
-        [airlinesData, stationsData, aircraftTypes, statusData]
+        [airlinesData, stationsData, aircraftTypes, statusData, thfStates.data]
     );
 
     const rows: FlightItem[] = useMemo(
@@ -128,14 +137,21 @@ export const ThfDocumentTable = ({
     const [reviewUnlockOpen, setReviewUnlockOpen] = useState(false);
     const [selectedUnlockFlight, setSelectedUnlockFlight] = useState<FlightItem | null>(null);
 
+    const [lockModalOpen, setLockModalOpen] = useState(false);
+    const [selectedLockFlight, setSelectedLockFlight] = useState<FlightItem | null>(null);
+
     const [rowSelection, setRowSelection] = useState({});
     const [mounted, setMounted] = useState(false);
+
+    // A selection never carries over to another page or search result
+    useEffect(() => {
+        setRowSelection({});
+    }, [searchParams, searchTrigger, page]);
 
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    const { records, getRevisionForFlight, reMapSuccess } = useAllThfRevisions();
     const cancelFlightMutation = useCancelFlightMutation();
     const mapContractsMutation = useMapContractsV2();
 
@@ -148,14 +164,11 @@ export const ThfDocumentTable = ({
             await mapContractsMutation.mutateAsync({
                 lineMaintenanceIdLiist: ids,
             });
-            ids.forEach((id) => {
-                reMapSuccess({ lineMaintenanceId: id });
-            });
             setRowSelection({});
         } catch {
             // Error toast is handled in useMapContractsV2 onError
         }
-    }, [mapContractsMutation, reMapSuccess, isPreInvoiceProcessing]);
+    }, [mapContractsMutation, isPreInvoiceProcessing]);
 
     const handleRequestRevision = useCallback((flight: FlightItem) => {
         setSelectedRevisionFlight(flight);
@@ -167,6 +180,11 @@ export const ThfDocumentTable = ({
         setReviewUnlockOpen(true);
     }, []);
 
+    const handleLockThf = useCallback((flight: FlightItem) => {
+        setSelectedLockFlight(flight);
+        setLockModalOpen(true);
+    }, []);
+
     const columns = useMemo(() => {
         const baseColumns = getFlightColumns({
             hideStatusActions: true,
@@ -174,9 +192,10 @@ export const ThfDocumentTable = ({
             acTypeField: "familyCode",
             airlineHeader: "Airline",
             showAirlineFullName: true,
+            showDepartureFlightNo: true,
+            hideThfTag: true,
             onRequestRevision: invoicePerm.canEdit ? handleRequestRevision : undefined,
             onReviewUnlock: invoicePerm.canEdit ? handleReviewUnlock : undefined,
-            getRevisionRecord: (flight) => getRevisionForFlight(flight.flightInfosId, flight.lineMaintenancesId, flight.thfNumber),
             onPreviewTHF: (flight) => {
                 if (flight.flightInfosId) {
                     setSelectedPreviewThfId(flight.flightInfosId);
@@ -184,12 +203,154 @@ export const ThfDocumentTable = ({
                 }
             },
             isPreInvoiceLoading: isPreInvoiceProcessing,
+            onLockTHF: invoicePerm.canEdit ? handleLockThf : undefined,
             onPreInvoice: !invoicePerm.canCreate ? undefined : (flight) => {
                 if (flight.lineMaintenancesId) {
                     handleCreatePreInvoice([flight.lineMaintenancesId]);
                 }
             }
         });
+
+        // Workflow status badge, shown under the THF number
+        const renderStatusBadge = (flight: FlightItem) => {
+            const { mappingStatus, isPendingUnlock, isRevisionRequired } = getThfStatus(flight);
+            const status: ThfMappingStatus = isRevisionRequired ? "REVISION_REQUESTED" : mappingStatus;
+
+            if (isPendingUnlock) {
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button
+                                    type="button"
+                                    onClick={() => invoicePerm.canEdit && handleReviewUnlock(flight)}
+                                    disabled={!invoicePerm.canEdit}
+                                    className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 text-[9px] font-semibold leading-4 tracking-wide bg-orange-100 hover:bg-orange-200 text-orange-700 border-orange-300 animate-pulse cursor-pointer transition-colors"
+                                >
+                                    <LockKeyhole className="h-2.5 w-2.5 text-orange-600" />
+                                    UNLOCK REQUESTED
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-xs">
+                                <p className="font-semibold text-orange-400">Maintenance Requested Edit:</p>
+                                <p className="text-slate-100 mt-0.5">{flight.unlockReason || "Requested edit permission"}</p>
+                                {flight.unlockRequestedAt && (
+                                    <p className="text-[10px] text-slate-400 mt-0.5">
+                                        Requested: {formatUtcToLocalDisplay(flight.unlockRequestedAt)}
+                                    </p>
+                                )}
+                                {invoicePerm.canEdit && <p className="text-[10px] text-orange-400 font-semibold mt-1">Click to Review / Approve</p>}
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                );
+            }
+
+            // REVISED : blue
+            if (status === "REVISED") {
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 text-[9px] font-semibold leading-4 tracking-wide bg-blue-50 text-blue-700 border-blue-300 cursor-help">
+                                    <RotateCcw className="h-2.5 w-2.5 text-blue-600" />
+                                    REVISED
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-xs">
+                                <p className="font-semibold text-blue-400 mb-0.5">REVISED</p>
+                                <p className="text-slate-100">{STATUS_DESCRIPTIONS.REVISED}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                );
+            }
+
+            // 2. REVISION_REQUESTED : red
+            if (status === "REVISION_REQUESTED") {
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 text-[9px] font-semibold leading-4 tracking-wide bg-red-50 text-red-700 border-red-200 cursor-help">
+                                    <AlertCircle className="h-2.5 w-2.5 text-red-600" />
+                                    REVISION REQUESTED
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-xs">
+                                <p className="font-semibold text-red-400 mb-0.5">REVISION REQUESTED</p>
+                                <p className="text-slate-100">{STATUS_DESCRIPTIONS.REVISION_REQUESTED}</p>
+                                {flight.revisionReason && (
+                                    <p className="text-[11px] text-amber-300 mt-1">Reason: {flight.revisionReason}</p>
+                                )}
+                                {flight.revisionCategory && (
+                                    <p className="text-[10px] text-slate-400 mt-0.5">Category: {flight.revisionCategory}</p>
+                                )}
+                                <p className="text-[10px] text-slate-400 mt-0.5">
+                                    By: {flight.revisionRequestedBy || "Accounting"} ({formatUtcToLocalDisplay(flight.revisionRequestedAt) || "-"})
+                                </p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                );
+            }
+
+            // 5. LOCKED : light gray
+            if (status === "LOCKED") {
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 text-[9px] font-semibold leading-4 tracking-wide bg-slate-100 text-slate-600 border-slate-300 cursor-help">
+                                    <Lock className="h-2.5 w-2.5 text-slate-500" />
+                                    LOCKED
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-xs">
+                                <p className="font-semibold text-slate-300 mb-0.5">LOCKED</p>
+                                <p className="text-slate-100">{STATUS_DESCRIPTIONS.LOCKED}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                );
+            }
+
+            // 4. MAPPED : primary color
+            if (status === "MAPPED") {
+                return (
+                    <TooltipProvider>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span className="inline-block whitespace-nowrap rounded border px-1.5 text-[9px] font-semibold leading-4 tracking-wide bg-primary/10 text-primary border-primary/30 cursor-help">
+                                    MAPPED
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs text-xs">
+                                <p className="font-semibold text-primary mb-0.5">MAPPED</p>
+                                <p className="text-slate-100">{STATUS_DESCRIPTIONS.MAPPED}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                );
+            }
+
+            // NONE : dark gray
+            return (
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span className="inline-block whitespace-nowrap rounded border px-1.5 text-[9px] font-semibold leading-4 tracking-wide bg-slate-200 text-slate-800 border-slate-400 cursor-help">
+                                NONE
+                            </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs">
+                            <p className="font-semibold text-slate-300 mb-0.5">NONE</p>
+                            <p className="text-slate-100">{STATUS_DESCRIPTIONS.NONE}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+            );
+        };
 
         return [
             {
@@ -203,11 +364,10 @@ export const ThfDocumentTable = ({
                 ),
                 cell: ({ row }) => {
                     const flight = row.original;
-                    const rev = getRevisionForFlight(flight.flightInfosId, flight.lineMaintenancesId, flight.thfNumber);
-                    const isRevisionReq = rev?.mappingStatus === "REVISION_REQUESTED";
-                    const isPendingUnlock = rev?.state === "pending_unlock";
+                    const isCancelled = flight.statusObj?.code === "Cancel";
+                    const { isLocked, isPendingUnlock } = getThfStatus(flight);
 
-                    if (isRevisionReq || isPendingUnlock) {
+                    if (!row.getCanSelect()) {
                         return (
                             <TooltipProvider>
                                 <Tooltip>
@@ -217,9 +377,13 @@ export const ThfDocumentTable = ({
                                         </div>
                                     </TooltipTrigger>
                                     <TooltipContent className="text-xs">
-                                        {isPendingUnlock
-                                            ? "Cannot be selected: Edit approval pending from Accounting"
-                                            : "Cannot be selected while under revision (Revision Requested)"}
+                                        {isCancelled
+                                            ? "Cannot be selected: Flight is cancelled"
+                                            : isLocked
+                                            ? "Cannot be selected: THF is locked"
+                                            : isPendingUnlock
+                                                ? "Cannot be selected: Edit approval pending from Accounting"
+                                                : "Cannot be selected while under revision (Revision Requested)"}
                                     </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>
@@ -241,157 +405,17 @@ export const ThfDocumentTable = ({
                 accessorKey: "thfNumber",
                 header: "THF NUMBER",
                 cell: ({ row }) => (
-                    <span className="font-medium text-sm whitespace-nowrap text-slate-700">
-                        {row.original.thfNumber || "-"}
-                    </span>
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="font-medium text-sm whitespace-nowrap text-slate-700">
+                            {row.original.thfNumber || "-"}
+                        </span>
+                        {renderStatusBadge(row.original)}
+                    </div>
                 ),
-            },
-            {
-                id: "mappingStatus",
-                header: "STATUS",
-                cell: ({ row }) => {
-                    const flight = row.original;
-                    const rev = getRevisionForFlight(flight.flightInfosId, flight.lineMaintenancesId, flight.thfNumber);
-                    const isPendingUnlock = rev?.state === "pending_unlock";
-                    const status = rev?.mappingStatus ?? (flight.mappingStatus as ThfMappingStatus) ?? (flight.isMapping ? "MAPPED" : "NONE");
-
-                    if (isPendingUnlock) {
-                        return (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <button
-                                            type="button"
-                                            onClick={() => invoicePerm.canEdit && handleReviewUnlock(flight)}
-                                            disabled={!invoicePerm.canEdit}
-                                            className="inline-flex items-center gap-1 rounded bg-blue-100 hover:bg-blue-200 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-blue-700 border border-blue-300 animate-pulse cursor-pointer transition-colors"
-                                        >
-                                            <LockKeyhole className="h-3 w-3 text-blue-600" />
-                                            UNLOCK REQUESTED
-                                        </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-xs text-xs">
-                                        <p className="font-semibold text-blue-400">Maintenance Requested Edit:</p>
-                                        <p className="text-slate-100 mt-0.5">{rev?.unlockReason || "Requested edit permission"}</p>
-                                        <p className="text-[10px] text-slate-400 mt-0.5">
-                                            By: {rev?.requestedBy || "Engineer"} ({rev?.unlockRequestedAt ? new Date(rev.unlockRequestedAt).toLocaleTimeString() : "-"})
-                                        </p>
-                                        {invoicePerm.canEdit && <p className="text-[10px] text-blue-400 font-semibold mt-1">Click to Review / Approve</p>}
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        );
-                    }
-
-                    // REVISED : orange
-                    if (status === "REVISED") {
-                        return (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span className="inline-flex items-center gap-1 rounded bg-orange-50 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-orange-700 border border-orange-300 cursor-help">
-                                            <RotateCcw className="h-3 w-3 text-orange-600" />
-                                            REVISED
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-xs text-xs">
-                                        <p className="font-semibold text-orange-400 mb-0.5">REVISED</p>
-                                        <p className="text-slate-100">{STATUS_DESCRIPTIONS.REVISED}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        );
-                    }
-
-                    // 2. REVISION_REQUESTED : red
-                    if (status === "REVISION_REQUESTED") {
-                        return (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-red-700 border border-red-200 cursor-help">
-                                            <AlertCircle className="h-3 w-3 text-red-600" />
-                                            REVISION REQUESTED
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-xs text-xs">
-                                        <p className="font-semibold text-red-400 mb-0.5">REVISION REQUESTED</p>
-                                        <p className="text-slate-100">{STATUS_DESCRIPTIONS.REVISION_REQUESTED}</p>
-                                        {rev?.reason && (
-                                            <p className="text-[11px] text-amber-300 mt-1">Reason: {rev.reason}</p>
-                                        )}
-                                        {rev?.category && (
-                                            <p className="text-[10px] text-slate-400 mt-0.5">Category: {rev.category}</p>
-                                        )}
-                                        <p className="text-[10px] text-slate-400 mt-0.5">
-                                            By: {rev?.requestedBy || "Accounting"} ({rev?.requestedAt ? new Date(rev.requestedAt).toLocaleTimeString() : "-"})
-                                        </p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        );
-                    }
-
-                    // 5. LOCKED : light gray
-                    if (status === "LOCKED") {
-                        return (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-600 border border-slate-300 cursor-help">
-                                            <Lock className="h-3 w-3 text-slate-500" />
-                                            LOCKED
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-xs text-xs">
-                                        <p className="font-semibold text-slate-300 mb-0.5">LOCKED</p>
-                                        <p className="text-slate-100">{STATUS_DESCRIPTIONS.LOCKED}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        );
-                    }
-
-                    // 4. MAPPED : primary color
-                    if (status === "MAPPED") {
-                        return (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-primary border border-primary/30 cursor-help">
-                                            MAPPED
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent className="max-w-xs text-xs">
-                                        <p className="font-semibold text-primary mb-0.5">MAPPED</p>
-                                        <p className="text-slate-100">{STATUS_DESCRIPTIONS.MAPPED}</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        );
-                    }
-
-                    // NONE : dark gray
-                    return (
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <span className="rounded bg-slate-200 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-800 border border-slate-400 cursor-help">
-                                        NONE
-                                    </span>
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-xs text-xs">
-                                    <p className="font-semibold text-slate-300 mb-0.5">NONE</p>
-                                    <p className="text-slate-100">{STATUS_DESCRIPTIONS.NONE}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        </TooltipProvider>
-                    );
-                },
             },
             ...baseColumns
         ];
-    }, [getRevisionForFlight, handleRequestRevision, handleReviewUnlock, handleCreatePreInvoice, isPreInvoiceProcessing, invoicePerm.canEdit, invoicePerm.canCreate]);
+    }, [handleRequestRevision, handleReviewUnlock, handleLockThf, handleCreatePreInvoice, isPreInvoiceProcessing, invoicePerm.canEdit, invoicePerm.canCreate]);
 
     const table = useReactTable({
         data: rows,
@@ -400,12 +424,31 @@ export const ThfDocumentTable = ({
             pagination: { pageIndex: Math.max(0, page - 1), pageSize: perPage },
             rowSelection,
         },
-        enableRowSelection: true,
+        // Select by THF, not by row position, so a refreshed list can't move the tick to another document
+        getRowId: (flight, index) => flight.lineMaintenancesId ? String(flight.lineMaintenancesId) : `row-${index}`,
+        // Cancelled, locked, under-revision and pending-unlock rows can't go into a Pre-Invoice (also applies to "select all")
+        enableRowSelection: (row) => {
+            const flight = row.original;
+            if (flight.statusObj?.code === "Cancel") return false;
+            const { isLocked, isPendingUnlock, isRevisionRequired } = getThfStatus(flight);
+            return !isLocked && !isPendingUnlock && !isRevisionRequired;
+        },
         onRowSelectionChange: setRowSelection,
         manualPagination: true,
         pageCount,
         getCoreRowModel: getCoreRowModel(),
     });
+
+    // Only ticked rows that are on screen and still eligible are counted and sent
+    const selectedRows = table.getSelectedRowModel().rows.filter((r) => r.getCanSelect());
+    const selectedCount = selectedRows.length;
+
+    const handleCreatePreInvoiceForSelection = () => {
+        const ids = selectedRows
+            .map((r) => r.original.lineMaintenancesId)
+            .filter((id): id is number => id != null);
+        handleCreatePreInvoice(ids);
+    };
 
     // Calculate summary counts across currently displayed rows (must be before any early return)
     const summaryStats = useMemo(() => {
@@ -417,24 +460,23 @@ export const ThfDocumentTable = ({
         let pendingUnlock = 0;
 
         rows.forEach(r => {
-            const rev = getRevisionForFlight(r.flightInfosId, r.lineMaintenancesId, r.thfNumber);
-            if (rev?.state === "pending_unlock") {
+            const { mappingStatus: status, isPendingUnlock, isRevisionRequired } = getThfStatus(r);
+            if (isPendingUnlock) {
                 pendingUnlock++;
             }
-            const status: ThfMappingStatus = rev?.mappingStatus ?? (r.mappingStatus as ThfMappingStatus) ?? (r.isMapping ? "MAPPED" : "NONE");
-            if (status === "REVISED") revised++;
-            else if (status === "REVISION_REQUESTED") revisionReq++;
+            if (isRevisionRequired) revisionReq++;
+            else if (status === "REVISED") revised++;
             else if (status === "LOCKED") locked++;
             else if (status === "MAPPED") mapped++;
             else none++;
         });
 
         return { total: rows.length, mapped, none, revisionReq, revised, locked, pendingUnlock };
-    }, [rows, records, getRevisionForFlight]);
+    }, [rows]);
 
     if (!hasSearched) return null;
 
-    if ((isLoading || isFetching) && !rows.length && !isPreInvoiceProcessing) {
+    if (thfStates.isLoading || ((isLoading || isFetching) && !rows.length && !isPreInvoiceProcessing)) {
         return (
             <div className="flex items-center justify-center py-16">
                 <div className="flex flex-col items-center gap-3">
@@ -445,10 +487,11 @@ export const ThfDocumentTable = ({
         );
     }
 
-    if (isError) {
+    // Without THF states, rows awaiting approval would look actionable — don't show the list
+    if (isError || thfStates.isError) {
         return (
             <div className="p-4 text-red-600 bg-red-50 rounded-md">
-                {(error as Error)?.message ?? "Failed to load THF Documents"}
+                {((error ?? thfStates.error) as Error | null)?.message ?? "Failed to load THF Documents"}
             </div>
         );
     }
@@ -507,16 +550,16 @@ export const ThfDocumentTable = ({
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <div className="flex flex-col items-center justify-center py-1.5 px-1 rounded-md bg-orange-50 border border-orange-300 text-orange-700 text-center cursor-help min-h-[48px] shadow-2xs">
+                                    <div className="flex flex-col items-center justify-center py-1.5 px-1 rounded-md bg-blue-50 border border-blue-300 text-blue-700 text-center cursor-help min-h-[48px] shadow-2xs">
                                         <div className="flex items-center gap-0.5 leading-none mb-1">
-                                            <RotateCcw className="h-3 w-3 text-orange-600 shrink-0" />
+                                            <RotateCcw className="h-3 w-3 text-blue-600 shrink-0" />
                                             <span className="text-sm font-bold leading-none">{summaryStats.revised}</span>
                                         </div>
-                                        <span className="text-[9.5px] font-medium leading-tight text-orange-700">Revised</span>
+                                        <span className="text-[9.5px] font-medium leading-tight text-blue-700">Revised</span>
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
-                                    <p className="font-semibold text-orange-400 mb-0.5">REVISED</p>
+                                    <p className="font-semibold text-blue-400 mb-0.5">REVISED</p>
                                     <p className="text-slate-100">{STATUS_DESCRIPTIONS.REVISED}</p>
                                 </TooltipContent>
                             </Tooltip>
@@ -563,18 +606,18 @@ export const ThfDocumentTable = ({
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <div className="flex items-center justify-between p-2 rounded-md bg-blue-100 border border-blue-300 text-blue-800 text-xs font-semibold animate-pulse cursor-help">
+                                    <div className="flex items-center justify-between p-2 rounded-md bg-orange-100 border border-orange-300 text-orange-800 text-xs font-semibold animate-pulse cursor-help">
                                         <span className="flex items-center gap-1.5">
-                                            <LockKeyhole className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                                            <LockKeyhole className="h-3.5 w-3.5 text-orange-600 shrink-0" />
                                             Unlock Requested
                                         </span>
-                                        <span className="px-1.5 py-0.5 rounded-full bg-blue-200 text-blue-900 font-bold text-xs">
+                                        <span className="px-1.5 py-0.5 rounded-full bg-orange-200 text-orange-900 font-bold text-xs">
                                             {summaryStats.pendingUnlock}
                                         </span>
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
-                                    <p className="font-semibold text-blue-400 mb-0.5">UNLOCK REQUESTED</p>
+                                    <p className="font-semibold text-orange-400 mb-0.5">UNLOCK REQUESTED</p>
                                     <p className="text-slate-100">There are THF unlock requests from Maintenance awaiting Accounting approval.</p>
                                 </TooltipContent>
                             </Tooltip>
@@ -582,25 +625,19 @@ export const ThfDocumentTable = ({
                     )}
 
                     {/* Row Selection on Mobile */}
-                    {invoicePerm.canCreate && Object.keys(rowSelection).length > 0 && (
+                    {invoicePerm.canCreate && selectedCount > 0 && (
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
                             <span className="text-xs font-medium text-slate-700">
-                                {Object.keys(rowSelection).length} selected
+                                {selectedCount} selected
                             </span>
                             <Button
                                 size="sm"
                                 className="h-8 text-xs flex-1 max-w-[170px]"
                                 disabled={isPreInvoiceProcessing}
-                                onClick={() => {
-                                    const selectedRows = table.getSelectedRowModel().rows;
-                                    const ids = selectedRows
-                                        .map((r) => r.original.lineMaintenancesId)
-                                        .filter((id): id is number => id != null);
-                                    handleCreatePreInvoice(ids);
-                                }}
+                                onClick={handleCreatePreInvoiceForSelection}
                             >
                                 <BadgeDollarSign className="w-4 h-4 mr-1.5" />
-                                Create Pre-Invoice
+                                Create Invoice
                             </Button>
                         </div>
                     )}
@@ -641,17 +678,17 @@ export const ThfDocumentTable = ({
                             </Tooltip>
                         </TooltipProvider>
 
-                        {/* 3. REVISED : orange */}
+                        {/* 3. REVISED : blue */}
                         <TooltipProvider>
                             <Tooltip>
                                 <TooltipTrigger asChild>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 border border-orange-300 px-2.5 py-0.5 font-medium text-orange-700 cursor-help">
-                                        <RotateCcw className="h-3 w-3 text-orange-600" />
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-300 px-2.5 py-0.5 font-medium text-blue-700 cursor-help">
+                                        <RotateCcw className="h-3 w-3 text-blue-600" />
                                         Revised: {summaryStats.revised}
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
-                                    <p className="font-semibold text-orange-400 mb-0.5">REVISED</p>
+                                    <p className="font-semibold text-blue-400 mb-0.5">REVISED</p>
                                     <p className="text-slate-100">{STATUS_DESCRIPTIONS.REVISED}</p>
                                 </TooltipContent>
                             </Tooltip>
@@ -693,13 +730,13 @@ export const ThfDocumentTable = ({
                             <TooltipProvider>
                                 <Tooltip>
                                     <TooltipTrigger asChild>
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 border border-blue-300 px-2.5 py-0.5 font-semibold text-blue-800 animate-pulse cursor-help">
-                                            <LockKeyhole className="h-3 w-3 text-blue-600" />
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 border border-orange-300 px-2.5 py-0.5 font-semibold text-orange-800 animate-pulse cursor-help">
+                                            <LockKeyhole className="h-3 w-3 text-orange-600" />
                                             Unlock Requested: {summaryStats.pendingUnlock}
                                         </span>
                                     </TooltipTrigger>
                                     <TooltipContent className="max-w-xs text-xs">
-                                        <p className="font-semibold text-blue-400 mb-0.5">UNLOCK REQUESTED</p>
+                                        <p className="font-semibold text-orange-400 mb-0.5">UNLOCK REQUESTED</p>
                                         <p className="text-slate-100">There are THF unlock requests from Maintenance awaiting Accounting approval.</p>
                                     </TooltipContent>
                                 </Tooltip>
@@ -707,25 +744,19 @@ export const ThfDocumentTable = ({
                         )}
                     </div>
 
-                    {invoicePerm.canCreate && Object.keys(rowSelection).length > 0 && (
+                    {invoicePerm.canCreate && selectedCount > 0 && (
                         <div className="flex items-center gap-3 ml-auto">
                             <span className="text-xs font-medium text-slate-700">
-                                {Object.keys(rowSelection).length} selected
+                                {selectedCount} selected
                             </span>
                             <Button
                                 size="sm"
                                 className="h-8 text-xs"
                                 disabled={isPreInvoiceProcessing}
-                                onClick={() => {
-                                    const selectedRows = table.getSelectedRowModel().rows;
-                                    const ids = selectedRows
-                                        .map((r) => r.original.lineMaintenancesId)
-                                        .filter((id): id is number => id != null);
-                                    handleCreatePreInvoice(ids);
-                                }}
+                                onClick={handleCreatePreInvoiceForSelection}
                             >
                                 <BadgeDollarSign className="w-4 h-4 mr-1.5" />
-                                Create Pre-Invoice
+                                Create Invoice
                             </Button>
                         </div>
                     )}
@@ -734,17 +765,17 @@ export const ThfDocumentTable = ({
 
             {/* Pending Unlock Alert Banner */}
             {summaryStats.pendingUnlock > 0 && (
-                <div className="mx-3 mt-3 p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-300 dark:border-blue-800 rounded-lg flex items-center justify-between text-xs text-blue-900 dark:text-blue-200 shadow-xs">
+                <div className="mx-3 mt-3 p-3 bg-orange-50 dark:bg-orange-950/30 border border-orange-300 dark:border-orange-800 rounded-lg flex items-center justify-between text-xs text-orange-900 dark:text-orange-200 shadow-xs">
                     <div className="flex items-center gap-2 font-medium">
-                        <LockKeyhole className="h-4 w-4 text-blue-600 animate-pulse" />
+                        <LockKeyhole className="h-4 w-4 text-orange-600 animate-pulse" />
                         <span><strong>{summaryStats.pendingUnlock}</strong> flight(s) have THF edit requests from Maintenance awaiting your approval.</span>
                     </div>
-                    <span className="text-[11px] text-blue-700 dark:text-blue-400">Click <strong>UNLOCK REQUESTED</strong> or <strong>... &gt; Review Edit Request</strong> to approve or reject.</span>
+                    <span className="text-[11px] text-orange-700 dark:text-orange-400">Click <strong>UNLOCK REQUESTED</strong> or <strong>... &gt; Review Edit Request</strong> to approve or reject.</span>
                 </div>
             )}
-            <div className="overflow-x-auto">
-                <Table>
-                    <TableHeader>
+            <div>
+                <Table wrapperClassName={STICKY_TABLE_WRAPPER}>
+                    <TableHeader className={STICKY_TABLE_HEADER}>
                         {table.getHeaderGroups().map((hg) => (
                             <TableRow key={hg.id}>
                                 {hg.headers.map((h) => (
@@ -842,7 +873,7 @@ export const ThfDocumentTable = ({
                         <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                         <div className="text-center">
                             <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
-                                {mapContractsMutation.isAwaitingServer ? "Pre-Invoice is still processing..." : "Creating Pre-Invoice..."}
+                                {mapContractsMutation.isAwaitingServer ? "Invoice is still processing..." : "Creating Invoice..."}
                             </p>
                             <p className="text-xs text-muted-foreground mt-1">
                                 {mapContractsMutation.isAwaitingServer
@@ -860,6 +891,16 @@ export const ThfDocumentTable = ({
                 onOpenChange={setRevisionModalOpen}
                 flight={selectedRevisionFlight}
                 onSuccess={() => setSelectedRevisionFlight(null)}
+            />
+
+            <LockThfModal
+                open={lockModalOpen}
+                onOpenChange={setLockModalOpen}
+                flight={selectedLockFlight}
+                onSuccess={() => {
+                    setSelectedLockFlight(null);
+                    setRowSelection({});
+                }}
             />
 
             <ReviewUnlockModal

@@ -8,9 +8,25 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2, ClipboardCheck, Lock, MoreHorizontal, XCircle } from "lucide-react";
+import { useState } from "react";
+import { useMappingStatuses } from "@/lib/api/hooks/useMappingStatuses";
+import { useThfStates } from "@/lib/api/hooks/useThfStates";
+import { useMenuPermission } from "@/hooks/use-menu-permission";
+import { MENU } from "@/lib/permission-codes";
+import { canLockThf, getThfStatus } from "@/lib/utils/thfStatus";
+import { getPreInvoiceThfStatus } from "@/lib/utils/preInvoiceAudit";
 import { getInvoiceCurrency, type PreInvoiceItem } from "@/lib/api/contract/invoiceApi";
+import { STICKY_TABLE_HEADER, STICKY_TABLE_WRAPPER } from "./stickyTable";
+import { PreInvoiceAuditModal } from "./PreInvoiceAuditModal";
+import { LockThfModal, type LockThfTarget } from "./LockThfModal";
 
 interface PreInvoiceTableProps {
     invoices: PreInvoiceItem[];
@@ -18,7 +34,7 @@ interface PreInvoiceTableProps {
     currencyType?: string;
 }
 
-const formatDate = (dateString: string) => {
+const formatDate = (dateString: string | null) => {
     if (!dateString) return "-";
     return new Date(dateString).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -38,8 +54,38 @@ export const PreInvoiceTable = ({
     currencyType,
 }: PreInvoiceTableProps) => {
     // Calculate grand total
-    const grandTotal = invoices.reduce((sum, inv) => sum + inv.totalServicePrice, 0);
+    const grandTotal = invoices.reduce((sum, inv) => sum + (inv.totalServicePrice ?? 0), 0);
     const currency = getInvoiceCurrency(invoices, currencyType);
+
+    // ── Row actions ─────────────────────────────────────────
+    const invoicePerm = useMenuPermission(MENU.INVOICE);
+    const mappingStatuses = useMappingStatuses();
+    const thfStates = useThfStates();
+    const [auditInvoice, setAuditInvoice] = useState<PreInvoiceItem | null>(null);
+    const [lockTarget, setLockTarget] = useState<LockThfTarget | null>(null);
+
+    const getThfStatusSource = (inv: PreInvoiceItem | null) =>
+        getPreInvoiceThfStatus(inv?.lineMaintenanceObj, mappingStatuses.data ?? [], thfStates.data ?? []);
+
+    // Offered only when both status masters are loaded, so an open request can't be missed
+    const canLock = (inv: PreInvoiceItem) =>
+        invoicePerm.canEdit &&
+        Boolean(inv.lineMaintenanceObj?.id) &&
+        Boolean(mappingStatuses.data && thfStates.data) &&
+        canLockThf(getThfStatusSource(inv));
+
+    // A locked row keeps the menu item, disabled, so it is clear the THF is already locked
+    const showLockedItem = (inv: PreInvoiceItem) => invoicePerm.canEdit && getThfStatus(getThfStatusSource(inv)).isLocked;
+
+    const handleLock = (inv: PreInvoiceItem) =>
+        setLockTarget({
+            lineMaintenancesId: inv.lineMaintenanceObj?.id ?? null,
+            thfNumber: inv.lineMaintenanceObj?.thfNumber ?? null,
+            arrivalFlightNo: inv.flightNo ?? "",
+            departureFlightNo: "",
+            airlineObj: inv.airlineObj,
+            stationObj: { code: inv.stationCode },
+        });
 
     if (isLoading) {
         return (
@@ -53,9 +99,9 @@ export const PreInvoiceTable = ({
     }
 
     return (
-        <ScrollArea className="w-full whitespace-nowrap rounded-md border">
-            <Table>
-                <TableHeader>
+        <>
+            <Table wrapperClassName={`${STICKY_TABLE_WRAPPER} whitespace-nowrap rounded-md border`}>
+                <TableHeader className={STICKY_TABLE_HEADER}>
                     <TableRow className="bg-muted/50">
                         {/* Flight Info */}
                         <TableHead className="min-w-[100px]">Date</TableHead>
@@ -105,12 +151,13 @@ export const PreInvoiceTable = ({
                         {/* Total */}
                         <TableHead className="min-w-[120px] font-semibold">{currency ? `Total (${currency})` : "Total"}</TableHead>
                         <TableHead className="min-w-[180px]">Remark</TableHead>
+                        <TableHead className="sticky right-0 z-20 w-[72px] bg-default-100 px-4 text-center shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]">Action</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {invoices.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={39} className="text-center py-8 text-muted-foreground">
+                            <TableCell colSpan={40} className="text-center py-8 text-muted-foreground">
                                 No pre-invoice records found
                             </TableCell>
                         </TableRow>
@@ -205,6 +252,27 @@ export const PreInvoiceTable = ({
                                         {formatValue(inv.totalServicePrice)}
                                     </TableCell>
                                     <TableCell className="text-muted-foreground">{inv.remark || "-"}</TableCell>
+                                    <TableCell className="sticky right-0 z-10 bg-card px-4 text-center shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Row actions">
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-40">
+                                                <DropdownMenuItem className="cursor-pointer" onSelect={() => setAuditInvoice(inv)}>
+                                                    <ClipboardCheck className="mr-2 h-4 w-4 text-primary" />
+                                                    Audit
+                                                </DropdownMenuItem>
+                                                {(canLock(inv) || showLockedItem(inv)) && (
+                                                    <DropdownMenuItem className="cursor-pointer" disabled={!canLock(inv)} onSelect={() => handleLock(inv)}>
+                                                        <Lock className="mr-2 h-4 w-4 text-slate-600" />
+                                                        Lock THF
+                                                    </DropdownMenuItem>
+                                                )}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
                                 </TableRow>
                             ))}
                             {/* Grand Total Row */}
@@ -218,13 +286,25 @@ export const PreInvoiceTable = ({
                                         {currency && <span className="ml-1">{currency}</span>}
                                     </TableCell>
                                     <TableCell />
+                                    <TableCell className="sticky right-0 z-10 bg-card" />
                                 </TableRow>
                             )}
                         </>
                     )}
                 </TableBody>
             </Table>
-            <ScrollBar orientation="horizontal" />
-        </ScrollArea>
+
+            <PreInvoiceAuditModal
+                open={Boolean(auditInvoice)}
+                onOpenChange={(open) => !open && setAuditInvoice(null)}
+                invoice={auditInvoice}
+                thfStatus={getThfStatusSource(auditInvoice)}
+            />
+            <LockThfModal
+                open={Boolean(lockTarget)}
+                onOpenChange={(open) => !open && setLockTarget(null)}
+                flight={lockTarget}
+            />
+        </>
     );
 };

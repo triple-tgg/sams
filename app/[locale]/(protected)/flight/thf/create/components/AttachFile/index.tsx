@@ -22,11 +22,11 @@ import { AttachFileFormInputs, validateFile, mapApiDataToAttachFileForm } from '
 import { attachFileFormSchema } from './schema'
 import { getDefaultValues, mapDataThfToAttachFileStep, formatFileSize, getFileExtension, getStepForValidationMessage, formatValidationMessage, getFixTargetsForMessage } from './utils'
 import { useAttachFileSubmission } from './useAttachFileSubmission'
-import { useAttachFileUpload } from '@/lib/api/hooks/useAttachFileUpload'
+import { useAttachFileUpload, useAttachFileStore } from '@/lib/api/hooks/useAttachFileUpload'
 
 import { FlightFormData } from '@/lib/api/hooks/uselineMaintenancesQueryThfByFlightId'
 import { LineMaintenanceThfResponse } from '@/lib/api/lineMaintenances/flight/getlineMaintenancesThfByFlightId'
-import { splitUtcDateTime } from '@/lib/utils/flightDatetime'
+import { formatUtcDisplay } from '@/lib/utils/flightDatetime'
 import { toast } from 'sonner'
 
 interface AttachFileStepProps {
@@ -36,6 +36,8 @@ interface AttachFileStepProps {
   flightError?: Error | null
   loading?: boolean
   thfNumber: string
+  /** Accounting asked for this THF to be corrected */
+  isRevision?: boolean
 }
 
 /**
@@ -49,8 +51,11 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
   flightError,
   loading,
   thfNumber,
+  isRevision,
 }) => {
-  const { goNext, goBack, goToStep, onSave, setSubmitHandler, setDraftHandler, setIsSubmitting, setIsDrafting, closeModal, submitPhase, setSubmitPhase, setFixTargets } = useStep()
+  const { goNext, goBack, goToStep, onSave, setSubmitHandler, setDraftHandler, setIsSubmitting, setIsDrafting, closeModal, submitPhase, setSubmitPhase, setFixTargets, attachFileStore } = useStep()
+  // Used when the surrounding wrapper doesn't keep the list across steps
+  const stepFileStore = useAttachFileStore()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [fileErrors, setFileErrors] = useState<string[]>([])
@@ -82,7 +87,7 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
     hasFiles,
     hasCompletedFiles,
     isUploading,
-  } = useAttachFileUpload(form, transformedData || memoizedDefaultValues, thfNumber)
+  } = useAttachFileUpload(form, transformedData?.attachFiles ?? null, thfNumber, attachFileStore ?? stepFileStore)
 
   // Submission hook
   const {
@@ -95,6 +100,8 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
     submitError,
     sharePointError,
     validationErrors,
+    isBlockedBeforeSave,
+    checkFlightTimes,
     resetMutation,
     hasLineMaintenanceId,
   } = useAttachFileSubmission({
@@ -103,23 +110,23 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
     onBackStep: goBack,
     onUpdateData: () => onSave({}),
     existingFlightData: initialData,
+    isRevision,
     lineMaintenanceId: lineMaintenanceId || null,
     closeModal,
     setSubmitPhase,
   })
 
-  // Load initial data
+  // A failed result belongs to the visit that produced it: its messages are gone once the step is left
   useEffect(() => {
-    if (transformedData && transformedData.attachFiles.length > 0) {
-      form.reset(transformedData)
-    }
-  }, [transformedData, form])
+    if (submitPhase === 'validation_error' || submitPhase === 'error') setSubmitPhase?.('idle')
+  }, [])
 
   // Which footer action (Draft / Submit) is currently running, including the upload phase
   const [activeAction, setActiveAction] = useState<'draft' | 'submit' | null>(null)
 
   /**
    * Shared flow for Draft and Submit:
+   * 0. Submit only: stop before uploading or saving when the flight times are not valid
    * 1. upload pending files (form is synced as each upload finishes)
    * 2. block if any file is not uploaded (failed files must be retried or removed)
    * 3. validate the form and run the action
@@ -128,6 +135,7 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
     action: 'draft' | 'submit',
     onValid: (data: AttachFileFormInputs) => Promise<void> | void
   ) => {
+    if (action === 'submit' && !checkFlightTimes()) return
     setActiveAction(action)
     try {
       const latestFiles = await uploadAllFiles()
@@ -149,7 +157,7 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
     } finally {
       setActiveAction(null)
     }
-  }, [form, uploadAllFiles])
+  }, [form, uploadAllFiles, checkFlightTimes])
 
   // Register submit handler for modal wrapper
   useEffect(() => {
@@ -297,16 +305,14 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
             <FlightTimeCard
               title="Arrival (UTC)"
               flightNo={flight.arrivalFlightNo || ''}
-              date={splitUtcDateTime(flight.arrivalStaDate).date}
               timeLabels={['STA (UTC)', 'ATA (UTC)']}
-              times={[splitUtcDateTime(flight.arrivalStaDate).time, splitUtcDateTime(flight.arrivalAtaDate).time]}
+              times={[formatUtcDisplay(flight.arrivalStaDate), formatUtcDisplay(flight.arrivalAtaDate)]}
             />
             <FlightTimeCard
               title="Departure (UTC)"
               flightNo={flight.departureFlightNo || ''}
-              date={splitUtcDateTime(flight.departureStdDate).date}
               timeLabels={['STD (UTC)', 'ATD (UTC)']}
-              times={[splitUtcDateTime(flight.departureStdDate).time, splitUtcDateTime(flight.departureAtdDate).time]}
+              times={[formatUtcDisplay(flight.departureStdDate), formatUtcDisplay(flight.departureAtdDate)]}
             />
           </div>
         )}
@@ -579,12 +585,14 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
                     <div className="h-4 w-4 rounded-full bg-red-500 flex items-center justify-center shrink-0">
                       <X className="h-3 w-3 text-white" />
                     </div>
+                  ) : isBlockedBeforeSave ? (
+                    <div className="h-4 w-4 rounded-full border-2 border-slate-300 shrink-0" />
                   ) : (
                     <div className="h-4 w-4 rounded-full bg-green-500 flex items-center justify-center shrink-0">
                       <Check className="h-3 w-3 text-white" />
                     </div>
                   )}
-                  <span className={`text-sm font-medium ${submitPhase === 'saving_files' ? 'text-blue-800' : submitPhase === 'error' ? 'text-red-700' : 'text-slate-700'}`}>
+                  <span className={`text-sm font-medium ${submitPhase === 'saving_files' ? 'text-blue-800' : submitPhase === 'error' ? 'text-red-700' : isBlockedBeforeSave ? 'text-slate-400' : 'text-slate-700'}`}>
                     1. Saving Attached Files
                   </span>
                 </div>
@@ -650,7 +658,9 @@ const AttachFileStep: React.FC<AttachFileStepProps> = ({
               {submitPhase === 'validation_error' && (
                 <div className="mt-6 rounded-md border border-red-200 bg-white">
                   <p className="px-3 pt-3 text-sm font-medium text-red-800">
-                    Attached files were saved, but the THF cannot be marked as Done yet. Fix the items below, then submit again.
+                    {isBlockedBeforeSave
+                      ? 'Nothing was saved. Fix the items below, then submit again. Added files are kept until you close this form.'
+                      : 'Attached files were saved, but the THF cannot be marked as Done yet. Fix the items below, then submit again.'}
                   </p>
                   <ul className="divide-y divide-red-100 p-3 pt-2">
                     {(validationErrors.length > 0 ? validationErrors : ['THF validation failed']).map((message, index) => {

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { LockKeyhole, Send } from "lucide-react";
 import { toast } from "sonner";
-import { thfRevisionService } from "@/lib/store/useThfRevisionStore";
+import { useThfWorkflowMutation } from "@/lib/api/hooks/useThfWorkflowMutation";
 import { requestUnlockApi } from "@/lib/api/lineMaintenances/thfRevision";
 import type { FlightItem } from "@/lib/api/flight/filghtlist.interface";
 
@@ -20,9 +20,25 @@ interface RequestUnlockModalProps {
 
 export function RequestUnlockModal({ open, onOpenChange, flight, onSuccess }: RequestUnlockModalProps) {
     const [reason, setReason] = useState("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    const mutation = useThfWorkflowMutation({
+        mutationFn: (lineMaintenanceId: number) =>
+            requestUnlockApi(lineMaintenanceId, {
+                reason: reason.trim(),
+                requestedBy: "Engineer / Maintenance Team",
+            }),
+        errorMessage: "Failed to submit unlock request.",
+        onSuccess: () => {
+            toast.info(`Unlock request for THF ${flight?.thfNumber || ""} sent to Accounting`, {
+                description: "Once Accounting approves the request, you can edit this document.",
+            });
+            onSuccess?.();
+            onOpenChange(false);
+            setReason("");
+        },
+    });
+    const isSubmitting = mutation.isPending;
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!flight) return;
 
@@ -31,44 +47,12 @@ export function RequestUnlockModal({ open, onOpenChange, flight, onSuccess }: Re
             return;
         }
 
-        try {
-            setIsSubmitting(true);
-            const lineMaintenanceId = flight.lineMaintenancesId;
-
-            // Attempt to call backend API
-            if (lineMaintenanceId) {
-                try {
-                    await requestUnlockApi(lineMaintenanceId, {
-                        reason: reason.trim(),
-                        requestedBy: "Engineer / Maintenance Team",
-                    });
-                } catch (apiError) {
-                    console.warn("Backend API request-unlock returned error (using local store fallback):", apiError);
-                }
-            }
-
-            // Always update store to guarantee immediate UI reactivity
-            thfRevisionService.requestUnlock({
-                flightId: flight.flightInfosId || flight.flightsId,
-                lineMaintenanceId: flight.lineMaintenancesId,
-                thfNumber: flight.thfNumber,
-                reason: reason.trim(),
-                requestedBy: "Engineer / Maintenance Team",
-            });
-
-            toast.info(`Unlock request for THF ${flight.thfNumber || ""} sent to Accounting`, {
-                description: "Once Accounting approves the request, you can edit this document immediately.",
-            });
-
-            onSuccess?.();
-            onOpenChange(false);
-            setReason("");
-        } catch (error) {
-            console.error("Failed to request unlock:", error);
-            toast.error("Failed to submit unlock request.");
-        } finally {
-            setIsSubmitting(false);
+        if (!flight.lineMaintenancesId) {
+            toast.error("This row has no THF reference.");
+            return;
         }
+
+        mutation.mutate(flight.lineMaintenancesId);
     };
 
     if (!flight) return null;

@@ -24,6 +24,7 @@ import {
 import type { FlightItem } from '@/lib/api/flight/filghtlist.interface';
 import { useStations } from '@/lib/api/hooks/useStations';
 import { DEFAULT_ROSTER_STATION, useRosterFlights } from '@/lib/roster/useRosterData';
+import { getThfStatus } from '@/lib/utils/thfStatus';
 import { EmptyBlock, LoadingBlock, Pill, RosterHeader, StatTile, StationSelect, WeekNav, td, th } from '../components/RosterUi';
 import { MENU } from "@/lib/permission-codes";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
@@ -597,7 +598,7 @@ export default function FlightRosterPage() {
                                                 <Pill tone={cancelled ? 'default' : f.statusObj?.code === 'Planning' ? 'info' : 'success'}>{statusOf(f)}</Pill>
                                             </td>
                                             <td className={cn(td, 'text-center whitespace-nowrap')}>
-                                                {perm.canEdit && (<button
+                                                {perm.canEdit && !getThfStatus(f).isLocked && (<button
                                                     type="button"
                                                     title="แก้ไขข้อมูล Flight"
                                                     aria-label="Edit Flight"

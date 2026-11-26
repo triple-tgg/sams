@@ -4,15 +4,24 @@ import React, { useState, Children, ReactNode, useEffect, useRef } from 'react'
 import VerticalStepper from './stepper/vertical-stepper'
 import MobileStepper from './stepper/mobile-stepper'
 import { StepContext, SubmitPhase, FixFieldTarget } from './step-context'
+import { useAttachFileStore } from '@/lib/api/hooks/useAttachFileUpload'
+import { formatUtcToLocalDisplay } from '@/lib/utils/flightDatetime'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { X, CheckCircle2, AlertTriangle } from 'lucide-react'
-import type { ThfRevisionRecord } from '@/lib/store/useThfRevisionStore'
 
 interface Step {
     label: string
     step: number
     description?: string
+}
+
+/** Accounting's request to correct this THF */
+type RevisionRequest = {
+    reason?: string | null
+    category?: string | null
+    requestedBy?: string | null
+    requestedAt?: string | null
 }
 
 type ModalStepWrapperProps = {
@@ -22,16 +31,17 @@ type ModalStepWrapperProps = {
     status?: string
     onClose?: () => void
     canNavigate?: boolean
-    revisionRecord?: ThfRevisionRecord | null
+    revisionRequest?: RevisionRequest | null
 }
 
-const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, title = "New THF", status, onClose, canNavigate = false, revisionRecord }) => {
+const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, title = "New THF", status, onClose, canNavigate = false, revisionRequest }) => {
     const [currentStep, setCurrentStep] = useState(0)
     const [activeStep, setActiveStep] = useState(1) // 1-based index for display/logic matching existing components
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [isDrafting, setIsDrafting] = useState(false)
     const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle')
     const [fixTargets, setFixTargets] = useState<FixFieldTarget[] | null>(null)
+    const attachFileStore = useAttachFileStore()
     const submitHandlerRef = useRef<(() => void) | null>(null)
     const draftHandlerRef = useRef<(() => void) | null>(null)
 
@@ -99,6 +109,13 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
     const isLastStep = currentStep === steps.length - 1
     const isSuccess = submitPhase === 'success' || submitPhase === 'sharepoint_error'
 
+    // A successful Submit answers the revision request: stop showing it, also after the upload is re-opened
+    const [hasSubmitted, setHasSubmitted] = useState(false)
+    if (isSuccess && !hasSubmitted) setHasSubmitted(true)
+    const shownRevisionRequest = hasSubmitted ? null : revisionRequest
+    // With a request, `status` reads "revision required", so it is hidden along with the banner
+    const shownStatus = revisionRequest && hasSubmitted ? undefined : status
+
     const CurrentComponent = Children.toArray(children)[currentStep]
 
     return (
@@ -120,7 +137,8 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                 submitPhase,
                 setSubmitPhase,
                 fixTargets,
-                setFixTargets
+                setFixTargets,
+                attachFileStore
             }}
         >
             <div className="flex flex-col lg:flex-row h-dvh w-full overflow-hidden bg-white shadow-xl">
@@ -130,7 +148,7 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                         steps={steps}
                         activeStep={activeStep}
                         title={title}
-                        status={status}
+                        status={shownStatus}
                         onClose={onClose}
                         onStepClick={canNavigate ? (stepIndex: number) => goToStep(stepIndex) : undefined}
                     />
@@ -142,7 +160,7 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                         steps={steps}
                         activeStep={activeStep}
                         title={title}
-                        status={status}
+                        status={shownStatus}
                         onStepClick={canNavigate ? (stepIndex: number) => goToStep(stepIndex) : undefined}
                     />
 
@@ -175,24 +193,24 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                     >
                         <div className="px-3 py-4 pb-6 sm:px-6 sm:py-5 lg:px-8 lg:py-6 lg:pb-8 min-h-full">
                             <div className="w-full">
-                                {revisionRecord?.state === 'revision_required' && (
+                                {shownRevisionRequest && (
                                     <div className="mb-6 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-lg flex items-start gap-3 shadow-xs">
                                         <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                                         <div className="text-xs text-amber-900 dark:text-amber-200 flex-1">
                                             <div className="font-semibold text-sm text-amber-800 dark:text-amber-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-                                                <span>Revision Request from Accounting ({revisionRecord.requestedBy || 'Accounting'})</span>
-                                                {revisionRecord.requestedAt && (
+                                                <span>Revision Request from Accounting ({shownRevisionRequest.requestedBy || 'Accounting'})</span>
+                                                {shownRevisionRequest.requestedAt && (
                                                     <span className="text-[11px] font-normal text-amber-600 dark:text-amber-400">
-                                                        {new Date(revisionRecord.requestedAt).toLocaleString()}
+                                                        {formatUtcToLocalDisplay(shownRevisionRequest.requestedAt)}
                                                     </span>
                                                 )}
                                             </div>
                                             <p className="mt-1.5 text-slate-800 dark:text-slate-200 font-medium bg-white/85 dark:bg-slate-900/85 p-2.5 rounded border border-amber-200/60 dark:border-amber-900/60">
-                                                {revisionRecord.reason || 'Please review and update the information as requested.'}
+                                                {shownRevisionRequest.reason || 'Please review and update the information as requested.'}
                                             </p>
-                                            {revisionRecord.category && (
+                                            {shownRevisionRequest.category && (
                                                 <div className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-                                                    Error Category: <span className="underline">{revisionRecord.category}</span>
+                                                    Error Category: <span className="underline">{shownRevisionRequest.category}</span>
                                                 </div>
                                             )}
                                         </div>
@@ -221,7 +239,8 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                             </Button>
                         )}
 
-                        {isLastStep && !isSuccess && (
+                        {/* No Draft while a revision is requested: saving the attachments already ends the revision on the server */}
+                        {isLastStep && !isSuccess && !revisionRequest && (
                             <Button
                                 variant="outline"
                                 onClick={handleDraftAction}

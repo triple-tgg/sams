@@ -90,15 +90,15 @@
 | Download Template (ปุ่ม + เมนู) | list-table.tsx | FLIGHT_LIST canCreate หรือ canExport | ✅ |
 | Bulk Delete | list-table.tsx | FLIGHT_LIST canDelete | ✅ |
 | Open Timeline | list-table.tsx | FLIGHT_TIMELINE canView | ✅ |
-| Row: Edit Flight / Delete | `.../columns.tsx` | FLIGHT_LIST canEdit / canDelete | ✅ |
-| Row: THF create / edit / view / Request Unlock | columns.tsx | THF canCreate/canEdit/canView | ✅ |
+| Row: Edit Flight / Cancel Flight / Delete | `.../columns.tsx` | FLIGHT_LIST canEdit / canDelete / canDelete · แถว LOCKED ซ่อน Edit Flight และ Cancel Flight | ✅ |
+| Row: THF create / edit / view / Request Unlock | columns.tsx | THF canCreate/canEdit/canView · แถว LOCKED ซ่อน Request Unlock (Request Edit) | ✅ |
 | Row: "Revision Required" badge (เปิด THF) | columns.tsx | THF canEdit (ไม่มีสิทธิ์ = badge กดไม่ได้) | ✅ |
-| Row: Send Email | columns.tsx | FLIGHT_LIST canEdit | ✅ |
+| Row: Send Email | columns.tsx | FLIGHT_LIST canEdit · แสดงเมื่อ THF เป็น save / submitted / LOCKED | ✅ |
 | Row: ปุ่ม "..." (เมนู action) | columns.tsx (`FlightActionsMenu`) | ซ่อนทั้งปุ่มถ้าไม่มีสิทธิ์รายการไหนในเมนูเลย | ✅ |
 | Route `/flight/thf/create` | `lib/route-permissions.ts` | THF canCreate หรือ canEdit | ✅ |
 | Timeline: Add Flight / Import / Template | `components/flight-timeline/FlightTimelineWrapper.tsx` | FLIGHT_TIMELINE canCreate / canExport | ✅ |
-| Timeline: Edit Flight menu | `components/flight-timeline/FlightTable.tsx` | FLIGHT_TIMELINE canEdit | ✅ |
-| Timeline: inline cell edit (Check / Time / Staff / Remarks) | FlightTable.tsx (handler return ถ้าไม่มีสิทธิ์) | FLIGHT_TIMELINE canEdit | ✅ |
+| Timeline: Edit Flight menu | `components/flight-timeline/FlightTable.tsx` | FLIGHT_TIMELINE canEdit · แถว LOCKED ซ่อน | ✅ |
+| Timeline: inline cell edit (Check / Time / Staff / Remarks) | FlightTable.tsx (`canEditFlight`: handler return และซ่อนตัวบ่งชี้การแก้ไข) | FLIGHT_TIMELINE canEdit · แถว LOCKED แก้ไม่ได้ | ✅ |
 
 ### 3.2 Contract — `CONTRACT`
 | New Contract / Edit / Delete | `P/contract/page.tsx`, `ContractTable.tsx` | canCreate / canEdit / canDelete | ✅ |
@@ -108,9 +108,12 @@
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
 |---|---|---|---|
 | Export (Pre-Invoice) / Print (Draft) | `P/invoice/page.tsx` | canExport | ✅ |
-| Create Pre-Invoice (bulk + row) | `components/ThfDocumentTable.tsx` | canCreate | ✅ |
+| Create Invoice (bulk + row) | `components/ThfDocumentTable.tsx` | canCreate | ✅ |
 | Review Unlock (badge + row menu) → Approve / Reject | ThfDocumentTable.tsx | canEdit | ✅ |
 | Request Revision | ThfDocumentTable.tsx | canEdit | ✅ |
+| Lock THF (row menu, แถว MAPPED) → Confirm | ThfDocumentTable.tsx, `LockThfModal.tsx` | canEdit | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
+| Pre-Invoice: เมนูแถว › Audit (ดูข้อมูล THF / สัญญา / ราคา รวมปุ่มกรองหมวดราคา, Latest 5 / All, Close) | `components/PreInvoiceTable.tsx`, `PreInvoiceAuditModal.tsx` | canView (สิทธิ์เข้าหน้า) · อ่านอย่างเดียว | ✅ |
+| Pre-Invoice: เมนูแถว › Lock THF (แถว MAPPED) → Confirm · แถว LOCKED แสดงแบบกดไม่ได้ | PreInvoiceTable.tsx, `LockThfModal.tsx` | canEdit | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
 | `PreInvoiceModal.tsx` | — | ไม่มีที่ใช้งาน | ⚪ |
 
 ### 3.4 Report — `REPORT`
@@ -177,7 +180,7 @@
 ### 3.8 Roster
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
 |---|---|---|---|
-| Flight Roster: Add Flight / Edit Flight | `P/roster/flight-roster/page.tsx` | FLIGHT_ROSTER canCreate / canEdit | ✅ |
+| Flight Roster: Add Flight / Edit Flight | `P/roster/flight-roster/page.tsx` | FLIGHT_ROSTER canCreate / canEdit · แถว LOCKED ซ่อน Edit Flight | ✅ |
 | Manpower Settings: ทุก input / Add / Delete / Save / Reset | `P/roster/manpower/planning/SettingsTab.tsx` (`<fieldset disabled>`) | MANPOWER_ANALYSIS canEdit | ✅ |
 | Manpower Scheduling: Auto Generate / Reset all / คลิกเปลี่ยนกะ | `P/roster/manpower/scheduling/page.tsx` | MANPOWER_ANALYSIS canEdit | ✅ |
 
@@ -306,3 +309,12 @@
 | 2026-11-19 | Claude (ตามคำขอ sattaya prata) | เพิ่มเมนู My Profile ใน dropdown โปรไฟล์ (header) → หน้าใหม่ `/profile` แสดงเฉพาะบัญชีที่ผูกพนักงาน · คนที่ไม่มีเมนูที่ดูได้เลยแต่ผูกพนักงานแล้ว → หลัง login / root / Access Denied ไปหน้า `/profile` แทน IT Support | แยกเนื้อหาหน้า Staff Detail เป็น `StaffProfileView` ใช้ร่วมกัน (`/hr/staff/[id]` เหมือนเดิม) · `/profile` ไม่อยู่ใน route map (ทุกคนที่ login เข้าได้) ปุ่มแก้ไขยังผูก HR_STAFF · `auth.provider` map `staffId` จาก localStorage ด้วย (เดิมหายหลัง refresh) · ไม่มี menuCode ไม่ต้องเพิ่มแถว DB · test `resolveAuthRedirect` +3 · ⚠️ ถ้า API `staff/byid` ฝั่ง backend เช็คสิทธิ์ HR ผู้ใช้ที่ไม่มีสิทธิ์จะโหลดโปรไฟล์ไม่ได้ |
 | 2026-11-19 | Claude (ตามคำขอ sattaya prata) | `/profile`: ให้เจ้าของแก้โปรไฟล์ตัวเองได้ — รูปโปรไฟล์, Documents, AMEL Attachment, Contact (Email แก้ไม่ได้), Logbook Records | `StaffProfileView` รับ `isSelf` → `SelfProfileContext` · ส่วนที่ระบุใช้ `perm.X \|\| isSelf` ส่วนอื่นยังผูก HR_STAFF · Contact: ช่อง Email disabled + ตอนบันทึกส่ง email เดิมจาก API (เฉพาะคนที่ไม่มี HR_STAFF canEdit) · หน้า `/hr/staff/[id]` ไม่เปลี่ยน · ไม่มี menuCode ไม่ต้องเพิ่มแถว DB · ⚠️ API upsert / upload / logbook ฝั่ง backend ต้องยอมให้ผู้ใช้แก้ข้อมูลของ staffId ตัวเองด้วย |
 | 2026-11-23 | Claude (ตามคำขอ sattaya prata) | Flight List / Invoice THF Document: ซ่อนปุ่ม "..." ในแถวเมื่อผู้ใช้ไม่มีสิทธิ์รายการไหนในเมนูเลย (เดิมเปิดแล้วเจอเมนูว่าง) | ย้าย dropdown ไปเป็น component `FlightActionsMenu` ใน columns.tsx · เช็คสิทธิ์รายการด้วย `useMenuPermission` (FLIGHT_LIST / THF) แทน `PermissionActionGuard` · เงื่อนไขสิทธิ์แต่ละรายการเหมือนเดิม · ไม่มี menuCode ใหม่ ไม่ต้องเพิ่มแถว DB |
+| 2026-11-25 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document: เพิ่มเมนู Lock THF ในแถวสถานะ MAPPED · แถว LOCKED ซ่อน Create Pre-Invoice / Request Revision และเลือกแถวไม่ได้ | Lock THF ใช้ `MENU.INVOICE` canEdit (ไม่ส่ง handler ถ้าไม่มีสิทธิ์) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องเพิ่มแถว DB · ⚠️ รอ backend สร้าง `POST /lineMaintenances/{id}/lock` · `tsc` ไม่มี error ใหม่ · ยังไม่ได้ทดสอบบน browser |
+| 2026-11-25 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document: เปลี่ยนชื่อปุ่ม Create Pre-Invoice เป็น Create Invoice (เมนูแถว, ปุ่ม bulk, ข้อความแจ้งผล) | สิทธิ์เหมือนเดิม (`MENU.INVOICE` canCreate) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document › Lock THF: เปลี่ยนไปเรียก `POST /lineMaintenances/{id}/locked` (ไม่มี request body) | สิทธิ์เหมือนเดิม (`MENU.INVOICE` canEdit) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · ❓ request ไม่มีชื่อผู้ล็อก backend ต้องอ่านจาก token และเช็คสิทธิ์ซ้ำ |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | Flight List: แถวสถานะ LOCKED ซ่อน Request Edit, Edit Flight, Cancel Flight | เงื่อนไขสิทธิ์เดิม เพิ่มเงื่อนไขสถานะ `mappingStatus` · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · ⚠️ Edit Flight จาก Flight Roster และ Flight Timeline ยังไม่ได้ซ่อน · ❓ backend ต้องปฏิเสธการแก้ไข / ยกเลิก / ขอปลดล็อกของ THF ที่ LOCKED ด้วย |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | Flight Roster / Flight Timeline: แถว LOCKED ซ่อน Edit Flight และปิดการแก้ในช่อง (STA / ETA / STD / CS / MECH / Check / Remarks) · Flight List: แถว LOCKED แสดงปุ่ม Send Email | เงื่อนไขสิทธิ์เดิม เพิ่มเงื่อนไขสถานะ LOCKED · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · ❓ backend ต้องปฏิเสธการแก้ flight ของ THF ที่ LOCKED ด้วย |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | Flight List: แถว LOCKED (รวมกรณี API ส่งมาแค่ `state: locked`) ซ่อน Edit THF, กด Delete ไม่ได้ และเลือกลบหลายรายการไม่ได้ | เงื่อนไขสิทธิ์เดิม เพิ่มเงื่อนไขสถานะ LOCKED · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | ฟอร์ม THF ขั้น Attach File: ซ่อนปุ่ม Draft เมื่อ THF อยู่สถานะ Revision Required (ชั่วคราว เพราะการบันทึกไฟล์แนบเปลี่ยนสถานะที่ server) | สิทธิ์เหมือนเดิม (THF canEdit) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · นำปุ่มกลับเมื่อ backend ไม่เปลี่ยนสถานะใน `attachfile-other` |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document › Lock THF: ดึงสถานะล่าสุดจาก API ก่อนส่งคำสั่ง ถ้าไม่ใช่ MAPPED หรือมีคำขอปลดล็อก / ส่งกลับแก้ไข จะแจ้ง error และไม่ล็อก | สิทธิ์เหมือนเดิม (`MENU.INVOICE` canEdit) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · ❓ server ยังไม่ตรวจสถานะเอง |
+| 2026-11-26 | Claude (ตามคำขอ sattaya prata) | Invoice › Pre-Invoice: เพิ่มคอลัมน์ Action มีเมนู Audit และ Lock THF | Audit ไม่ต้องมีสิทธิ์เพิ่ม (ใช้สิทธิ์เข้าหน้า, อ่านอย่างเดียว) · Lock THF ใช้ `MENU.INVOICE` canEdit กดได้เฉพาะแถว MAPPED เหมือน THF Document แถว LOCKED แสดงเมนูแบบกดไม่ได้ · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar |

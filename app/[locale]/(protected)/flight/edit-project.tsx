@@ -68,6 +68,9 @@ import {
 import { Plane as PlaneIcon, Wrench as WrenchIcon, Users as UsersIcon } from "lucide-react";
 import { useMaintenanceStatus } from "@/lib/api/hooks/useMaintenanceStatus";
 import { utcDatetimeToFormDate, utcDatetimeToFormTime, combineFormToUtcDatetime } from "@/lib/utils/flightDatetime";
+import { refineFlightDateTimes } from "@/lib/flight-datetime-validation";
+import { useFlightDateTimeFields } from "@/hooks/use-flight-datetime-fields";
+import { FlightScheduleFields } from "./thf/create/components/FlightScheduleFields";
 
 
 
@@ -89,15 +92,18 @@ export const FormSchema = z
     engineCode: z.string().optional().default(''),
 
     flightArrival: z.string().trim().min(2, "Required"),
-    arrivalDate: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/, "DD/MM/YYYY"),
-    sta: z.string().regex(/^\d{2}:\d{2}$/, "HH:mm"),
-    ata: z.string().regex(/^\d{2}:\d{2}$/, "HH:mm").optional().or(z.literal("")),
+    // Formats and order of the date / time fields are checked by refineFlightDateTimes
+    arrivalDate: z.string().min(1, "STA date is required"),
+    sta: z.string().min(1, "STA time is required"),
+    ataDate: z.string().optional().default(""),
+    ata: z.string().optional().default(""),
     routeFrom: z.object({ value: z.string(), label: z.string() }).nullable().optional(),
 
     flightDeparture: z.string().trim().optional().default(""),
-    departureDate: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/, "DD/MM/YYYY").optional().or(z.literal("")),
-    std: z.string().regex(/^\d{2}:\d{2}$/, "HH:mm").optional().or(z.literal("")),
-    atd: z.string().regex(/^\d{2}:\d{2}$/, "HH:mm").optional().or(z.literal("")),
+    departureDate: z.string().optional().default(""),
+    std: z.string().optional().default(""),
+    atdDate: z.string().optional().default(""),
+    atd: z.string().optional().default(""),
     routeTo: z.object({ value: z.string(), label: z.string() }).nullable().optional(),
 
     bay: z.string().trim().optional().default(""),
@@ -139,6 +145,8 @@ export const FormSchema = z
   .superRefine((data, ctx) => {
     // Station must differ from Route From / Route To
     refineRouteStation(data, ctx);
+    // Valid dates / times, and departure not before arrival
+    refineFlightDateTimes(data, ctx);
 
     if (data.aircraftTowing) {
       if (!data.aircraftTowingInfo || data.aircraftTowingInfo.length === 0) {
@@ -273,11 +281,13 @@ const createDefaultValues = (flightData: any): Inputs => {
       flightArrival: "",
       arrivalDate: "",
       sta: "",
+      ataDate: "",
       ata: "",
       routeFrom: null,
       flightDeparture: "",
       departureDate: "",
       std: "",
+      atdDate: "",
       atd: "",
       routeTo: null,
       bay: "",
@@ -313,6 +323,8 @@ const createDefaultValues = (flightData: any): Inputs => {
     flightArrival: responseData.arrivalFlightNo || "",
     arrivalDate: utcDatetimeToFormDate(responseData.arrivalStaDate),
     sta: utcDatetimeToFormTime(responseData.arrivalStaDate),
+    // Until an actual time is recorded, its date starts as the scheduled date
+    ataDate: utcDatetimeToFormDate(responseData.arrivalAtaDate) || utcDatetimeToFormDate(responseData.arrivalStaDate),
     ata: utcDatetimeToFormTime(responseData.arrivalAtaDate),
     routeFrom: responseData.routeFrom ? {
       value: responseData.routeFrom,
@@ -321,6 +333,7 @@ const createDefaultValues = (flightData: any): Inputs => {
     flightDeparture: responseData.departureFlightNo || "",
     departureDate: utcDatetimeToFormDate(responseData.departureStdDate),
     std: utcDatetimeToFormTime(responseData.departureStdDate),
+    atdDate: utcDatetimeToFormDate(responseData.departureAtdDate) || utcDatetimeToFormDate(responseData.departureStdDate),
     atd: utcDatetimeToFormTime(responseData.departureAtdDate),
     routeTo: responseData.routeTo ? {
       value: responseData.routeTo,
@@ -436,7 +449,8 @@ export default function EditFlight({ open, setOpen, flightInfosId, onClose }: Ed
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isSubmitted },
+    trigger,
     reset,
     setValue,
     watch,
@@ -449,6 +463,7 @@ export default function EditFlight({ open, setOpen, flightInfosId, onClose }: Ed
   });
   // Live check: Station must differ from Route From / Route To
   useRouteStationCheck({ watch, setError, clearErrors, getFieldState });
+  useFlightDateTimeFields({ watch, setValue, trigger, isSubmitted });
 
   // Reset form when flight data changes
   useEffect(() => {
@@ -521,9 +536,9 @@ export default function EditFlight({ open, setOpen, flightInfosId, onClose }: Ed
       engineCode: values.engineCode || '',
       arrivalFlightNo: values.flightArrival.trim(),
       arrivalStaDate: combineFormToUtcDatetime(values.arrivalDate, values.sta),
-      arrivalAtaDate: values.ata?.trim() ? combineFormToUtcDatetime(values.arrivalDate, values.ata) : "",
+      arrivalAtaDate: combineFormToUtcDatetime(values.ataDate, values.ata),
       departureFlightNo: (values.flightDeparture ?? "").trim(),
-      departureAtdDate: values.departureDate && values.atd?.trim() ? combineFormToUtcDatetime(values.departureDate, values.atd) : "",
+      departureAtdDate: combineFormToUtcDatetime(values.atdDate, values.atd),
       departureStdDate: values.departureDate && values.std ? combineFormToUtcDatetime(values.departureDate, values.std) : "",
       bayNo: (values.bay ?? "").trim(),
       statusCode: values.status?.value ?? "Normal",
@@ -895,135 +910,7 @@ export default function EditFlight({ open, setOpen, flightInfosId, onClose }: Ed
                   <Separator className="mb-8 mt-10" />
 
                   {/* ARRIVAL + DEPARTURE */}
-                  <div className="grid lg:grid-cols-2 gap-6">
-                    {/* ARRIVAL */}
-                    <div>
-                      <h4 className="text-sm font-medium mb-2">Arrival (Local Time)</h4>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                          <Label htmlFor="flightArrival">Flight No</Label>
-                          <Input {...register("flightArrival")} placeholder="Flight No" autoComplete="off" />
-                          <FieldError msg={errors.flightArrival?.message} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="arrivalDate">Date</Label>
-                          <Controller
-                            name="arrivalDate"
-                            control={control}
-                            render={({ field }) => (
-                              <CustomDateInput
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="DD-MMM-YYYY"
-                              />
-                            )}
-                          />
-                          <FieldError msg={errors.arrivalDate?.message} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="sta">STA (Local)</Label>
-                          <Controller
-                            name="sta"
-                            control={control}
-                            render={({ field }) => (
-                              <CustomTimeInput
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                placeholder="HH:mm"
-                                className={cn(errors.sta && "border-red-500 focus-visible:ring-red-500")}
-                              />
-                            )}
-                          />
-                          <FieldError msg={errors.sta?.message} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="ata">ATA (Local)</Label>
-                          <Controller
-                            name="ata"
-                            control={control}
-                            render={({ field }) => (
-                              <CustomTimeInput
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                placeholder="HH:mm"
-                                className={cn(errors.ata && "border-red-500 focus-visible:ring-red-500")}
-                              />
-                            )}
-                          />
-                          <FieldError msg={errors.ata?.message} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* DEPARTURE */}
-                    <div>
-                      <h4 className="text-sm font-medium mb-2">Departure (Local Time)</h4>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                          <Label htmlFor="flightDeparture">Flight No</Label>
-                          <Input {...register("flightDeparture")} placeholder="Flight No" autoComplete="off" />
-                          <FieldError msg={errors.flightDeparture?.message} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="departureDate">
-                            Date <span className="text-red-500 font-bold">*</span>
-                          </Label>
-                          <Controller
-                            name="departureDate"
-                            control={control}
-                            render={({ field }) => (
-                              <CustomDateInput
-                                value={field.value}
-                                onChange={field.onChange}
-                                placeholder="DD-MMM-YYYY"
-                              />
-                            )}
-                          />
-                          <FieldError msg={errors.departureDate?.message} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="std">
-                            STD (Local) <span className="text-red-500 font-bold">*</span>
-                          </Label>
-                          <Controller
-                            name="std"
-                            control={control}
-                            render={({ field }) => (
-                              <CustomTimeInput
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                placeholder="HH:mm"
-                                className={cn(errors.std && "border-red-500 focus-visible:ring-red-500")}
-                              />
-                            )}
-                          />
-                          <FieldError msg={errors.std?.message} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="atd">ATD (Local)</Label>
-                          <Controller
-                            name="atd"
-                            control={control}
-                            render={({ field }) => (
-                              <CustomTimeInput
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                placeholder="HH:mm"
-                                className={cn(errors.atd && "border-red-500 focus-visible:ring-red-500")}
-                              />
-                            )}
-                          />
-                          <FieldError msg={errors.atd?.message} />
-                        </div>
-
-
-                      </div>
-                    </div>
-                  </div>
+                  <FlightScheduleFields register={register} control={control as any} errors={errors} />
                   <div className="grid lg:grid-cols-2 gap-6">
                     <div className="space-y-1 ">
                       <div className="space-y-1">

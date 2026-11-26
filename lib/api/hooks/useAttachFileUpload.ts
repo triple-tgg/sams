@@ -1,9 +1,10 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { AttachFileOtherData } from '../lineMaintenances/attachfile-other/putAttachfileOther'
 import { useUploadFile } from './useFileUpload'
 import { AttachFileFormInputs } from '@/app/[locale]/(protected)/flight/thf/create/components/AttachFile/types'
 import { nanoid } from '@/lib/utils/nanoidLike'
 import { UseFormReturn } from 'react-hook-form'
+import { mergeAttachFiles, NEW_ATTACH_FILE_PREFIX } from '@/lib/attach-file-merge'
 
 export interface AttachFileData {
   id: string | null
@@ -16,6 +17,22 @@ export interface AttachFileData {
   fileType: string
   error?: string
   isDelete: boolean
+}
+
+export interface AttachFileStore {
+  files: AttachFileData[]
+  setFiles: Dispatch<SetStateAction<AttachFileData[]>>
+  /** Latest file list, readable synchronously (React state updaters may run lazily on the next render) */
+  filesRef: MutableRefObject<AttachFileData[]>
+}
+
+/**
+ * Holds the attachment list. The THF modal owns it, so added files survive leaving the Attach File step.
+ */
+export const useAttachFileStore = (): AttachFileStore => {
+  const [files, setFiles] = useState<AttachFileData[]>([])
+  const filesRef = useRef<AttachFileData[]>([])
+  return { files, setFiles, filesRef }
 }
 
 export interface UseAttachFileUploadReturn {
@@ -37,10 +54,13 @@ export interface UseAttachFileUploadReturn {
  * Hook for managing file uploads in the AttachFile step
  * Handles file selection, upload progress, and data preparation for API calls
  */
-export const useAttachFileUpload = (form: UseFormReturn<AttachFileFormInputs>, initialData: AttachFileFormInputs, thfNumber: string): UseAttachFileUploadReturn => {
-  const [files, setFiles] = useState<AttachFileData[]>(initialData.attachFiles)
-  // Latest file list, readable synchronously (React state updaters may run lazily on the next render)
-  const filesRef = useRef<AttachFileData[]>(initialData.attachFiles)
+export const useAttachFileUpload = (
+  form: UseFormReturn<AttachFileFormInputs>,
+  /** Files saved on the server; null while the THF is not loaded */
+  savedFiles: AttachFileData[] | null,
+  thfNumber: string,
+  { files, setFiles, filesRef }: AttachFileStore
+): UseAttachFileUploadReturn => {
   const uploadFileMutation = useUploadFile()
 
   // Generate unique ID for files
@@ -85,11 +105,21 @@ export const useAttachFileUpload = (form: UseFormReturn<AttachFileFormInputs>, i
     return next;
   };
 
+  // Show the server's files together with the changes not saved yet
+  useEffect(() => {
+    if (savedFiles) commitFiles(local => mergeAttachFiles(savedFiles, local));
+  }, [savedFiles]);
+
+  // An upload started before the step was left can finish afterwards: keep this form in step with the list
+  useEffect(() => {
+    syncForm(files);
+  }, [files]);
+
   // Add files (keep File in UI state only)
   const addFiles = useCallback((newFiles: FileList | File[]) => {
     const fileArray = Array.from(newFiles);
     const fileData: AttachFileData[] = fileArray.map(file => ({
-      id: `uploaded-${generateId()}`,
+      id: `${NEW_ATTACH_FILE_PREFIX}${generateId()}`,
       file,
       name: file.name.split('.')[0],
       progress: 0,

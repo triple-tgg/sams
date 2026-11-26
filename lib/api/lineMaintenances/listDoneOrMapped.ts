@@ -72,6 +72,15 @@ export interface DoneOrMappedLineMaintenanceObj {
     updatedBy: string | null;
     rampFuel: number | null;
     actualUplift: number | null;
+    // THF revision / unlock workflow
+    thfStateId?: number | null;
+    revisionReason?: string | null;
+    revisionCategory?: string | null;
+    revisionRequestedBy?: string | null;
+    revisionRequestedAt?: string | null;
+    revisionCount?: number | null;
+    unlockReason?: string | null;
+    unlockRequestedAt?: string | null;
 }
 
 export interface DoneOrMappedContractObj {
@@ -99,6 +108,12 @@ export interface DoneOrMappedItem {
     lineMaintenancesObj: DoneOrMappedLineMaintenanceObj | null;
     contractsObj: DoneOrMappedContractObj | null;
     isMapping: boolean;
+    mappingStatus?: string | null;
+    revisionReason?: string | null;
+    revisionCategory?: string | null;
+    revisionRequestedBy?: string | null;
+    revisionRequestedAt?: string | null;
+    revisionCount?: number | null;
 }
 
 export interface ResDoneOrMappedList {
@@ -148,7 +163,15 @@ export interface DoneOrMappedLookups {
     stationCodeById?: Map<number, string>;
     acTypeById?: Map<number, { code: string; familyCode?: string | null }>;
     statusCodeById?: Map<number, string>;
+    thfStateCodeById?: Map<number, string>;
 }
+
+/** THF states that change what can be done with a row; anything else counts as saved. */
+const WORKFLOW_STATES = ["revision_required", "pending_unlock", "locked"];
+
+/** Workflow timestamps are UTC, but `lineMaintenancesObj` sends them without an offset, which a browser reads as local time. */
+const toUtcIso = (value: string | null | undefined): string | null =>
+    value ? dayjs.utc(value).toISOString() : null;
 
 export const mapDoneOrMappedToFlightItem = (
     item: DoneOrMappedItem,
@@ -168,6 +191,8 @@ export const mapDoneOrMappedToFlightItem = (
     const stationCode = stationId != null ? lookups.stationCodeById?.get(stationId) : undefined;
     const acType = acTypeId != null ? lookups.acTypeById?.get(acTypeId) : undefined;
     const statusCode = statusId != null ? lookups.statusCodeById?.get(statusId) : undefined;
+    const thfStateId = lineMaintenance?.thfStateId;
+    const thfState = thfStateId != null ? lookups.thfStateCodeById?.get(thfStateId)?.toLowerCase() : undefined;
 
     return {
         flightsId: lineMaintenance?.flightsId ?? flight?.id ?? null,
@@ -206,9 +231,16 @@ export const mapDoneOrMappedToFlightItem = (
         isLlineMaintenances: Boolean(lineMaintenance),
         lineMaintenancesId: lineMaintenance?.id ?? null,
         isMapping: item.isMapping,
-        mappingStatus: ((item as unknown as Record<string, unknown>)?.mappingStatus as ThfMappingStatus) ?? ((lineMaintenance as unknown as Record<string, unknown>)?.mappingStatus as ThfMappingStatus) ?? null,
-        // Every row of this endpoint already has a done/mapped THF
-        state: "save",
+        mappingStatus: (item.mappingStatus as ThfMappingStatus | undefined) ?? null,
+        // Every row of this endpoint already has a done/mapped THF, so the default is "save"
+        state: thfState && WORKFLOW_STATES.includes(thfState) ? thfState : "save",
+        revisionReason: item.revisionReason ?? lineMaintenance?.revisionReason ?? null,
+        revisionCategory: item.revisionCategory ?? lineMaintenance?.revisionCategory ?? null,
+        revisionRequestedBy: item.revisionRequestedBy ?? lineMaintenance?.revisionRequestedBy ?? null,
+        revisionRequestedAt: toUtcIso(item.revisionRequestedAt ?? lineMaintenance?.revisionRequestedAt),
+        revisionCount: item.revisionCount ?? lineMaintenance?.revisionCount ?? 0,
+        unlockReason: lineMaintenance?.unlockReason ?? null,
+        unlockRequestedAt: toUtcIso(lineMaintenance?.unlockRequestedAt),
         routeForm: flight?.routeForm ?? null,
         routeFrom: flight?.routeForm ?? null,
         routeTo: flight?.routeTo ?? null,

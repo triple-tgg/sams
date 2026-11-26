@@ -18,77 +18,231 @@ export interface InvoiceRequest extends Omit<PreInvoiceRequest, "currencyType"> 
 }
 
 // ── Pre-Invoice Response ─────────────────────────────────
+// Follows the backend Swagger (ReportPreInvoice); date-time values are ISO strings.
 export interface AirlineObj {
     id: number;
-    code: string;
+    code: string | null;
     carrierCode?: string | null;
-    name: string;
-    description: string;
-    isdelete: boolean;
-    createddate: string;
-    createdby: string;
-    updateddate: string;
-    updatedby: string;
-    colorForeground: string;
-    colorBackground: string;
+    name: string | null;
+    description: string | null;
+    isdelete: boolean | null;
+    createddate: string | null;
+    createdby: string | null;
+    updateddate: string | null;
+    updatedby: string | null;
+    colorForeground: string | null;
+    colorBackground: string | null;
     emailTo: string | null;
     emailCc: string | null;
 }
 
 export interface PreInvoiceRetentionFeeItem {
-    contractNo: string;
+    contractNo: string | null;
     retentionFee: number | null;
 }
 
 export type DraftInvoiceRetentionFeeItem = PreInvoiceRetentionFeeItem;
 
+export interface PreInvoiceMappingThfContract {
+    id: number;
+    lineMaintenancesId: number;
+    contractId: number;
+    contractPricingId: number;
+    createdDate: string | null;
+    createdBy: string | null;
+}
+
+export interface PreInvoiceLineMaintenance {
+    id: number;
+    flightInfosId: number;
+    flightsId: number;
+    thfNumber: string | null;
+    mappingStatusId: number | null;
+    thfStateId: number | null;
+    flightDeletedStateId: number | null;
+    revisionCategory: string | null;
+    revisionReason: string | null;
+    revisionRequestedBy: string | null;
+    revisionRequestedAt: string | null;
+    unlockReason: string | null;
+    unlockRequestedAt: string | null;
+    unlockReviewerNote: string | null;
+    unlockReviewedBy: string | null;
+    unlockReviewedAt: string | null;
+    revisionCount: number;
+    isPersonnels: boolean | null;
+    isAdditionalDefect: boolean | null;
+    isFluidServicing: boolean | null;
+    isFlightDeck: boolean | null;
+    isAircraftTowing: boolean | null;
+    createdDate: string | null;
+    createdBy: string | null;
+    updatedDate: string | null;
+    updatedBy: string | null;
+    rampFuel: number | null;
+    rampFuelUnit: string | null;
+    actualUplift: number | null;
+}
+
+/** Rate columns shared by the contract pricing and the pre-invoice pricing records. */
+export interface PreInvoiceRateFields {
+    tsChkUnder2hrsCert: number | null;
+    tsChk2to3hrsCert: number | null;
+    tsChk3to4hrsCert: number | null;
+    tsChk4to5hrsCert: number | null;
+    tsChk5to6hrsCert: number | null;
+    additionalFee6hrsPlusCert: number | null;
+    tsChkUnder2hrsNoCert: number | null;
+    tsChk2to3hrsNoCert: number | null;
+    tsChk3to4hrsNoCert: number | null;
+    tsChk4to5hrsNoCert: number | null;
+    tsChk5to6hrsNoCert: number | null;
+    additionalFee6hrsPlusNoCert: number | null;
+    standbyEngineer: number | null;
+    standbyMechanic: number | null;
+    onCallEngineer: number | null;
+    onCallMechanic: number | null;
+    dailyCheck: number | null;
+    preFlightCheck: number | null;
+    weeklyCheck: number | null;
+    nightStop: number | null;
+    additionalLaeMhHr: number | null;
+    additionalMechMhHr: number | null;
+    complimentaryDefectLaeMh: number | null;
+    complimentaryDefectMechMh: number | null;
+    retentionFee: number | null;
+    lhOrRhNoseWheelRpl: number | null;
+    lhAndRhNoseWheelRpl: number | null;
+    mainWheelRpl: number | null;
+    twoMwRplNoReposition: number | null;
+    twoMwRplReposition: number | null;
+    brakeRpl: number | null;
+    towingPerService: number | null;
+    storageFeeMonth: number | null;
+    storageHandlingFee: number | null;
+    maintStepHr: number | null;
+    marshalling: number | null;
+    engineOilQuad: number | null;
+    hydraulicFluidQuad: number | null;
+    lowPressureN2: number | null;
+    highPressureN2: number | null;
+    defectRectificationTools: number | null;
+    materialHandlingFee: number | null;
+}
+
+export interface PreInvoicePricingLog extends PreInvoiceRateFields {
+    id: number;
+    preInvoicePricingId: number;
+    preInvoiceId: number;
+    pricingId: number;
+    contractId: number;
+    isDelete: boolean | null;
+    createdDate: string | null;
+    createdBy: string | null;
+}
+
+export interface PreInvoicePricing extends PreInvoiceRateFields {
+    id: number;
+    preInvoiceId: number;
+    pricingId: number;
+    contractId: number;
+    isDelete: boolean | null;
+    createdDate: string | null;
+    createdBy: string | null;
+    updatedDate: string | null;
+    updatedBy: string | null;
+}
+
+export interface PreInvoiceContractPricing extends PreInvoiceRateFields {
+    id: number;
+    contractId: number;
+    disbursement: number | null;
+    escalation: number | null;
+    latePenalty: number | null;
+    isDelete: boolean | null;
+    createdDate: string | null;
+    createdBy: string | null;
+    updatedDate: string | null;
+    updatedBy: string | null;
+}
+
+export interface PreInvoiceContract {
+    id: number;
+    contractNo: string | null;
+    airlineId: number | null;
+    effectiveFrom: string | null;
+    validFrom: string | null;
+    expiresOn: string | null;
+    escalationDate: string | null;
+    lastEscalationAppliedDate: string | null;
+    isNoExpiryDate: boolean | null;
+    creditTerms: string | null;
+    retentionFeeType: string | null;
+    retentionFee: number | null;
+    statusId: number | null;
+    contractTypeId: number | null;
+    isDelete: boolean | null;
+    createdDate: string | null;
+    createdBy: string | null;
+    updatedDate: string | null;
+    updatedBy: string | null;
+    domicileCountry: string | null;
+    currencyType: string | null;
+}
+
 export interface PreInvoiceItem {
-    activityDate: string;
-    airlineObj: AirlineObj;
-    stationCode: string;
+    activityDate: string | null;
+    airlineObj: AirlineObj | null;
+    mappingThfContractObj: PreInvoiceMappingThfContract | null;
+    lineMaintenanceObj: PreInvoiceLineMaintenance | null;
+    preInvoicePricingObj: PreInvoicePricing | null;
+    preInvoicePricingLogList: PreInvoicePricingLog[] | null;
+    contractPricingObj: PreInvoiceContractPricing | null;
+    contractObj: PreInvoiceContract | null;
+    stationCode: string | null;
     currencyType: string | null;
     retentionFeeObj?: PreInvoiceRetentionFeeItem[] | null;
-    flightNo: string;
-    aircraftCode: string;
-    acReg: string;
-    flagCert: boolean;
-    ataTime: string;
-    atdTime: string;
-    trTime: string; // "HH:MM"
+    flightNo: string | null;
+    aircraftCode: string | null;
+    acReg: string | null;
+    flagCert: boolean | null;
+    ataTime: string | null;
+    atdTime: string | null;
+    trTime: string | null; // "HH:MM"
     // Transit Checks – with cert
-    tsChkUnder2hrsCert: number;
-    tsChk2to3hrsCert: number;
-    tsChk3to4hrsCert: number;
-    tsChk4to5hrsCert: number;
-    tsChk5to6hrsCert: number;
-    additionalFee6hrsPlusCert: number;
+    tsChkUnder2hrsCert: number | null;
+    tsChk2to3hrsCert: number | null;
+    tsChk3to4hrsCert: number | null;
+    tsChk4to5hrsCert: number | null;
+    tsChk5to6hrsCert: number | null;
+    additionalFee6hrsPlusCert: number | null;
     // Transit Checks – without cert
-    tsChkUnder2hrsNoCert: number;
-    tsChk2to3hrsNoCert: number;
-    tsChk3to4hrsNoCert: number;
-    tsChk4to5hrsNoCert: number;
-    tsChk5to6hrsNoCert: number;
-    additionalFee6hrsPlusNoCert: number;
+    tsChkUnder2hrsNoCert: number | null;
+    tsChk2to3hrsNoCert: number | null;
+    tsChk3to4hrsNoCert: number | null;
+    tsChk4to5hrsNoCert: number | null;
+    tsChk5to6hrsNoCert: number | null;
+    additionalFee6hrsPlusNoCert: number | null;
     // Other checks
     standbyEngineer: number | null;
     standbyMechanic: number | null;
     onCallEngineer: number | null;
     onCallMechanic: number | null;
-    preFlightCheck: number;
-    weeklyCheck: number;
-    nightStop: number;
+    preFlightCheck: number | null;
+    weeklyCheck: number | null;
+    nightStop: number | null;
     // Labor
-    additionalLaeMhHr: number;
-    additionalMechMhHr: number;
+    additionalLaeMhHr: number | null;
+    additionalMechMhHr: number | null;
     // Ground
-    towingPerService: number;
-    marshalling: number;
+    towingPerService: number | null;
+    marshalling: number | null;
     // Fluids
-    engineOilQuad: number;
-    hydraulicFluidQuad: number;
+    engineOilQuad: number | null;
+    hydraulicFluidQuad: number | null;
     // Total
-    totalServicePrice: number;
-    remark: string;
+    totalServicePrice: number | null;
+    remark: string | null;
 }
 
 /** Currency label for a set of invoice rows, e.g. "USD"; joins with " / " when rows differ, falls back to fallbackCurrency when rows have null currencyType. */

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
     Dialog,
     DialogContent,
@@ -12,9 +12,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { LockKeyhole, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { thfRevisionService, useThfRevision } from "@/lib/store/useThfRevisionStore";
+import { useThfWorkflowMutation } from "@/lib/api/hooks/useThfWorkflowMutation";
 import { reviewUnlockApi } from "@/lib/api/lineMaintenances/thfRevision";
 import type { FlightItem } from "@/lib/api/flight/filghtlist.interface";
+import { formatUtcToLocalDisplay } from "@/lib/utils/flightDatetime";
 
 interface ReviewUnlockModalProps {
     open: boolean;
@@ -24,90 +25,37 @@ interface ReviewUnlockModalProps {
 }
 
 export function ReviewUnlockModal({ open, onOpenChange, flight, onSuccess }: ReviewUnlockModalProps) {
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    const { record: revRecord } = useThfRevision({
-        flightId: flight?.flightInfosId || flight?.flightsId,
-        lineMaintenanceId: flight?.lineMaintenancesId,
-        thfNumber: flight?.thfNumber,
+    const mutation = useThfWorkflowMutation({
+        mutationFn: ({ lineMaintenanceId, action }: { lineMaintenanceId: number; action: "APPROVE" | "REJECT" }) =>
+            reviewUnlockApi(lineMaintenanceId, { action, reviewedBy: "Accounting Department" }),
+        errorMessage: "Failed to review edit request.",
+        onSuccess: ({ action }) => {
+            if (action === "APPROVE") {
+                toast.success(`Approved edit request for THF ${flight?.thfNumber || ""}`, {
+                    description: "Maintenance can now edit and update this document from the Flight List page.",
+                });
+            } else {
+                toast.info(`Rejected edit request for THF ${flight?.thfNumber || ""}`);
+            }
+            onSuccess?.();
+            onOpenChange(false);
+        },
     });
+    const isSubmitting = mutation.isPending;
 
     if (!flight) return null;
 
-    const unlockReason = revRecord?.unlockReason || flight.revisionReason || "Reason not provided";
-    const requestedBy = revRecord?.requestedBy || "Engineer / Maintenance Team";
-    const requestedAt = revRecord?.unlockRequestedAt
-        ? new Date(revRecord.unlockRequestedAt).toLocaleString()
+    const unlockReason = flight.unlockReason || "Reason not provided";
+    const requestedAt = flight.unlockRequestedAt
+        ? formatUtcToLocalDisplay(flight.unlockRequestedAt)
         : null;
 
-    const handleApprove = async () => {
-        try {
-            setIsSubmitting(true);
-            const lineMaintenanceId = flight.lineMaintenancesId;
-
-            if (lineMaintenanceId) {
-                try {
-                    await reviewUnlockApi(lineMaintenanceId, {
-                        action: "APPROVE",
-                        reviewedBy: "Accounting Department",
-                    });
-                } catch (apiErr) {
-                    console.warn("Backend review-unlock returned error (using local store fallback):", apiErr);
-                }
-            }
-
-            thfRevisionService.approveUnlock({
-                flightId: flight.flightInfosId || flight.flightsId,
-                lineMaintenanceId: flight.lineMaintenancesId,
-                thfNumber: flight.thfNumber,
-            });
-
-            toast.success(`Approved edit request for THF ${flight.thfNumber || ""}`, {
-                description: "Maintenance can now edit and update this document from the Flight List page.",
-            });
-
-            onSuccess?.();
-            onOpenChange(false);
-        } catch (error) {
-            console.error("Failed to approve unlock:", error);
-            toast.error("Failed to approve edit request.");
-        } finally {
-            setIsSubmitting(false);
+    const review = (action: "APPROVE" | "REJECT") => {
+        if (!flight.lineMaintenancesId) {
+            toast.error("This row has no THF reference.");
+            return;
         }
-    };
-
-    const handleReject = async () => {
-        try {
-            setIsSubmitting(true);
-            const lineMaintenanceId = flight.lineMaintenancesId;
-
-            if (lineMaintenanceId) {
-                try {
-                    await reviewUnlockApi(lineMaintenanceId, {
-                        action: "REJECT",
-                        reviewedBy: "Accounting Department",
-                    });
-                } catch (apiErr) {
-                    console.warn("Backend review-unlock returned error (using local store fallback):", apiErr);
-                }
-            }
-
-            thfRevisionService.rejectUnlock({
-                flightId: flight.flightInfosId || flight.flightsId,
-                lineMaintenanceId: flight.lineMaintenancesId,
-                thfNumber: flight.thfNumber,
-            });
-
-            toast.info(`Rejected edit request for THF ${flight.thfNumber || ""}`);
-
-            onSuccess?.();
-            onOpenChange(false);
-        } catch (error) {
-            console.error("Failed to reject unlock:", error);
-            toast.error("Failed to reject edit request.");
-        } finally {
-            setIsSubmitting(false);
-        }
+        mutation.mutate({ lineMaintenanceId: flight.lineMaintenancesId, action });
     };
 
     return (
@@ -157,9 +105,6 @@ export function ReviewUnlockModal({ open, onOpenChange, flight, onSuccess }: Rev
                         <p className="mt-1.5 p-2 bg-white/90 rounded border border-amber-200/60 font-medium text-slate-800">
                             {unlockReason}
                         </p>
-                        <div className="mt-1.5 text-[11px] text-amber-800">
-                            Requested by: <span className="font-medium">{requestedBy}</span>
-                        </div>
                     </div>
                 </div>
 
@@ -179,7 +124,7 @@ export function ReviewUnlockModal({ open, onOpenChange, flight, onSuccess }: Rev
                             variant="outline"
                             size="sm"
                             className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
-                            onClick={handleReject}
+                            onClick={() => review("REJECT")}
                             disabled={isSubmitting}
                         >
                             <XCircle className="h-4 w-4 mr-1.5 text-red-600" />
@@ -189,7 +134,7 @@ export function ReviewUnlockModal({ open, onOpenChange, flight, onSuccess }: Rev
                             type="button"
                             size="sm"
                             className="bg-blue-600 hover:bg-blue-700 text-white"
-                            onClick={handleApprove}
+                            onClick={() => review("APPROVE")}
                             disabled={isSubmitting}
                         >
                             <CheckCircle2 className="h-4 w-4 mr-1.5" />

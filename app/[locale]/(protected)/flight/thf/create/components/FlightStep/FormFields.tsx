@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Controller } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -193,6 +194,73 @@ export const InputField = ({
       }
     />
     <FieldError msg={errorMessage} />
+  </div>
+);
+
+interface DateTimeFieldProps {
+  label: ReactNode;
+  dateName: string;
+  timeName: string;
+  control: any;
+  dateError?: string;
+  timeError?: string;
+  /** The value is entered in UTC (otherwise local time) */
+  utc?: boolean;
+  /** Shown instead of the date input when the date is not entered by hand */
+  dateContent?: ReactNode;
+}
+
+/** One date + time value, e.g. STA. Both parts are separate form fields. */
+export const DateTimeField = ({
+  label,
+  dateName,
+  timeName,
+  control,
+  dateError,
+  timeError,
+  utc,
+  dateContent
+}: DateTimeFieldProps) => (
+  <div className="space-y-1">
+    <Label htmlFor={dateName}>{label}</Label>
+    <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2 items-start">
+      <div className="space-y-1" data-field-name={dateName}>
+        {dateContent ?? (
+          <>
+            <Controller
+              name={dateName}
+              control={control}
+              render={({ field }) => (
+                <CustomDateInput
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                  placeholder="Select Date"
+                  className={dateError ? "border-red-500" : undefined}
+                />
+              )}
+            />
+            <FieldError msg={dateError} />
+          </>
+        )}
+      </div>
+      <div className="space-y-1" data-field-name={timeName}>
+        <Controller
+          name={timeName}
+          control={control}
+          render={({ field }) => (
+            <CustomTimeInput
+              utc={utc}
+              className={timeError ? "h-9 border-red-500 focus-visible:ring-red-500" : "h-9"}
+              value={field.value || ""}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder="HH:mm"
+            />
+          )}
+        />
+        <FieldError msg={timeError} />
+      </div>
+    </div>
   </div>
 );
 

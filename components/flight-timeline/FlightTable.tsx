@@ -1,7 +1,7 @@
 'use client';
 
 import { FlightItem, StaffItem } from '@/lib/api/flight/filghtlist.interface';
-import { Edit, FileCheck, MoreHorizontal, SquarePen, Search, X } from 'lucide-react';
+import { AlertTriangle, Edit, FileCheck, Lock, MoreHorizontal, SquarePen, Search, X } from 'lucide-react';
 import Tooltip from '../ui/c-tooltip';
 import dayjs from 'dayjs';
 import '@/lib/dayjs'; // ensure UTC + timezone plugins loaded
@@ -9,6 +9,7 @@ import { splitUtcDateTimeToLocal, utcToLocalDayjs, combineToUtcDatetime, splitUt
 import { formatUtcToLocalDisplay } from '@/lib/utils/flightDatetime';
 import EditFlight from '@/app/[locale]/(protected)/flight/edit-project';
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 import {
@@ -34,6 +35,17 @@ import { toast } from 'sonner';
 import { PermissionActionGuard } from '@/components/partials/auth/PermissionActionGuard';
 import { MENU } from "@/lib/permission-codes";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
+import { getThfIndicator, getThfStatus, type ThfIndicator } from "@/lib/utils/thfStatus";
+import { getScheduleEditErrors } from "@/lib/flight-datetime-validation";
+
+/** Icon in the action column for each THF status (same labels and colours as Flight List) */
+const THF_INDICATORS: Record<ThfIndicator, { label: string; Icon: typeof Lock; color: 'success' | 'secondary'; className?: string }> = {
+    locked: { label: 'Locked', Icon: Lock, color: 'secondary' },
+    pending_unlock: { label: 'Pending Approval', Icon: Lock, color: 'secondary', className: 'text-yellow-600 hover:text-yellow-600' },
+    revision_required: { label: 'Revision Required', Icon: AlertTriangle, color: 'secondary', className: 'text-amber-600 hover:text-amber-600' },
+    done: { label: 'Done', Icon: FileCheck, color: 'success' },
+    draft: { label: 'Draft', Icon: FileCheck, color: 'secondary' },
+};
 
 // Type guard to check if item is a StaffItem object (not just a number ID)
 const isStaffItem = (item: number | StaffItem): item is StaffItem => {
@@ -128,9 +140,11 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
         },
     });
 
+    // Editing a flight needs edit permission, and a LOCKED THF is a completed job that can't be edited
+    const canEditFlight = (flight: FlightItem) => perm.canEdit && !getThfStatus(flight).isLocked;
+
     const handleCheckCellClick = (flight: FlightItem) => {
-        // Inline cell edits need edit permission
-        if (!perm.canEdit) return;
+        if (!canEditFlight(flight)) return;
         setCheckModalFlight(flight);
         setSelectedStatusId(flight.maintenanceStatusObj?.id ?? null);
         setCheckModalOpen(true);
@@ -196,8 +210,7 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
 
     // Time Edit Modal handlers
     const handleTimeEditCellClick = (flight: FlightItem, field: 'sta' | 'std' | 'eta') => {
-        // Inline cell edits need edit permission
-        if (!perm.canEdit) return;
+        if (!canEditFlight(flight)) return;
         setTimeEditFlight(flight);
         setTimeEditField(field);
 
@@ -244,6 +257,13 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
             // Convert local input to UTC for API
             const localDayjs = dayjs(`${timeEditDate} ${timeEditTime}`);
             const utcString = localDayjs.utc().format('YYYY-MM-DD HH:mm');
+
+            // STD must not be before STA; keep the dialog open so the value can be corrected
+            const orderErrors = getScheduleEditErrors(timeEditField, utcString, flightInfo);
+            if (orderErrors.length > 0) {
+                toast.error(orderErrors.join(', '));
+                return;
+            }
 
             // Build update body
             const updateBody = {
@@ -295,8 +315,7 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
 
     // Staff Edit Modal handlers
     const handleStaffCellClick = (flight: FlightItem, type: 'cs' | 'mech') => {
-        // Inline cell edits need edit permission
-        if (!perm.canEdit) return;
+        if (!canEditFlight(flight)) return;
         setStaffModalFlight(flight);
         setStaffModalType(type);
         setStaffSearch('');
@@ -387,8 +406,7 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
 
     // Remarks Edit Modal handlers
     const handleRemarksCellClick = (flight: FlightItem) => {
-        // Inline cell edits need edit permission
-        if (!perm.canEdit) return;
+        if (!canEditFlight(flight)) return;
         setRemarksModalFlight(flight);
         setRemarksText(flight.note || '');
         setRemarksModalOpen(true);
@@ -517,7 +535,11 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-300 dark:divide-slate-900">
-                        {filteredFlights.map((flight, index) => (
+                        {filteredFlights.map((flight, index) => {
+                            const isLocked = getThfStatus(flight).isLocked;
+                            const editable = canEditFlight(flight);
+                            const thfIndicator = THF_INDICATORS[getThfIndicator(flight)];
+                            return (
                             <tr
                                 key={flight.flightInfosId ?? index}
                                 className="transition-colors hover:bg-slate-600/50 dark:hover:bg-slate-800/50 text-slate-900 dark:text-slate-300"
@@ -580,13 +602,13 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
 
                                 {/* STA (Local) - Editable on hover */}
                                 <td
-                                    className="p-1 text-sm w-[60px] leading-none cursor-pointer group/sta"
+                                    className={`p-1 text-sm w-[60px] leading-none ${editable ? 'cursor-pointer group/sta' : ''}`}
                                     onClick={() => handleTimeEditCellClick(flight, 'sta')}
                                 >
                                     {(() => {
                                         const local = utcToLocalDayjs(flight.arrivalStaDate);
                                         return (
-                                            <Tooltip content={local ? `${local.format('DD-MMM-YYYY, HH:mm')} — Click to edit` : 'Click to set STA'}>
+                                            <Tooltip content={local ? `${local.format('DD-MMM-YYYY, HH:mm')}${editable ? ' — Click to edit' : ''}` : editable ? 'Click to set STA' : 'STA not set'}>
                                                 <div className="flex items-center gap-1">
                                                     <span>{local ? local.format('HH:mm') : '-'}</span>
                                                     <Edit className="w-3 h-3 text-slate-400 opacity-0 group-hover/sta:opacity-100 transition-opacity" />
@@ -597,13 +619,13 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                 </td>
                                 {/* ETA - Editable on hover */}
                                 <td
-                                    className="p-1 text-sm w-[60px] leading-none cursor-pointer group/eta"
+                                    className={`p-1 text-sm w-[60px] leading-none ${editable ? 'cursor-pointer group/eta' : ''}`}
                                     onClick={() => handleTimeEditCellClick(flight, 'eta')}
                                 >
                                     {(() => {
                                         const local = flight.etaDate && flight.etaTime ? utcToLocalDayjs(`${flight.etaDate} ${flight.etaTime}`) : null;
                                         return (
-                                            <Tooltip content={local ? `${local.format('DD-MMM-YYYY, HH:mm')} — Click to edit` : 'Click to set ETA'}>
+                                            <Tooltip content={local ? `${local.format('DD-MMM-YYYY, HH:mm')}${editable ? ' — Click to edit' : ''}` : editable ? 'Click to set ETA' : 'ETA not set'}>
                                                 <div className="flex items-center gap-1">
                                                     <span>{local ? local.format('HH:mm') : '-'}</span>
                                                     <Edit className="w-3 h-3 text-slate-400 opacity-0 group-hover/eta:opacity-100 transition-opacity" />
@@ -615,13 +637,13 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
 
                                 {/* STD (Local) - Editable on hover */}
                                 <td
-                                    className="p-1 text-sm w-[60px] leading-none cursor-pointer group/std"
+                                    className={`p-1 text-sm w-[60px] leading-none ${editable ? 'cursor-pointer group/std' : ''}`}
                                     onClick={() => handleTimeEditCellClick(flight, 'std')}
                                 >
                                     {(() => {
                                         const local = utcToLocalDayjs(flight.departureStdDate);
                                         return (
-                                            <Tooltip content={local ? `${local.format('DD-MMM-YYYY, HH:mm')} — Click to edit` : 'Click to set STD'}>
+                                            <Tooltip content={local ? `${local.format('DD-MMM-YYYY, HH:mm')}${editable ? ' — Click to edit' : ''}` : editable ? 'Click to set STD' : 'STD not set'}>
                                                 <div className="flex items-center gap-1">
                                                     <span>{local ? local.format('HH:mm') : '-'}</span>
                                                     <Edit className="w-3 h-3 text-slate-400 opacity-0 group-hover/std:opacity-100 transition-opacity" />
@@ -637,10 +659,10 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                 </td>
                                 {/* CS - Editable on hover */}
                                 <td
-                                    className="p-1 text-sm w-[100px] leading-none cursor-pointer group/cs"
+                                    className={`p-1 text-sm w-[100px] leading-none ${editable ? 'cursor-pointer group/cs' : ''}`}
                                     onClick={() => handleStaffCellClick(flight, 'cs')}
                                 >
-                                    <Tooltip content="Click to edit CS">
+                                    <Tooltip content={editable ? 'Click to edit CS' : isLocked ? 'THF is locked' : 'CS'}>
                                         <div className="flex flex-wrap gap-1 items-start">
                                             {flight.csList?.length ? (
                                                 <>
@@ -672,10 +694,10 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                 </td>
                                 {/* MECH - Editable on hover */}
                                 <td
-                                    className="p-1 text-sm w-[100px] leading-none cursor-pointer group/mech"
+                                    className={`p-1 text-sm w-[100px] leading-none ${editable ? 'cursor-pointer group/mech' : ''}`}
                                     onClick={() => handleStaffCellClick(flight, 'mech')}
                                 >
-                                    <Tooltip content="Click to edit MECH">
+                                    <Tooltip content={editable ? 'Click to edit MECH' : isLocked ? 'THF is locked' : 'MECH'}>
                                         <div className="flex flex-wrap gap-1 items-start">
                                             {flight.mechList?.length ? (
                                                 <>
@@ -718,9 +740,9 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                     </span>
                                 </td>
                                 {/* Check (Maintenance Status) - Clickable to open edit modal */}
-                                <td className="p-1 text-sm w-[100px] cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors  leading-none"
+                                <td className={`p-1 text-sm w-[100px] leading-none ${editable ? 'cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors' : ''}`}
                                     onClick={() => handleCheckCellClick(flight)}
-                                    title="Click to edit Maintenance Status"
+                                    title={editable ? "Click to edit Maintenance Status" : undefined}
                                 >
                                     <span className={`
                                         inline-flex items-center rounded px-2 py-1 text-xs font-medium
@@ -736,10 +758,10 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                 </td>
                                 {/* Remarks - Editable on hover */}
                                 <td
-                                    className="p-1 text-sm w-[100px] text-slate-900 dark:text-slate-300 leading-none cursor-pointer group/remarks hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                                    className={`p-1 text-sm w-[100px] text-slate-900 dark:text-slate-300 leading-none ${editable ? 'cursor-pointer group/remarks hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors' : ''}`}
                                     onClick={() => handleRemarksCellClick(flight)}
                                 >
-                                    <Tooltip content={flight.note || 'Click to edit remarks'}>
+                                    <Tooltip content={flight.note || (editable ? 'Click to edit remarks' : 'No remarks')}>
                                         <div className="flex items-center gap-1 w-full h-full min-h-[24px]">
                                             <span className="truncate flex-1">
                                                 {flight.note ? (flight.note.length > 10 ? `${flight.note.slice(0, 10)}...` : flight.note) : '-'}
@@ -752,44 +774,47 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                     <td className="p-1 text-sm w-[50px] text-slate-900 dark:text-slate-300  leading-none">
                                         <div className="flex items-center justify-end gap-2 w-full"    >
                                             {flight.state !== "plan" && (
-                                                <Tooltip content={flight.state === "save" ? `Done (THF:${flight.thfNumber})` : `Draft (THF:${flight.thfNumber})` || ''}>
+                                                <Tooltip content={`${thfIndicator.label} (THF:${flight.thfNumber})`}>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        color={flight.state === "save" ? "success" : "secondary"}
-                                                        className="p-2 hover:scale-110 transition-all bg-none hover:bg-transparent border-none  cursor-default">
-                                                        <FileCheck className="h-6 w-6" />
+                                                        color={thfIndicator.color}
+                                                        aria-label={`THF ${thfIndicator.label}`}
+                                                        className={cn("p-2 hover:scale-110 transition-all bg-none hover:bg-transparent border-none  cursor-default", thfIndicator.className)}>
+                                                        <thfIndicator.Icon className="h-6 w-6" />
                                                     </Button>
                                                 </Tooltip>
                                             )}
-                                            <div className="flex items-center justify-center">
-                                                <PermissionActionGuard menuCode={MENU.FLIGHT_TIMELINE} action="canEdit">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild >
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="h-8 w-8"
-                                                        >
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem
-                                                            className="cursor-pointer"
-                                                            disabled={flight.statusObj?.code === "Cancel"}
-                                                            onClick={() => {
-                                                                setEditFlightId(flight.flightInfosId);
-                                                                setOpenEditFlight(true);
-                                                            }}
-                                                        >
-                                                            <SquarePen className="h-4 w-4 mr-2" />
-                                                            Edit Flight
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                                </PermissionActionGuard>
-                                            </div>
+                                            {!isLocked && (
+                                                <div className="flex items-center justify-center">
+                                                    <PermissionActionGuard menuCode={MENU.FLIGHT_TIMELINE} action="canEdit">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild >
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="h-8 w-8"
+                                                            >
+                                                                <MoreHorizontal className="h-4 w-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer"
+                                                                disabled={flight.statusObj?.code === "Cancel"}
+                                                                onClick={() => {
+                                                                    setEditFlightId(flight.flightInfosId);
+                                                                    setOpenEditFlight(true);
+                                                                }}
+                                                            >
+                                                                <SquarePen className="h-4 w-4 mr-2" />
+                                                                Edit Flight
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                    </PermissionActionGuard>
+                                                </div>
+                                            )}
                                         </div>
                                         {/* <Tooltip content={"Edit Flight"}>
                                             <button
@@ -805,7 +830,8 @@ export function FlightTable({ flights, isLoading, isFullscreen, isAlarm }: Fligh
                                     </td>
                                 )}
                             </tr>
-                        ))}
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>

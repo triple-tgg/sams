@@ -21,7 +21,8 @@
 ```mermaid
 stateDiagram-v2
     [*] --> NONE: THF Submitted (สร้างเอกสารครั้งแรก)
-    NONE --> MAPPED: บัญชีกด Map Contract สำเร็จ
+    NONE --> MAPPED: บัญชีกด Create Pre-Invoice สำเร็จ
+    MAPPED --> MAPPED: บัญชีกด Create Pre-Invoice ซ้ำ (คำนวณราคาใหม่)
     
     %% กรณีบัญชีสั่งแก้ไข
     MAPPED --> REVISION_REQUESTED: บัญชีกด Request Revision (ระบุเหตุผล)
@@ -34,7 +35,7 @@ stateDiagram-v2
     UNLOCK_REQUESTED --> MAPPED: บัญชี Reject คำขอ
     
     %% ขั้นตอนสุดท้าย
-    MAPPED --> LOCKED: บัญชีดึงไปออก Pre-Invoice / Invoice แล้ว (Hard Lock)
+    MAPPED --> LOCKED: บัญชีกด Lock THF (จบงาน)
 ```
 
 ---
@@ -132,7 +133,7 @@ stateDiagram-v2
 ```
 
 #### Business Logic:
-1. ตรวจสอบว่าเอกสารไม่ได้อยู่ในสถานะ `LOCKED` (หากออก Invoice แล้ว ให้ส่ง Error 400 ห้ามขอปลดล็อก)
+1. ตรวจสอบว่าเอกสารไม่ได้อยู่ในสถานะ `LOCKED` (หากบัญชี Lock THF แล้ว ให้ส่ง Error 400 ห้ามขอปลดล็อก)
 2. อัปเดต `thf_state = 'pending_unlock'`
 3. บันทึก `unlock_reason`, `unlock_requested_at`
 
@@ -178,6 +179,38 @@ stateDiagram-v2
 - หาก `action == "REJECT"`:
   - คืนค่า `thf_state = 'save'`
   - คงค่า `mapping_status = 'MAPPED'`
+
+---
+
+### 3.4 บัญชีล็อกเอกสาร THF (Lock THF)
+เจ้าหน้าที่บัญชีกด **Lock THF** ในหน้า `Invoice > THF DOCUMENT` เพื่อแจ้งว่า THF ใบนี้จบงานแล้ว ปุ่มแสดงเฉพาะแถวสถานะ `MAPPED`
+
+- **Method:** `POST`
+- **Path:** `/lineMaintenances/{lineMaintenanceId}/locked`
+- **Headers:** `Authorization: Bearer <token>`
+
+#### Request Body
+ไม่มี (ส่งเฉพาะ `lineMaintenanceId` ใน path) ชื่อผู้ล็อกอ่านจาก token (backend ยืนยันแล้ว 2026-11-26)
+
+#### Response (Success - 200 OK)
+```json
+{
+  "message": "success",
+  "responseData": 1234,
+  "error": ""
+}
+```
+`responseData` เป็นตัวเลข (int32) คือ `lineMaintenanceId` ของเอกสารที่ล็อก (backend ยืนยันแล้ว และทดสอบบน staging ได้ค่าตรงกัน)
+
+#### Business Logic:
+1. อนุญาตเฉพาะเอกสารที่ `mapping_status = 'MAPPED'` และไม่อยู่ระหว่าง `pending_unlock` สถานะอื่นให้ตอบ `{ "message": "error", "error": "<เหตุผลภาษาอังกฤษ>" }`
+   - ⚠️ **ปัจจุบัน server ยังไม่ตรวจสถานะและไม่ตอบ error** มีการตรวจที่ frontend เท่านั้น: ก่อนส่งคำสั่ง frontend ดึงสถานะล่าสุดจาก `list-done-or-mapped` และ `master/ThfStates` ถ้าไม่ใช่ `MAPPED` หรือมีคำขอปลดล็อก / ส่งกลับแก้ไข จะไม่ล็อก (การเรียก API ตรง และช่วงระหว่างตรวจกับล็อก ยังข้ามการตรวจนี้ได้)
+2. อัปเดต `mapping_status = 'LOCKED'` และ `thf_state = 'locked'` พร้อมบันทึกผู้ล็อกและเวลา
+3. ตรวจสิทธิ์ `INVOICE` canEdit
+   - ✅ backend ยืนยันว่าตรวจจาก permission ของ user
+4. หลังล็อกแล้ว ต้องปฏิเสธ `mapping-contracts-v2`, `request-revision`, `request-unlock` และการแก้ไขเอกสาร (`PUT /lineMaintenances/*`)
+   - ⚠️ **ยังไม่ได้ทำ (กำหนดทำในอนาคต)** ตอนนี้ frontend เพียงซ่อนปุ่มและปิดการแก้บนหน้าจอ ควรครอบคลุม `POST /flight/update-v2`, `/flight/cancel/{flightInfosId}` และ `/flight/delete-flightinfos` ด้วย
+5. `POST /lineMaintenances/list-done-or-mapped` ต้องคืน `mappingStatus: "LOCKED"` ของเอกสารนี้
 
 ---
 
@@ -230,6 +263,16 @@ stateDiagram-v2
 
 ---
 
+#### สิ่งที่ Frontend อ่านจริง (2026-11-25)
+Frontend ใช้สถานะจาก API เท่านั้น ไม่เก็บใน browser แล้ว
+- `POST /lineMaintenances/list-done-or-mapped`: `mappingStatus` (ระดับรายการ), `lineMaintenancesObj.thfStateId` (แปลงเป็น code ด้วย `GET /master/ThfStates`), `lineMaintenancesObj.unlockReason`, `unlockRequestedAt` และข้อมูล revision
+- `POST /flight/listdata`: `state` ต้องเป็น `revision_required` / `pending_unlock` ตาม `thf_state` พร้อม `mappingStatus` และข้อมูล revision ฟอร์ม Edit THF ใช้ข้อมูลชุดนี้จากแถวที่เปิดระหว่างรอ `flightInfo` หรือเมื่อ `flightInfo` ไม่ส่ง `mappingStatus`
+- `GET /lineMaintenances/flightInfo/{infoId}`: ฟอร์ม Edit THF อ่าน `lineMaintenance.mappingStatus`, `revisionReason`, `revisionCategory`, `revisionRequestedBy`, `revisionRequestedAt` เป็นหลัก (staging มีค่าจริง 2026-11-26 ตรวจกับ THF สถานะ `REVISED` ยังไม่ได้ตรวจกับ THF สถานะรอแก้ไข)
+  - ⚠️ `flight` ใน response เดียวกันยังตอบ `mappingStatus: null`, `revisionReason: null`, `revisionCount: 0` และ `state: "submitted"` ขณะที่ `flight/listdata` ตอบ `draft` ควรแก้ให้ตรงกัน
+- `POST /flight/listdata` ควรส่ง `unlockReason` ด้วย ถ้าไม่ส่ง หน้า Flight List จะแสดงข้อความทั่วไป
+
+---
+
 ### 4.3 `PUT /lineMaintenances/attachfile-other` (เมื่อช่างกด Submit THF)
 เมื่อช่างทำการแก้ไขเอกสารจนครบทุกขั้นตอนและกด **Submit**:
 
@@ -240,6 +283,30 @@ stateDiagram-v2
    - เปลี่ยน `mapping_status = 'REVISED'` (เพื่อแจ้งบัญชีว่าช่างแก้แล้ว รอกด Re-map)
    - อัปเดต `revision_count = revision_count + 1`
    - ล้างค่า `unlock_reason`
+
+#### ⚠️ ผลทดสอบบน staging (2026-11-26): กด Draft ทำให้สถานะเปลี่ยน
+ปุ่ม **Draft** และ **Submit** ของฟอร์ม THF เรียก endpoint นี้เหมือนกัน และ request ไม่มีค่าที่บอกว่ากดปุ่มใด
+
+ทดสอบกับ THF `QATEST-01` (`lineMaintenanceId = 4`) ที่อยู่สถานะรอแก้ไข โดยกด **Draft** โดยไม่ได้แก้ข้อมูล มีคำสั่งบันทึกคำสั่งเดียวคือ `PUT /lineMaintenances/4/attachfile-other` (ตอบ `success`)
+
+| ค่า | ก่อนกด Draft | หลังกด Draft |
+|---|---|---|
+| `mappingStatus` | `REVISION_REQUESTED` | `REVISED` |
+| `state` | `revision_required` | `draft` |
+| `revisionCount` | 0 | 1 |
+
+**ผลกระทบ**
+- ช่างไม่เห็นคำขอแก้ไขใน Flight List แล้ว ทั้งที่ยังแก้ไม่เสร็จ
+- หน้า Invoice THF DOCUMENT ขึ้น `REVISED` และปุ่ม Create Invoice กดได้ (ไม่ได้กดทดสอบ)
+- `state` ที่ได้คือ `draft` ไม่ตรงกับ `save` ตาม Logic ข้อ 2
+
+**ยังไม่ได้ทดสอบ:** กรณีกด Submit แล้ว `thf-validate-for-done` ไม่ผ่าน คาดว่าสถานะจะเปลี่ยนเช่นกัน เพราะ endpoint นี้ถูกเรียกก่อนการตรวจ
+
+**ข้อเสนอ (รอทีม backend ยืนยัน)**
+- `attachfile-other` บันทึกข้อมูลและไฟล์แนบเท่านั้น ไม่เปลี่ยน `thf_state`, `mapping_status` และ `revision_count`
+- ย้าย Logic ข้อ 2 ไปทำเมื่อ `POST /lineMaintenances/{id}/thf-validate-for-done` ผ่านแล้ว
+
+**แนวทางชั่วคราว (2026-11-26):** frontend ซ่อนปุ่ม Draft ใน THF ที่สถานะรอแก้ไข ให้นำปุ่มกลับเมื่อ backend ไม่เปลี่ยนสถานะใน endpoint นี้แล้ว กรณี Submit ที่ตรวจไม่ผ่านยังป้องกันไม่ได้
 
 ---
 
@@ -269,7 +336,7 @@ stateDiagram-v2
 
 1. **การป้องกันการนำเอกสารไปออก Pre-Invoice:**
    - ที่ Endpoint `PUT /lineMaintenances/mapping-contracts-v2` (สร้าง Pre-Invoice):
-   - Backend ต้องทำการตรวจสอบก่อนว่า ในรายชื่อ `lineMaintenanceIdLiist` ที่ส่งมา มีรายการใดที่มี `mapping_status === 'REVISION_REQUESTED'` หรือ `mapping_status === 'NONE'` หรือไม่
+   - Backend ต้องทำการตรวจสอบก่อนว่า ในรายชื่อ `lineMaintenanceIdLiist` ที่ส่งมา มีรายการใดที่มี `mapping_status === 'REVISION_REQUESTED'` หรือ `mapping_status === 'LOCKED'` หรือไม่
    - หากมี ให้ตอบกลับเป็น Error ทันที:
      ```json
      {
@@ -278,10 +345,11 @@ stateDiagram-v2
      }
      ```
 
-2. **การล็อกเอกสารที่ออก Invoice แล้ว (Hard Lock):**
-   - หากเที่ยวบินถูกดึงไปออก Draft Invoice หรือ Final Invoice แล้ว:
-   - Backend ต้องตั้งค่า `mapping_status = 'LOCKED'` และ `thf_state = 'locked'`
+2. **การล็อกเอกสารที่จบงานแล้ว (Hard Lock):**
+   - สถานะ `LOCKED` เกิดจากบัญชีกด Lock THF (ข้อ 3.4) เท่านั้น การออก Pre-Invoice / Draft Invoice ไม่ล็อกเอกสาร (สถานะเป็น `MAPPED` และคำนวณใหม่ได้)
+   - เมื่อล็อก Backend ต้องตั้งค่า `mapping_status = 'LOCKED'` และ `thf_state = 'locked'`
    - บล็อกคำสั่งการแก้ไขทุกชนิด (`PUT /lineMaintenances/*`) และบล็อกคำขอ `request-unlock`
+   - ⚠️ ข้อบล็อกคำสั่งยังไม่ได้ทำที่ backend (กำหนดทำในอนาคต ดูข้อ 3.4)
    - หากต้องการแก้ไข จะต้องทำการยกเลิก/ใบลดหนี้ (Credit Note) ผ่านระบบบัญชีก่อนเท่านั้น
 
 ---
@@ -292,9 +360,33 @@ stateDiagram-v2
 - [ ] สร้าง API `POST /lineMaintenances/{id}/request-revision`
 - [ ] สร้าง API `POST /lineMaintenances/{id}/request-unlock`
 - [ ] สร้าง API `POST /lineMaintenances/{id}/review-unlock`
+- [x] สร้าง API `POST /lineMaintenances/{id}/locked` (ข้อ 3.4) — มีใน swagger ของ staging แล้ว (2026-11-26)
 - [ ] ปรับ Response ของ `POST /flight/listdata` ให้คืนค่าฟิลด์สถานะและข้อมูล Revision
 - [ ] ปรับ Response ของ `POST /lineMaintenances/listDoneOrMapped` ให้คืนค่า `mappingStatus` และข้อมูล Revision
-- [ ] อัปเดต `PUT /lineMaintenances/attachfile-other` ให้เปลี่ยนสถานะเป็น `REVISED` เมื่อช่างส่งงานแก้ไข
+- [ ] อัปเดต `PUT /lineMaintenances/attachfile-other` ให้เปลี่ยนสถานะเป็น `REVISED` เมื่อช่างส่งงานแก้ไข — ⚠️ ตอนนี้กด Draft ก็เปลี่ยนสถานะด้วย ดูผลทดสอบและข้อเสนอในข้อ 4.3
 - [ ] อัปเดต `PUT /lineMaintenances/mapping-contracts-v2` ให้เปลี่ยนสถานะเป็น `MAPPED` หลังคำนวณราคาและออก Pre-Invoice สำเร็จ
 - [ ] เพิ่ม Validation ที่ `PUT /lineMaintenances/mapping-contracts-v2` ป้องกันเอกสารที่รอแก้ (`REVISION_REQUESTED`) ไม่ให้ออก Pre-Invoice
 - [ ] ทดสอบความถูกต้องร่วมกับ Frontend
+- [ ] นำ API ชุดนี้ขึ้น production (แจ้ง base URL เพื่อให้ frontend ตรวจ)
+- [ ] ตรวจสถานะที่ server ก่อนล็อก (ข้อ 3.4 ข้อ 1)
+- [ ] ปฏิเสธคำสั่งแก้ไขของ THF ที่ `LOCKED` (ข้อ 3.4 ข้อ 4 และข้อ 5) — กำหนดทำในอนาคต
+
+---
+
+## 7. คำตอบจากทีม Backend (2026-11-26)
+
+| คำถาม | คำตอบ | อ้างอิง |
+|---|---|---|
+| API ชุดนี้ขึ้น production หรือยัง | กำลังจะนำขึ้น production (ยังไม่ได้ตรวจบน production) | — |
+| Lock THF บันทึกชื่อผู้ล็อกจาก token หรือไม่ | ใช่ | ข้อ 3.4 |
+| ตรวจสิทธิ์ที่ server หรือไม่ | ตรวจจาก permission ของ user | ข้อ 3.4 |
+| ล็อกได้เฉพาะ `MAPPED` ที่ไม่อยู่ระหว่าง `pending_unlock` หรือไม่ | ตรวจที่ frontend เท่านั้น | ข้อ 3.4 |
+| สถานะอื่น server ตอบ error หรือไม่ | ไม่ตอบ error ต้องตรวจที่ frontend ก่อน | ข้อ 3.4 |
+| `responseData` คือ `lineMaintenanceId` หรือไม่ | ใช่ | ข้อ 3.4 |
+| server ปฏิเสธคำสั่งแก้ไข THF ที่ `LOCKED` หรือไม่ | ยังไม่มี จะทำในอนาคต | ข้อ 3.4, 5 |
+| กรณีกด Draft แล้วสถานะเปลี่ยน | ให้ frontend ซ่อนปุ่ม Draft ใน THF ที่รอแก้ไข | ข้อ 4.3 |
+
+**ยังรอคำตอบ**
+- หลังช่างส่ง THF ที่แก้ไขแล้ว `state` เป็น `draft` ขณะที่ข้อ 4.3 ระบุ `save`
+- `GET /lineMaintenances/flightInfo/{id}`: `lineMaintenance` ส่ง `mappingStatus` และข้อมูลการส่งกลับแก้ไขแล้ว (2026-11-26) แต่ `flight` ยังตอบค่าว่าง และ `state` ไม่ตรงกับ `flight/listdata`
+- base URL ของ API production

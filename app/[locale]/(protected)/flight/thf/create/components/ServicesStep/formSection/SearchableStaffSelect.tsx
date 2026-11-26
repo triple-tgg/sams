@@ -80,11 +80,11 @@ const SearchableStaffSelect: React.FC<{
       form.setValue(`personnel.${index}.type`, selectedStaff.position.code)
 
       // Resolve From defaults
-      const resolvedFromDate = infoData?.arrivalDate || dateTimeUtils.getCurrentDate()
+      const resolvedFromDate = infoData?.ataDate || infoData?.arrivalDate || dateTimeUtils.getCurrentDate()
       const resolvedFromTime = infoData?.ata || dayjs().format('HH:mm')
 
       // Resolve To defaults — ensure To is not before From
-      let resolvedToDate = infoData?.departureDate || resolvedFromDate
+      let resolvedToDate = infoData?.atdDate || infoData?.departureDate || resolvedFromDate
       let resolvedToTime = infoData?.atd || resolvedFromTime
 
       // Sanity check: if To datetime is before From datetime, fall back to From values

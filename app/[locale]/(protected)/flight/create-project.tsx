@@ -6,6 +6,15 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouteStationCheck } from "@/hooks/use-route-station-check";
 import { refineRouteStation } from "@/lib/flight-route-validation";
+import {
+  FLIGHT_DATETIME_FIELDS,
+  followStartDate,
+  getFlightDateTimeErrors,
+  refineFlightDateTimes,
+  refineRecurringFlightTimes,
+} from "@/lib/flight-datetime-validation";
+import { useFlightDateTimeFields } from "@/hooks/use-flight-datetime-fields";
+import { FlightScheduleFields } from "./thf/create/components/FlightScheduleFields";
 
 import {
   Dialog,
@@ -111,10 +120,8 @@ export interface GeneratedRecurringFlight {
   dayLabel: string;
   flightArrival: string;
   sta: string;
-  ata: string;
   flightDeparture: string;
   std: string;
-  atd: string;
   customerValue: string;
   customerLabel: string;
   stationValue: string;
@@ -206,15 +213,18 @@ const FormSchema = z.object({
   series: z.string().optional().default(""),
   engineCode: z.string().optional().default(""),
   flightArrival: z.string().trim().min(1, "Flight number is required").min(2, "Flight number must be at least 2 characters"),
+  // Formats and order of the date / time fields are checked by the schema of each entry mode below
   arrivalDate: z.string().optional().default(""),
-  sta: z.string().min(1, "STA is required").regex(/^\d{2}:\d{2}$/, "STA format must be HH:mm"),
-  ata: z.string().regex(/^\d{2}:\d{2}$/, "ATA format must be HH:mm").optional().or(z.literal("")),
+  sta: z.string().min(1, "STA time is required"),
+  ataDate: z.string().optional().default(""),
+  ata: z.string().optional().default(""),
   routeFrom: z.object({ value: z.string(), label: z.string() }).nullable().optional(),
 
   flightDeparture: z.string().trim().optional().default(""),
   departureDate: z.string().optional().default(""),
-  std: z.string().regex(/^\d{2}:\d{2}$/, "STD format must be HH:mm").optional().or(z.literal("")),
-  atd: z.string().regex(/^\d{2}:\d{2}$/, "ATD format must be HH:mm").optional().or(z.literal("")),
+  std: z.string().optional().default(""),
+  atdDate: z.string().optional().default(""),
+  atd: z.string().optional().default(""),
   routeTo: z.object({ value: z.string(), label: z.string() }).nullable().optional(),
 
   bay: z.string().trim().optional().default(""),
@@ -341,6 +351,16 @@ const FormSchema = z.object({
 
 export type Inputs = z.infer<typeof FormSchema>;
 
+const OneTimeFormSchema = FormSchema.superRefine((data, ctx) => {
+  if (!data.arrivalDate) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "STA date is required", path: ["arrivalDate"] });
+  }
+  refineFlightDateTimes(data, ctx);
+});
+
+const recurringFormSchema = (departureNextDay: boolean) =>
+  FormSchema.superRefine((data, ctx) => refineRecurringFlightTimes(data, departureNextDay, ctx));
+
 const DEFAULT_FORM_VALUES: Inputs = {
   customer: null,
   station: null,
@@ -351,10 +371,12 @@ const DEFAULT_FORM_VALUES: Inputs = {
   flightArrival: "",
   arrivalDate: "",
   sta: "",
+  ataDate: "",
   ata: "",
   flightDeparture: "",
   departureDate: "",
   std: "",
+  atdDate: "",
   atd: "",
   routeFrom: null,
   routeTo: null,
@@ -393,6 +415,8 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
   const [recurringDays, setRecurringDays] = useState<number[]>([1, 2, 3, 4, 5]); // Mon-Fri
   const [recurringStartDate, setRecurringStartDate] = useState<string>("");
   const [recurringEndDate, setRecurringEndDate] = useState<string>("");
+  // The End Date last copied from the Start Date; any other value was chosen by the user
+  const filledEndDateRef = useRef("");
   const [isDepartureNextDay, setIsDepartureNextDay] = useState<boolean>(false);
   const [isSubmittingRecurring, setIsSubmittingRecurring] = useState<boolean>(false);
   const [recurringProgress, setRecurringProgress] = useState<{ current: number; total: number } | null>(null);
@@ -452,7 +476,8 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isSubmitted },
+    trigger,
     reset,
     setValue,
     watch,
@@ -460,11 +485,16 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
     clearErrors,
     getFieldState,
   } = useForm<Inputs>({
-    resolver: zodResolver(FormSchema),
+    resolver: zodResolver(flightMode === "recurring" ? recurringFormSchema(isDepartureNextDay) : OneTimeFormSchema),
     defaultValues: DEFAULT_FORM_VALUES,
   });
   // Live check: Station must differ from Route From / Route To
   useRouteStationCheck({ watch, setError, clearErrors, getFieldState });
+  useFlightDateTimeFields({ watch, setValue, trigger, isSubmitted });
+  // The entry mode and the next-day option change the date / time rules
+  useEffect(() => {
+    if (isSubmitted) trigger(FLIGHT_DATETIME_FIELDS);
+  }, [flightMode, isDepartureNextDay, isSubmitted, trigger]);
 
   // Collapsible form groups (Flight Information / Service / Personnel Assignment)
   const [openSections, setOpenSections] = useState<Record<FlightFormSectionKey, boolean>>(INITIAL_FLIGHT_FORM_SECTIONS);
@@ -568,13 +598,9 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
     }));
     if (flightMode === "recurring") {
       validateRecurrence();
-    } else {
-      const arrDate = watch("arrivalDate");
-      if (!arrDate || !/^\d{2}\/\d{2}\/\d{4}$/.test(arrDate)) {
-        setError("arrivalDate", { message: "Arrival Date is required (DD-MMM-YYYY)" });
-      }
     }
-    toast.error("Please fill in all required fields marked with *");
+    const firstError = Object.values(_formErrors)[0] as { message?: string } | undefined;
+    toast.error(firstError?.message || "Please fill in all required fields marked with *");
   };
 
   const onSubmit: SubmitHandler<Inputs> = async (values) => {
@@ -588,11 +614,6 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
     }
 
     if (flightMode === "one-time") {
-      // Validate single flight dates
-      if (!values.arrivalDate || !/^\d{2}\/\d{2}\/\d{4}$/.test(values.arrivalDate)) {
-        setError("arrivalDate", { message: "Arrival Date is required (DD-MMM-YYYY)" });
-        return;
-      }
       const anyDep = !!(values.flightDeparture || values.departureDate || values.std || values.atd);
       if (anyDep && (!values.departureDate || !values.std)) {
         if (!values.departureDate) {
@@ -612,9 +633,9 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
         acTypeCode: values.acType!.value.trim(),
         arrivalFlightNo: values.flightArrival.trim(),
         arrivalStaDate: combineFormToUtcDatetime(values.arrivalDate, values.sta),
-        arrivalAtaDate: values.ata?.trim() ? combineFormToUtcDatetime(values.arrivalDate, values.ata) : "",
+        arrivalAtaDate: combineFormToUtcDatetime(values.ataDate, values.ata),
         departureFlightNo: (values.flightDeparture ?? "").trim(),
-        departureAtdDate: values.departureDate && values.atd?.trim() ? combineFormToUtcDatetime(values.departureDate, values.atd) : "",
+        departureAtdDate: combineFormToUtcDatetime(values.atdDate, values.atd),
         departureStdDate: values.departureDate && values.std ? combineFormToUtcDatetime(values.departureDate, values.std) : "",
         bayNo: (values.bay ?? "").trim(),
         statusCode: values.status?.value ?? "Normal",
@@ -666,7 +687,7 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
         toast.error("No dates match the recurrence criteria. Please verify date range and days of the week");
         return;
       }
-      const anyDep = !!(values.flightDeparture || values.std || values.atd);
+      const anyDep = !!(values.flightDeparture || values.std);
       if (anyDep && !values.std) {
         setError("std", { message: "STD is required if departure flight is provided" });
         return;
@@ -719,10 +740,8 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
         dayLabel: item.dayLabel,
         flightArrival: values.flightArrival.trim(),
         sta: values.sta || "",
-        ata: values.ata || "",
         flightDeparture: (values.flightDeparture ?? "").trim(),
         std: values.std || "",
-        atd: values.atd || "",
         customerValue: values.customer!.value.trim(),
         customerLabel: values.customer!.label || values.customer!.value.trim(),
         stationValue: values.station!.value.trim(),
@@ -781,6 +800,17 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
   };
 
   const handleSaveEdit = (tempId: string) => {
+    const { arrivalDate, sta, departureDate, std } = rowEditData;
+    const timeErrors = [
+      ...(!arrivalDate ? ["STA date is required"] : []),
+      ...(!sta ? ["STA time is required"] : []),
+      ...(std && !departureDate ? ["STD date is required"] : []),
+      ...getFlightDateTimeErrors({ arrivalDate, sta, departureDate, std }),
+    ];
+    if (timeErrors.length > 0) {
+      toast.error(timeErrors.join(", "));
+      return;
+    }
     setGeneratedFlights((prev) =>
       prev.map((item) => (item.tempId === tempId ? ({ ...item, ...rowEditData } as GeneratedRecurringFlight) : item))
     );
@@ -1403,13 +1433,18 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                           onChange={(val) => {
                             setRecurringStartDate(val);
                             setValue("arrivalDate", val);
+                            const endDate = followStartDate(val, recurringEndDate, filledEndDateRef.current);
+                            if (endDate !== recurringEndDate) {
+                              filledEndDateRef.current = endDate;
+                              setRecurringEndDate(endDate);
+                            }
                             setRecurrenceErrors((prev) => {
                               const next = { ...prev };
                               if (val) {
                                 delete next.startDate;
-                                if (recurringEndDate) {
+                                if (endDate) {
                                   const sParts = val.split("/");
-                                  const eParts = recurringEndDate.split("/");
+                                  const eParts = endDate.split("/");
                                   if (sParts.length === 3 && eParts.length === 3) {
                                     const sDate = new Date(Number(sParts[2]), Number(sParts[1]) - 1, Number(sParts[0]));
                                     const eDate = new Date(Number(eParts[2]), Number(eParts[1]) - 1, Number(eParts[0]));
@@ -1423,9 +1458,6 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                               }
                               return next;
                             });
-                            if (!recurringEndDate) {
-                              setRecurringEndDate(val);
-                            }
                           }}
                           className={cn(recurrenceErrors.startDate && "border-red-500 focus-visible:ring-red-500")}
                           placeholder="DD-MMM-YYYY"
@@ -1742,175 +1774,19 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                     <Separator className="my-3" />
 
                     {/* ARRIVAL + DEPARTURE */}
-                    <div className="grid lg:grid-cols-2 gap-4">
-                      {/* ARRIVAL */}
-                      <div>
-                        <h4 className="text-sm font-semibold mb-2 text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                          Arrival (Local Time)
-                        </h4>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-1">
-                            <Label htmlFor="flightArrival">
-                              Flight No <span className="text-red-500 font-bold">*</span>
-                            </Label>
-                            <Input
-                              {...register("flightArrival")}
-                              placeholder="Flight No"
-                              autoComplete="off"
-                              className={cn(errors.flightArrival && "border-red-500 focus-visible:ring-red-500")}
-                            />
-                            <FieldError msg={errors.flightArrival?.message} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="arrivalDate">
-                              {flightMode === "recurring" ? (
-                                "Date (Schedule Driven)"
-                              ) : (
-                                <>
-                                  Date <span className="text-red-500 font-bold">*</span>
-                                </>
-                              )}
-                            </Label>
-                            {flightMode === "one-time" ? (
-                              <Controller
-                                name="arrivalDate"
-                                control={control}
-                                render={({ field }) => (
-                                  <CustomDateInput
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    placeholder="DD-MMM-YYYY"
-                                    className={cn(errors.arrivalDate && "border-red-500 focus-visible:ring-red-500")}
-                                  />
-                                )}
-                              />
-                            ) : (
-                              <div className="h-10 px-3 py-2 rounded-md border border-purple-200 bg-purple-50/60 text-xs text-purple-700 flex items-center font-medium">
-                                {recurringStartDate ? `${recurringStartDate} (Start)` : "Follows Recurrence"}
-                              </div>
-                            )}
-                            <FieldError msg={errors.arrivalDate?.message} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="sta">
-                              STA (Local) <span className="text-red-500 font-bold">*</span>
-                            </Label>
-                            <Controller
-                              name="sta"
-                              control={control}
-                              render={({ field }) => (
-                                <CustomTimeInput
-                                  value={field.value}
-                                  onChange={field.onChange}
-                                  onBlur={field.onBlur}
-                                  placeholder="HH:mm"
-                                  className={cn(errors.sta && "border-red-500 focus-visible:ring-red-500")}
-                                />
-                              )}
-                            />
-                            <FieldError msg={errors.sta?.message} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="ata">ATA (Local)</Label>
-                            <Controller
-                              name="ata"
-                              control={control}
-                              render={({ field }) => (
-                                <CustomTimeInput
-                                  value={field.value}
-                                  onChange={field.onChange}
-                                  onBlur={field.onBlur}
-                                  placeholder="HH:mm"
-                                  className={cn(errors.ata && "border-red-500 focus-visible:ring-red-500")}
-                                />
-                              )}
-                            />
-                            <FieldError msg={errors.ata?.message} />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* DEPARTURE */}
-                      <div>
-                        <h4 className="text-sm font-semibold mb-2 text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
-                          Departure (Local Time)
-                        </h4>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-1">
-                            <Label htmlFor="flightDeparture">Flight No</Label>
-                            <Input {...register("flightDeparture")} placeholder="Flight No" autoComplete="off" />
-                            <FieldError msg={errors.flightDeparture?.message} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="departureDate">
-                              {flightMode === "recurring" ? (
-                                "Date (Schedule Driven)"
-                              ) : (
-                                <>
-                                  Date <span className="text-red-500 font-bold">*</span>
-                                </>
-                              )}
-                            </Label>
-                            {flightMode === "one-time" ? (
-                              <Controller
-                                name="departureDate"
-                                control={control}
-                                render={({ field }) => (
-                                  <CustomDateInput
-                                    value={field.value}
-                                    onChange={field.onChange}
-                                    placeholder="DD-MMM-YYYY"
-                                  />
-                                )}
-                              />
-                            ) : (
-                              <div className="h-10 px-3 py-2 rounded-md border border-purple-200 bg-purple-50/60 text-xs text-purple-700 flex items-center font-medium">
-                                {isDepartureNextDay ? "Next Day (+1 Day)" : "Same Day as Arrival"}
-                              </div>
-                            )}
-                            <FieldError msg={errors.departureDate?.message} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="std">
-                              STD (Local) <span className="text-red-500 font-bold">*</span>
-                            </Label>
-                            <Controller
-                              name="std"
-                              control={control}
-                              render={({ field }) => (
-                                <CustomTimeInput
-                                  value={field.value}
-                                  onChange={field.onChange}
-                                  onBlur={field.onBlur}
-                                  placeholder="HH:mm"
-                                  className={cn(errors.std && "border-red-500 focus-visible:ring-red-500")}
-                                />
-                              )}
-                            />
-                            <FieldError msg={errors.std?.message} />
-                          </div>
-                          <div className="space-y-1">
-                            <Label htmlFor="atd">ATD (Local)</Label>
-                            <Controller
-                              name="atd"
-                              control={control}
-                              render={({ field }) => (
-                                <CustomTimeInput
-                                  value={field.value}
-                                  onChange={field.onChange}
-                                  onBlur={field.onBlur}
-                                  placeholder="HH:mm"
-                                  className={cn(errors.atd && "border-red-500 focus-visible:ring-red-500")}
-                                />
-                              )}
-                            />
-                            <FieldError msg={errors.atd?.message} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    <FlightScheduleFields
+                      register={register}
+                      control={control as any}
+                      errors={errors}
+                      scheduledDates={
+                        flightMode === "recurring"
+                          ? {
+                              arrival: recurringStartDate ? `${recurringStartDate} (Start)` : "Follows Recurrence",
+                              departure: isDepartureNextDay ? "Next Day (+1 Day)" : "Same Day as Arrival",
+                            }
+                          : undefined
+                      }
+                    />
 
                     <Separator className="my-3" />
 
@@ -2205,11 +2081,9 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                       <th className="py-2 px-2 text-center w-10 font-bold">#</th>
                       <th className="py-2 px-2.5 min-w-[130px]">Arrival Date</th>
                       <th className="py-2 px-2 min-w-[65px]">STA</th>
-                      <th className="py-2 px-2 min-w-[65px]">ATA</th>
                       <th className="py-2 px-2 min-w-[90px]">Flight Arr</th>
                       <th className="py-2 px-2.5 min-w-[130px]">Departure Date</th>
                       <th className="py-2 px-2 min-w-[65px]">STD</th>
-                      <th className="py-2 px-2 min-w-[65px]">ATD</th>
                       <th className="py-2 px-2 min-w-[90px]">Flight Dep</th>
                       <th className="py-2 px-2 min-w-[85px]">A/C Reg</th>
                       <th className="py-2 px-2 min-w-[75px]">A/C Type</th>
@@ -2259,16 +2133,6 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                                 className="h-7 text-xs px-1 bg-white dark:bg-slate-900 w-[78px]"
                               />
                             </td>
-                            {/* ATA */}
-                            <td className="py-1.5 px-1.5">
-                              <CustomTimeInput
-                                value={rowEditData.ata ?? ""}
-                                onChange={(val) =>
-                                  setRowEditData((prev) => ({ ...prev, ata: val }))
-                                }
-                                className="h-7 text-xs px-1 bg-white dark:bg-slate-900 w-[78px]"
-                              />
-                            </td>
                             {/* Flight Arr */}
                             <td className="py-1.5 px-1.5">
                               <Input
@@ -2303,16 +2167,6 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                                 value={rowEditData.std ?? ""}
                                 onChange={(val) =>
                                   setRowEditData((prev) => ({ ...prev, std: val }))
-                                }
-                                className="h-7 text-xs px-1 bg-white dark:bg-slate-900 w-[78px]"
-                              />
-                            </td>
-                            {/* ATD */}
-                            <td className="py-1.5 px-1.5">
-                              <CustomTimeInput
-                                value={rowEditData.atd ?? ""}
-                                onChange={(val) =>
-                                  setRowEditData((prev) => ({ ...prev, atd: val }))
                                 }
                                 className="h-7 text-xs px-1 bg-white dark:bg-slate-900 w-[78px]"
                               />
@@ -2467,10 +2321,6 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                           <td className="py-2.5 px-2 font-mono text-slate-800 dark:text-slate-200">
                             {row.sta || "-"}
                           </td>
-                          {/* ATA */}
-                          <td className="py-2.5 px-2 font-mono text-slate-500">
-                            {row.ata || "-"}
-                          </td>
                           {/* Flight Arr */}
                           <td className="py-2.5 px-2 font-semibold text-blue-600 dark:text-blue-400">
                             <div>{row.flightArrival}</div>
@@ -2490,10 +2340,6 @@ export default function CreateProject({ open, setOpen }: CreateTaskProps) {
                           {/* STD */}
                           <td className="py-2.5 px-2 font-mono text-slate-800 dark:text-slate-200">
                             {row.std || "-"}
-                          </td>
-                          {/* ATD */}
-                          <td className="py-2.5 px-2 font-mono text-slate-500">
-                            {row.atd || "-"}
                           </td>
                           {/* Flight Dep */}
                           <td className="py-2.5 px-2 font-semibold text-indigo-600 dark:text-indigo-400">

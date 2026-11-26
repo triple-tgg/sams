@@ -1,3 +1,4 @@
+import { getOrderErrorField } from '@/lib/flight-datetime-validation'
 import { AttachFileFormInputs, getDefaultAttachFileValues, mapApiDataToAttachFileForm } from './types'
 import { AttachFileOtherData } from '@/lib/api/lineMaintenances/attachfile-other/putAttachfileOther'
 import { LineMaintenanceThfResponse } from '@/lib/api/lineMaintenances/flight/getlineMaintenancesThfByFlightId'
@@ -216,6 +217,7 @@ export const getStepForValidationMessage = (message: string): { step: number; la
       return { step, label: STEP_LABELS[step] }
     }
   }
+  if (getOrderErrorField(message)) return { step: 0, label: STEP_LABELS[0] }
   return getStepForValidationError(message)
 }
 
@@ -224,6 +226,8 @@ export const getStepForValidationMessage = (message: string): { step: number; la
  * e.g. "Missing fields: flights.acReg" → [{ name: 'acReg', message: 'A/C Reg is required' }]
  */
 export const getFixTargetsForMessage = (message: string, step: number): { name: string; message: string }[] => {
+  const orderField = getOrderErrorField(message)
+  if (orderField) return step === 0 ? [{ name: orderField, message }] : []
   const match = message.match(MISSING_FIELDS_RE)
   if (!match) return []
   return splitFieldList(match[2]).flatMap(path => {

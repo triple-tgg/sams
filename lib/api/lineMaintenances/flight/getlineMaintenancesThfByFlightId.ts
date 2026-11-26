@@ -160,6 +160,12 @@ export interface LineMaintenance {
   isFluidServicing: boolean | null;
   isFlightdeck: boolean | null;
   isAircraftTowing: boolean | null;
+  /** Revision workflow fields; unlike the same fields on `flight`, these are filled in. */
+  mappingStatus?: string | null;
+  revisionReason?: string | null;
+  revisionCategory?: string | null;
+  revisionRequestedBy?: string | null;
+  revisionRequestedAt?: string | null;
 }
 
 // ── Aircraft Data ──

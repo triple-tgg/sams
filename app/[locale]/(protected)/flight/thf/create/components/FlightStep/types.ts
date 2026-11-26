@@ -19,14 +19,16 @@ export type Step1FormInputs = {
 
   // Arrival (UTC Time)
   flightArrival: string
-  arrivalDate: string
+  arrivalDate: string // STA date
   sta: string
+  ataDate: string
   ata: string
 
   // Departure (UTC Time)
   flightDeparture: string
-  departureDate: string
+  departureDate: string // STD date
   std: string
+  atdDate: string
   atd: string
 
   // THF Document Info

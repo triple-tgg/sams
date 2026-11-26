@@ -1,6 +1,6 @@
 "use client";
 import { ColumnDef } from "@tanstack/react-table";
-import type { FlightItem } from "@/lib/api/flight/filghtlist.interface";
+import type { FlightItem, ThfMappingStatus } from "@/lib/api/flight/filghtlist.interface";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CircleOff, MoreHorizontal, FileCheck, FilePenLine, Paperclip, SquarePen, Eye, Mail, BadgeDollarSign, AlertTriangle, Lock, LockKeyhole, RotateCcw, RefreshCw, Trash2 } from "lucide-react";
@@ -9,7 +9,7 @@ import clsx from "clsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatUtcToLocalDisplay } from "@/lib/utils/flightDatetime";
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
-import type { ThfRevisionRecord } from "@/lib/store/useThfRevisionStore";
+import { canLockThf, getThfStatus } from "@/lib/utils/thfStatus";
 import { MENU } from "@/lib/permission-codes";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 
@@ -18,6 +18,7 @@ interface FlightActionsMenuProps {
   isLockedFromEdit: boolean;
   isRevisionRequired: boolean;
   isPendingUnlock: boolean;
+  mappingStatus?: ThfMappingStatus;
   isCancelLoading: boolean;
   isPreInvoiceLoading: boolean;
   hideStatusActions: boolean;
@@ -28,6 +29,7 @@ interface FlightActionsMenuProps {
   onReviewUnlock?: (flight: FlightItem) => void;
   onPreviewTHF?: (flight: FlightItem) => void;
   onPreInvoice?: (flight: FlightItem) => void;
+  onLockTHF?: (flight: FlightItem) => void;
   onAttach?: (filePath: string) => void;
   onCancel?: (flight: FlightItem) => void;
   onDelete?: (flight: FlightItem) => void;
@@ -39,6 +41,7 @@ function FlightActionsMenu({
   isLockedFromEdit,
   isRevisionRequired,
   isPendingUnlock,
+  mappingStatus,
   isCancelLoading,
   isPreInvoiceLoading,
   hideStatusActions,
@@ -49,6 +52,7 @@ function FlightActionsMenu({
   onReviewUnlock,
   onPreviewTHF,
   onPreInvoice,
+  onLockTHF,
   onAttach,
   onCancel,
   onDelete,
@@ -57,20 +61,24 @@ function FlightActionsMenu({
   const thfPerm = useMenuPermission(MENU.THF);
   const isCancelled = flight.statusObj?.code === "Cancel";
 
-  const showEdit = !!onEditFlight && flightPerm.canEdit;
+  // A LOCKED THF is a completed job: the flight can't be edited, cancelled or sent for unlock,
+  // and there is no re-mapping or revision
+  const isThfLocked = mappingStatus === "LOCKED";
+  const showEdit = !!onEditFlight && flightPerm.canEdit && !isThfLocked;
   const showThf = !!onCreateTHF && !isLockedFromEdit && (flight.state === "plan" ? thfPerm.canCreate : thfPerm.canEdit);
-  const showRequestUnlock = !hideStatusActions && isLockedFromEdit && !!onRequestUnlock && thfPerm.canEdit;
-  const showRequestRevision = hideStatusActions && !!onRequestRevision && !isPendingUnlock && !isRevisionRequired;
+  const showRequestUnlock = !hideStatusActions && isLockedFromEdit && !isThfLocked && !!onRequestUnlock && thfPerm.canEdit;
+  const showRequestRevision = hideStatusActions && !!onRequestRevision && !isThfLocked && !isPendingUnlock && !isRevisionRequired;
   const showReviewUnlock = hideStatusActions && isPendingUnlock && !!onReviewUnlock;
   const showPreview = !!onPreviewTHF && flight.state !== "plan" && thfPerm.canView;
-  const showPreInvoice = !!onPreInvoice;
+  const showPreInvoice = !!onPreInvoice && !isThfLocked;
+  const showLock = !!onLockTHF && canLockThf(flight) && !!flight.lineMaintenancesId;
   const showAttach = !!onAttach && !!flight.isFiles;
-  const showCancel = !!onCancel && flightPerm.canDelete;
+  const showCancel = !!onCancel && flightPerm.canDelete && !isThfLocked;
   const showDelete = !!onDelete && flightPerm.canDelete;
 
   const hasAnyAction =
     showEdit || showThf || showRequestUnlock || showRequestRevision || showReviewUnlock ||
-    showPreview || showPreInvoice || showAttach || showCancel || showDelete;
+    showPreview || showPreInvoice || showLock || showAttach || showCancel || showDelete;
 
   if (!hasAnyAction) return null;
 
@@ -128,7 +136,7 @@ function FlightActionsMenu({
           </DropdownMenuItem>
         )}
 
-        {/* Engineer Request Edit (only when THF is locked by an issued Pre-Invoice) */}
+        {/* Engineer Request Edit: THF has an issued Pre-Invoice but is not LOCKED yet */}
         {showRequestUnlock && (
           <DropdownMenuItem
             className="cursor-pointer text-blue-600 focus:text-blue-600"
@@ -184,7 +192,17 @@ function FlightActionsMenu({
             onClick={() => onPreInvoice?.(flight)}
           >
             <BadgeDollarSign className="h-4 w-4 mr-2" />
-            Create Pre-Invoice
+            Create Invoice
+          </DropdownMenuItem>
+        )}
+        {showLock && (
+          <DropdownMenuItem
+            className="cursor-pointer"
+            disabled={isCancelled || isPreInvoiceLoading}
+            onClick={() => onLockTHF?.(flight)}
+          >
+            <Lock className="h-4 w-4 mr-2" />
+            Lock THF
           </DropdownMenuItem>
         )}
         {showAttach && (
@@ -214,8 +232,8 @@ function FlightActionsMenu({
             {!showCancel && <DropdownMenuSeparator />}
             <DropdownMenuItem
               className="cursor-pointer text-destructive focus:text-destructive"
-              // A flight with an issued Pre-Invoice (isMapping) must not be deleted
-              disabled={!flight.flightInfosId || flight.isMapping === true}
+              // A flight with an issued Pre-Invoice (isMapping) or a LOCKED THF must not be deleted
+              disabled={!flight.flightInfosId || flight.isMapping === true || isThfLocked}
               onClick={() => onDelete?.(flight)}
             >
               <Trash2 className="h-4 w-4 mr-2" />
@@ -235,10 +253,9 @@ const getDatasourceColor = (datasource?: string | null) => {
   return "";
 };
 
-const getThfTagStyle = (flight: FlightItem, revRecord?: ThfRevisionRecord) => {
-  const isRevisionRequired = flight.state === "revision_required" || revRecord?.state === "revision_required";
-  const isPendingUnlock = flight.state === "pending_unlock" || revRecord?.state === "pending_unlock";
-  const isLockedFromEdit = flight.isMapping === true && !isRevisionRequired && !isPendingUnlock;
+const getThfTagStyle = (flight: FlightItem) => {
+  const { isLocked, isRevisionRequired, isPendingUnlock } = getThfStatus(flight);
+  const isLockedFromEdit = (flight.isMapping === true || isLocked) && !isRevisionRequired && !isPendingUnlock;
   const isDone = flight.state === "save" || flight.state === "submitted";
 
   if (isRevisionRequired) {
@@ -255,9 +272,17 @@ const getThfTagStyle = (flight: FlightItem, revRecord?: ThfRevisionRecord) => {
       dot: "bg-yellow-500",
     };
   }
+  // LOCKED = the THF job is finished; MAPPED = a Pre-Invoice was issued and can still be re-mapped
+  if (isLocked) {
+    return {
+      label: "Locked",
+      className: "bg-slate-100 text-slate-600 border border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600",
+      dot: "bg-slate-600",
+    };
+  }
   if (isLockedFromEdit) {
     return {
-      label: "Locked (Pre-Invoice)",
+      label: "Mapped",
       className: "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300",
       dot: "bg-blue-500",
     };
@@ -292,10 +317,12 @@ export function getFlightColumns({
   acTypeField = "code",
   airlineHeader = "airline Code",
   showAirlineFullName = false,
+  showDepartureFlightNo = false,
+  hideThfTag = false,
   onRequestRevision,
   onRequestUnlock,
   onReviewUnlock,
-  getRevisionRecord,
+  onLockTHF,
 }: {
   onCreateTHF?: (flight: FlightItem) => void;
   onEditFlight?: (flight: FlightItem) => void;
@@ -310,18 +337,23 @@ export function getFlightColumns({
   isCancelLoading?: boolean;
   hideStatusActions?: boolean;
   onPreInvoice?: (flight: FlightItem) => void;
-  /** Disables "Create Pre-Invoice" while a Pre-Invoice request is running / being re-checked. */
+  /** Disables "Create Invoice" while a Pre-Invoice request is running / being re-checked. */
   isPreInvoiceLoading?: boolean;
   /** Which field of acTypeObj the "A/C Type" column shows */
   acTypeField?: "code" | "familyCode";
   /** Header label for the Airline column */
   airlineHeader?: string;
-  /** When true, displays Airline full name + code e.g. "Name (CODE)" */
+  /** When true, displays the Airline full name, adding "(CODE)" only if the name doesn't already contain the code */
   showAirlineFullName?: boolean;
+  /** When true, the "Flight No" column shows labelled arrival and departure flight numbers */
+  showDepartureFlightNo?: boolean;
+  /** Hides the THF number tag in the "Flight No" column, for tables that show the THF separately */
+  hideThfTag?: boolean;
   onRequestRevision?: (flight: FlightItem) => void;
   onRequestUnlock?: (flight: FlightItem) => void;
   onReviewUnlock?: (flight: FlightItem) => void;
-  getRevisionRecord?: (flight: FlightItem) => ThfRevisionRecord | undefined;
+  /** "Lock THF" action, shown for MAPPED rows only. */
+  onLockTHF?: (flight: FlightItem) => void;
 }): ColumnDef<FlightItem>[] {
   const selectColumn: ColumnDef<FlightItem> = {
     id: "select",
@@ -356,15 +388,28 @@ export function getFlightColumns({
         const flight = row.original;
         const thfNo = (flight.thfNumber || (flight as any).thfNo)?.trim();
         const displayThf = thfNo ? (thfNo.toLowerCase().startsWith("thf") ? thfNo : `THF: ${thfNo}`) : "";
-        const revRecord = getRevisionRecord?.(flight);
-        const tagStyle = thfNo ? getThfTagStyle(flight, revRecord) : null;
+        const tagStyle = thfNo ? getThfTagStyle(flight) : null;
 
         return (
-          <div className="flex flex-col items-start gap-0.5">
-            <span className={clsx("font-medium text-sm whitespace-nowrap", getDatasourceColor(flight.datasource))}>
-              {row.getValue("arrivalFlightNo")}
-            </span>
-            {thfNo && tagStyle && (
+          <div className="flex flex-col items-start gap-0.5 ">
+            {showDepartureFlightNo ? (
+              [
+                { label: "Arrival", flightNo: flight.arrivalFlightNo },
+                { label: "Departure", flightNo: flight.departureFlightNo },
+              ].map(({ label, flightNo }) => (
+                <span key={label} className="whitespace-nowrap text-[9px] text-slate-500">
+                  {label} :{" "}
+                  <span className={clsx("font-medium text-xs", getDatasourceColor(flight.datasource) || "text-slate-700")}>
+                    {flightNo || "-"}
+                  </span>
+                </span>
+              ))
+            ) : (
+              <span className={clsx("font-medium text-sm whitespace-nowrap", getDatasourceColor(flight.datasource))}>
+                {row.getValue("arrivalFlightNo")}
+              </span>
+            )}
+            {!hideThfTag && thfNo && tagStyle && (
               <span
                 title={`THF No: ${thfNo} (${tagStyle.label})`}
                 className={clsx(
@@ -397,7 +442,9 @@ export function getFlightColumns({
         const code = row?.airlineObj?.code?.trim() ?? "";
         const name = row?.airlineObj?.name?.trim() ?? "";
         if (showAirlineFullName) {
-          if (name && code && name !== code) return `${name} (${code})`;
+          // Names such as "ABL (Air Busan)" already carry the code, so it isn't added again
+          const nameHasCode = name.split(/[^A-Za-z0-9]+/).includes(code);
+          if (name && code && !nameHasCode) return `${name} (${code})`;
           return name || code;
         }
         return code;
@@ -440,12 +487,9 @@ export function getFlightColumns({
       enableHiding: false,
       cell: ({ row }) => {
         const flight = row.original;
-        const revRecord = getRevisionRecord?.(flight);
-        const isRevisionRequired = flight.state === "revision_required" || revRecord?.state === "revision_required";
-        const isPendingUnlock = flight.state === "pending_unlock" || revRecord?.state === "pending_unlock";
-        const isRevised = flight.mappingStatus === "REVISED" || revRecord?.mappingStatus === "REVISED";
-        // THF is locked for editing only once a Pre-Invoice has been issued (isMapping from /flight/listdata)
-        const isLockedFromEdit = flight.isMapping === true && !isRevisionRequired && !isPendingUnlock;
+        const { mappingStatus, isLocked, isRevisionRequired, isPendingUnlock } = getThfStatus(flight);
+        // THF can't be edited once a Pre-Invoice has been issued (isMapping from /flight/listdata) or it is LOCKED
+        const isLockedFromEdit = (flight.isMapping === true || isLocked) && !isRevisionRequired && !isPendingUnlock;
 
         return (
           <div className="flex items-center justify-end gap-1.5">
@@ -477,10 +521,10 @@ export function getFlightColumns({
                     </TooltipTrigger>
                   </PermissionActionGuard>
                   <TooltipContent className="max-w-xs text-xs">
-                    <p className="font-semibold text-amber-500">Revision Requested by {flight.revisionRequestedBy || revRecord?.requestedBy || 'Accounting'}:</p>
-                    <p className="text-slate-100 mt-0.5">{flight.revisionReason || revRecord?.reason || 'Please review and update this THF.'}</p>
-                    {(flight.revisionCategory || revRecord?.category) && (
-                      <p className="text-[10px] text-slate-400 mt-1">Category: {flight.revisionCategory || revRecord?.category}</p>
+                    <p className="font-semibold text-amber-500">Revision Requested by {flight.revisionRequestedBy || 'Accounting'}:</p>
+                    <p className="text-slate-100 mt-0.5">{flight.revisionReason || 'Please review and update this THF.'}</p>
+                    {flight.revisionCategory && (
+                      <p className="text-[10px] text-slate-400 mt-1">Category: {flight.revisionCategory}</p>
                     )}
                   </TooltipContent>
                 </Tooltip>
@@ -499,42 +543,42 @@ export function getFlightColumns({
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs text-xs">
                     <p className="font-semibold text-yellow-500">Waiting for Accounting Approval:</p>
-                    <p className="text-slate-100 mt-0.5">{revRecord?.unlockReason || 'Permission requested to edit document'}</p>
+                    <p className="text-slate-100 mt-0.5">{flight.unlockReason || 'Permission requested to edit document'}</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             )}
 
-            {!hideStatusActions && (flight.state === "save" || flight.state === "submitted") && !isRevisionRequired && !isPendingUnlock && (
+            {!hideStatusActions && (flight.state === "save" || flight.state === "submitted" || mappingStatus === "LOCKED") && !isRevisionRequired && !isPendingUnlock && (
               <PermissionActionGuard menuCode={MENU.FLIGHT_LIST} action="canEdit">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="relative inline-flex">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        color="secondary"
-                        className="h-8 w-8"
-                        disabled={!flight.airlineObj?.emailTo && !flight.airlineObj?.emailCc}
-                        onClick={() => onSendEmail?.(flight)}
-                      >
-                        <Mail className="h-4 w-4" />
-                      </Button>
-                      {(flight.emailSuccessCount ?? 0) > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-semibold text-white leading-none pointer-events-none">
-                          {flight.emailSuccessCount}
-                        </span>
-                      )}
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {flight.airlineObj?.emailTo || flight.airlineObj?.emailCc
-                      ? `Send email to ${flight.airlineObj?.emailTo || flight.airlineObj?.emailCc}`
-                      : 'No email configured'}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="relative inline-flex">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          color="secondary"
+                          className="h-8 w-8"
+                          disabled={!flight.airlineObj?.emailTo && !flight.airlineObj?.emailCc}
+                          onClick={() => onSendEmail?.(flight)}
+                        >
+                          <Mail className="h-4 w-4" />
+                        </Button>
+                        {(flight.emailSuccessCount ?? 0) > 0 && (
+                          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-semibold text-white leading-none pointer-events-none">
+                            {flight.emailSuccessCount}
+                          </span>
+                        )}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {flight.airlineObj?.emailTo || flight.airlineObj?.emailCc
+                        ? `Send email to ${flight.airlineObj?.emailTo || flight.airlineObj?.emailCc}`
+                        : 'No email configured'}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </PermissionActionGuard>
             )}
 
@@ -569,11 +613,13 @@ export function getFlightColumns({
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {isLockedFromEdit
-                      ? `Locked – Pre-Invoice issued (THF:${flight.thfNumber})`
-                      : (flight.state === "save" || flight.state === "submitted")
-                        ? `Done (THF:${flight.thfNumber})`
-                        : `Draft (THF:${flight.thfNumber})`}
+                    {isLocked
+                      ? `Locked (THF:${flight.thfNumber})`
+                      : isLockedFromEdit
+                        ? `Mapped – Pre-Invoice issued (THF:${flight.thfNumber})`
+                        : (flight.state === "save" || flight.state === "submitted")
+                          ? `Done (THF:${flight.thfNumber})`
+                          : `Draft (THF:${flight.thfNumber})`}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -584,6 +630,7 @@ export function getFlightColumns({
               isLockedFromEdit={isLockedFromEdit}
               isRevisionRequired={isRevisionRequired}
               isPendingUnlock={isPendingUnlock}
+              mappingStatus={mappingStatus}
               isCancelLoading={isCancelLoading}
               isPreInvoiceLoading={isPreInvoiceLoading}
               hideStatusActions={hideStatusActions}
@@ -594,6 +641,7 @@ export function getFlightColumns({
               onReviewUnlock={onReviewUnlock}
               onPreviewTHF={onPreviewTHF}
               onPreInvoice={onPreInvoice}
+              onLockTHF={onLockTHF}
               onAttach={onAttach}
               onCancel={onCancel}
               onDelete={onDelete}

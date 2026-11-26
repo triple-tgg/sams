@@ -14,10 +14,14 @@ import {
   CheckCircle2, XCircle, Fuel, Clock
 } from 'lucide-react'
 import { formatUtcToLocalDisplay } from '@/lib/utils/flightDatetime'
+import { formatForDisplay } from '@/lib/utils/formatPicker'
 
 // ── Helpers ──
 
 /** Small labeled value block */
+/** Form date ("DD/MM/YYYY") + time → "DD-MMM-YYYY HH:mm"; empty until a time is recorded */
+const formDateTime = (date?: string, time?: string) => (time ? `${formatForDisplay(date ?? '')} ${time}` : '')
+
 const LabelValue = ({ label, value, className = '' }: { label: string; value: React.ReactNode; className?: string }) => (
   <div className={`space-y-0.5 ${className}`}>
     <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
@@ -142,20 +146,18 @@ const PreviewStep: React.FC<PreviewStepProps> = ({ flightInfosId }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <SubHeader icon={PlaneLanding}>Arrival (UTC)</SubHeader>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <LabelValue label="Flight No" value={formData?.flightArrival} />
-                <LabelValue label="Date" value={formData?.arrivalDate} />
-                <LabelValue label="STA (UTC)" value={formData?.sta} />
-                <LabelValue label="ATA (UTC)" value={formData?.ata} />
+                <LabelValue label="STA (UTC)" value={formDateTime(formData?.arrivalDate, formData?.sta)} />
+                <LabelValue label="ATA (UTC)" value={formDateTime(formData?.ataDate, formData?.ata)} />
               </div>
             </div>
             <div>
               <SubHeader icon={PlaneTakeoff}>Departure (UTC)</SubHeader>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <LabelValue label="Flight No" value={formData?.flightDeparture} />
-                <LabelValue label="Date" value={formData?.departureDate} />
-                <LabelValue label="STD (UTC)" value={formData?.std} />
-                <LabelValue label="ATD (UTC)" value={formData?.atd} />
+                <LabelValue label="STD (UTC)" value={formDateTime(formData?.departureDate, formData?.std)} />
+                <LabelValue label="ATD (UTC)" value={formDateTime(formData?.atdDate, formData?.atd)} />
               </div>
             </div>
           </div>

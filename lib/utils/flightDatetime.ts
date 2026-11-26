@@ -40,6 +40,16 @@ export const splitUtcDateTime = (utcDatetime: string | null | undefined): { date
 }
 
 /**
+ * UTC datetime → "DD-MMM-YYYY HH:mm" คง UTC ไว้ สำหรับหน้าแสดงผลที่ label เป็น UTC
+ * @example formatUtcDisplay("2026-02-15 13:45") → "15-Feb-2026 13:45"
+ */
+export const formatUtcDisplay = (utcDatetime: string | null | undefined): string => {
+  if (!utcDatetime) return ''
+  const d = dayjs.utc(utcDatetime)
+  return d.isValid() ? d.format('DD-MMM-YYYY HH:mm') : ''
+}
+
+/**
  * UTC datetime → Local datetime formatted for table display
  * @example formatUtcToLocalDisplay("2026-02-15 13:45") → "15-Feb-2026 20:45" (TH +7)
  */

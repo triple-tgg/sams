@@ -209,8 +209,8 @@ export const useServicesSubmission = ({
       {
         // onDate: formatFromPicker(dateTimeUtils.getCurrentDate()),
         // offDate: formatFromPicker(dateTimeUtils.getCurrentDate()),
-        onDate: formatFromPicker(props.formData?.arrivalDate || dateTimeUtils.getCurrentDate()),
-        offDate: formatFromPicker(props.formData?.arrivalDate || dateTimeUtils.getCurrentDate()),
+        onDate: formatFromPicker(props.formData?.ataDate || props.formData?.arrivalDate || dateTimeUtils.getCurrentDate()),
+        offDate: formatFromPicker(props.formData?.atdDate || props.formData?.departureDate || dateTimeUtils.getCurrentDate()),
         onTime: props.formData?.ata || "",
         offTime: props.formData?.atd || "",
         bayFrom: "",

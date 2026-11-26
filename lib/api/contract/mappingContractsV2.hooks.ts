@@ -9,12 +9,12 @@ const LOCKED_DOC_PATTERN = /ไม่สามารถแก้ไขหรื�
 
 function toEnglishPreInvoiceError(message: string): string {
     const locked = message.match(LOCKED_DOC_PATTERN);
-    if (locked) return `Cannot edit or issue Pre-Invoice because document ${locked[1]} is locked.`;
+    if (locked) return `Cannot edit or create an invoice because document ${locked[1]} is locked.`;
     return message;
 }
 
 /** Backend sends `{ message: "error", error: "<detail>" }` — prefer `error` when `message` is empty or the generic "error". */
-function getApiErrorMessage(error: any): string | undefined {
+export function getApiErrorMessage(error: any): string | undefined {
     const data = error?.response?.data;
     const isUseful = (v: unknown): v is string =>
         typeof v === "string" && v.trim() !== "" && v.trim().toLowerCase() !== "error";
@@ -54,7 +54,7 @@ export function useMapContractsV2() {
     const recheckAfterTimeout = () => {
         timers.current.forEach(clearTimeout);
         setAwaitingServer(true);
-        toast.loading("Pre-Invoice is still processing. Please wait a moment — the list will refresh automatically.", {
+        toast.loading("Invoice is still processing. Please wait a moment — the list will refresh automatically.", {
             id: PROCESSING_TOAST_ID,
             duration: Infinity,
         });
@@ -77,7 +77,7 @@ export function useMapContractsV2() {
         mutationFn: (data: MappingContractsV2Request) => mapContractsV2(data),
         onSuccess: () => {
             refreshLists();
-            toast.success("Pre-Invoice generated successfully.");
+            toast.success("Invoice generated successfully.");
         },
         onError: (error: any) => {
             if (isRequestTimeout(error)) {
@@ -85,7 +85,7 @@ export function useMapContractsV2() {
                 return;
             }
             const message = getApiErrorMessage(error);
-            toast.error(message ? toEnglishPreInvoiceError(message) : "Failed to generate Pre-Invoice.", {
+            toast.error(message ? toEnglishPreInvoiceError(message) : "Failed to generate invoice.", {
                 duration: Infinity,
                 closeButton: true,
             });

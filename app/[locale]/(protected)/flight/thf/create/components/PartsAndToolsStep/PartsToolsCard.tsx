@@ -36,11 +36,11 @@ export const PartsToolsCard: React.FC<PartsToolsCardProps> = ({ form, infoData }
 
   const handleAddItem = () => {
     // Resolve From defaults
-    const resolvedFromDate = infoData?.arrivalDate || dateTimeUtils.getCurrentDate()
+    const resolvedFromDate = infoData?.ataDate || infoData?.arrivalDate || dateTimeUtils.getCurrentDate()
     const resolvedFromTime = infoData?.ata || dayjs().format('HH:mm')
 
     // Resolve To defaults — ensure To is not before From
-    let resolvedToDate = infoData?.departureDate || resolvedFromDate
+    let resolvedToDate = infoData?.atdDate || infoData?.departureDate || resolvedFromDate
     let resolvedToTime = infoData?.atd || resolvedFromTime
 
     const fromDT = dayjs(`${resolvedFromDate} ${resolvedFromTime}`, 'YYYY-MM-DD HH:mm')

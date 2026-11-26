@@ -28,12 +28,14 @@ export const getDefaultValues = (): Step1FormInputs => ({
   flightArrival: '',
   arrivalDate: '',
   sta: '',
+  ataDate: '',
   ata: '',
 
   // Departure (UTC Time)
   flightDeparture: '',
   departureDate: '',
   std: '',
+  atdDate: '',
   atd: '',
 
   // THF Document Info
@@ -63,12 +65,14 @@ export const sanitizeFormData = (existingData: FlightFormData): Step1FormInputs 
     flightArrival: existingData.flightArrival || '',
     arrivalDate: existingData.arrivalDate || '',
     sta: existingData.sta || '',
+    ataDate: existingData.ataDate || '',
     ata: existingData.ata || '',
 
     // Departure (UTC Time)
     flightDeparture: existingData.flightDeparture || '',
     departureDate: existingData.departureDate || '',
     std: existingData.std || '',
+    atdDate: existingData.atdDate || '',
     atd: existingData.atd || '',
 
     // THF Document Info

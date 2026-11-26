@@ -61,6 +61,10 @@ export const SearchableSelectField: React.FC<SearchableSelectFieldProps> = ({
           <Select
             value={field.value?.value || ""}
             onValueChange={(value) => {
+              // Radix Select inside a <form> re-fires onValueChange when the value is set
+              // programmatically (reset()/setValue) — with the same value, or "" when the item
+              // is not rendered yet. Forwarding that would clear the loaded value.
+              if (!value || value === field.value?.value) return
               const option = options.find((opt) => opt.value === value)
               field.onChange(option || null)
             }}

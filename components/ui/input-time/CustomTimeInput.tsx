@@ -12,6 +12,8 @@ export interface CustomTimeInputProps
   onChange?: (value: string) => void;
   placeholder?: string;
   className?: string;
+  /** The field holds UTC, so "Now" must fill the current UTC time instead of local time. */
+  utc?: boolean;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
@@ -29,6 +31,7 @@ export const CustomTimeInput = React.forwardRef<HTMLInputElement, CustomTimeInpu
       name,
       autoFocus,
       onBlur,
+      utc = false,
       ...props
     },
     forwardedRef
@@ -122,8 +125,8 @@ export const CustomTimeInput = React.forwardRef<HTMLInputElement, CustomTimeInpu
 
     const handleSetNow = () => {
       const now = new Date();
-      const h = String(now.getHours()).padStart(2, "0");
-      const m = String(now.getMinutes()).padStart(2, "0");
+      const h = String(utc ? now.getUTCHours() : now.getHours()).padStart(2, "0");
+      const m = String(utc ? now.getUTCMinutes() : now.getMinutes()).padStart(2, "0");
       emitValue(`${h}:${m}`);
       setIsOpen(false);
     };
@@ -190,7 +193,7 @@ export const CustomTimeInput = React.forwardRef<HTMLInputElement, CustomTimeInpu
                 onClick={handleSetNow}
                 className="text-[11px] font-medium text-primary hover:underline px-1 py-0.5 rounded"
               >
-                Now
+                {utc ? "Now (UTC)" : "Now"}
               </button>
               {typedValue && (
                 <button

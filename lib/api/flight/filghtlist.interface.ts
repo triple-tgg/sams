@@ -73,6 +73,8 @@ export interface FlightItem {
   revisionRequestedAt?: string | null
   revisionRequestedBy?: string | null
   revisionCount?: number
+  unlockReason?: string | null
+  unlockRequestedAt?: string | null
 }
 
 export type ThfMappingStatus = 'NONE' | 'MAPPED' | 'REVISION_REQUESTED' | 'REVISED' | 'LOCKED';

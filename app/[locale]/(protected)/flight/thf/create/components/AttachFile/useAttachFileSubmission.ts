@@ -9,7 +9,7 @@ import { LineMaintenanceThfResponse } from '@/lib/api/lineMaintenances/flight/ge
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import useReduxAuth from '@/lib/api/hooks/useReduxAuth'
-import { thfRevisionService } from '@/lib/store/useThfRevisionStore'
+import { getFlightTimeOrderErrors } from '@/lib/flight-datetime-validation'
 import { postThfValidateForDone } from '@/lib/api/lineMaintenances/thf-validate/postThfValidateForDone'
 import type { SubmitPhase } from '../step-context'
 
@@ -19,6 +19,7 @@ export interface UseAttachFileSubmissionParams {
   onBackStep: () => void
   onUpdateData?: () => void
   existingFlightData?: LineMaintenanceThfResponse | null
+  isRevision?: boolean
   lineMaintenanceId: number | null
   closeModal?: () => void
   setSubmitPhase?: (phase: SubmitPhase) => void
@@ -36,6 +37,10 @@ export interface UseAttachFileSubmissionReturn {
   sharePointError: Error | null
   /** Reasons returned by thf-validate-for-done when Submit is blocked */
   validationErrors: string[]
+  /** Submit was blocked by checkFlightTimes, so nothing has been saved */
+  isBlockedBeforeSave: boolean
+  /** Run before uploading/saving on Submit; false (and shows the errors) when flight times are incomplete or out of order */
+  checkFlightTimes: () => boolean
   resetMutation: () => void
   hasLineMaintenanceId: boolean
 }
@@ -43,7 +48,8 @@ export interface UseAttachFileSubmissionReturn {
 /**
  * Hook for handling attach file form submission
  * - Draft: calls attachfile-other → close modal
- * - Submit: calls attachfile-other → thf-validate-for-done → SharePoint send → show result (Close button)
+ * - Submit: flight time check → attachfile-other → thf-validate-for-done → SharePoint send → show result (Close button)
+ *   If the flight time check fails, nothing is uploaded or saved.
  *   If validation fails, Submit stops and the errors are shown so the user can jump to the step to fix.
  *   When validation passes, the API itself changes the THF status (Done → visible to Accounting for mapping).
  *
@@ -56,6 +62,7 @@ export const useAttachFileSubmission = ({
   onBackStep,
   onUpdateData,
   existingFlightData,
+  isRevision,
   lineMaintenanceId,
   closeModal,
   setSubmitPhase
@@ -66,6 +73,7 @@ export const useAttachFileSubmission = ({
   const router = useRouter()
   const { getUserName } = useReduxAuth()
   const [validationErrors, setValidationErrors] = useState<string[]>([])
+  const [isBlockedBeforeSave, setIsBlockedBeforeSave] = useState(false)
 
   // Initialize the PUT mutation for attachfile-other
   const {
@@ -79,6 +87,8 @@ export const useAttachFileSubmission = ({
     lineMaintenancesId: lineMaintenanceId || 0,
     onSuccess: async () => {
       console.log('✅ Attach files updated successfully')
+      // Reload the THF so the attachment list gets the saved files and their server ids
+      queryClient.invalidateQueries({ queryKey: ['lineMaintenancesThf'] })
       await queryClient.invalidateQueries({ queryKey: ['flightList'] })
       onUpdateData?.()
     },
@@ -136,7 +146,26 @@ export const useAttachFileSubmission = ({
     }
   }, [callAttachFileOther, closeModal])
 
-  // Submit: attachfile-other → sharepoint send
+  // Arrival/Departure (Flight No, Date, STA/ATA, STD/ATD and their order) are not checked by the API,
+  // so they are checked here, before anything is saved: saving can already change the THF status.
+  const checkFlightTimes = useCallback(() => {
+    const savedFlight = existingFlightData?.responseData?.flight
+    const missingTimes = getMissingFlightTimeMessage(savedFlight)
+    const errors = [...(missingTimes ? [missingTimes] : []), ...getFlightTimeOrderErrors(savedFlight)]
+    const isBlocked = errors.length > 0
+
+    setValidationErrors(errors)
+    setIsBlockedBeforeSave(isBlocked)
+    if (isBlocked) {
+      setSubmitPhase?.('validation_error')
+      toast.error('THF validation failed', {
+        description: 'Please fix the listed items and submit again.',
+      })
+    }
+    return !isBlocked
+  }, [existingFlightData, setSubmitPhase])
+
+  // Submit: attachfile-other → thf-validate-for-done → sharepoint send
   const handleSubmit = useCallback(async (data: AttachFileFormInputs) => {
     try {
       // Step 1: Save attach files
@@ -146,18 +175,6 @@ export const useAttachFileSubmission = ({
 
       // Step 2: Validate THF. On pass the API moves the THF to Done (ready for Pre-Invoice mapping).
       setSubmitPhase?.('validating')
-
-      // Arrival/Departure (Flight No, Date, STA/ATA, STD/ATD) are not checked by the API,
-      // so block here first — before the API call, which would mark the THF as Done.
-      const flightTimeError = getMissingFlightTimeMessage(existingFlightData?.responseData?.flight)
-      if (flightTimeError) {
-        setValidationErrors([flightTimeError])
-        setSubmitPhase?.('validation_error')
-        toast.error('THF validation failed', {
-          description: 'Please fix the listed items and submit again.',
-        })
-        return
-      }
 
       const validation = await postThfValidateForDone(lineMaintenanceId as number)
       if (!validation.isValid) {
@@ -188,15 +205,9 @@ export const useAttachFileSubmission = ({
         return
       }
 
-      // Check if this was a revision submission
-      if (lineMaintenanceId) {
-        const rev = thfRevisionService.get(undefined, lineMaintenanceId);
-        if (rev && rev.state === 'revision_required') {
-          thfRevisionService.submitRevision({
-            lineMaintenanceId,
-          });
-          toast.info('Revision submitted to Accounting. Status updated to REVISED, ready for Pre-Invoice.');
-        }
+      // The API moves a revised THF to REVISED; tell the user it went back to Accounting
+      if (isRevision) {
+        toast.info('Revision submitted to Accounting.')
       }
 
       toast.success('Submit completed successfully')
@@ -209,7 +220,7 @@ export const useAttachFileSubmission = ({
       })
       setSubmitPhase?.('error')
     }
-  }, [callAttachFileOther, sendToSharePoint, setSubmitPhase, lineMaintenanceId, queryClient, existingFlightData])
+  }, [callAttachFileOther, sendToSharePoint, setSubmitPhase, lineMaintenanceId, queryClient, isRevision])
 
   // Handle back navigation
   const handleOnBackStep = useCallback(() => {
@@ -221,6 +232,7 @@ export const useAttachFileSubmission = ({
     resetMutation()
     resetSharePoint()
     setValidationErrors([])
+    setIsBlockedBeforeSave(false)
   }, [resetMutation, resetSharePoint])
 
   return {
@@ -234,6 +246,8 @@ export const useAttachFileSubmission = ({
     submitError,
     sharePointError: sharePointError ?? null,
     validationErrors,
+    isBlockedBeforeSave,
+    checkFlightTimes,
     resetMutation: handleResetAll,
     hasLineMaintenanceId
   }
