@@ -202,6 +202,9 @@ export interface PreInvoiceItem {
     stationCode: string | null;
     currencyType: string | null;
     retentionFeeObj?: PreInvoiceRetentionFeeItem[] | null;
+    /** Engineer / Mechanic used for the Standby and On-Call rates; null on invoices created before the role existed. */
+    serviceTypeRoleId?: number | null;
+    serviceTypeRoleName?: string | null;
     flightNo: string | null;
     aircraftCode: string | null;
     acReg: string | null;

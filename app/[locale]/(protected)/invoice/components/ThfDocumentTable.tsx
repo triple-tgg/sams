@@ -28,7 +28,9 @@ import type { FlightItem, ThfMappingStatus } from "@/lib/api/flight/filghtlist.i
 import clsx from "clsx";
 import { routerPushNewTab } from "@/lib/utils/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useMapContractsV2 } from "@/lib/api/contract/mappingContractsV2.hooks";
+import { useCreateInvoice } from "@/lib/api/contract/useCreateInvoice";
+import type { RoleSelectionTarget } from "@/lib/api/contract/serviceTypeRole";
+import { SelectServiceTypeRoleModal } from "./SelectServiceTypeRoleModal";
 import { RequestRevisionModal } from "./RequestRevisionModal";
 import { Button } from "@/components/ui/button";
 import { BadgeDollarSign, AlertCircle, RotateCcw, RefreshCw, Layers, LockKeyhole, Lock } from "lucide-react";
@@ -50,6 +52,22 @@ const STATUS_DESCRIPTIONS: Record<ThfMappingStatus, string> = {
     REVISION_REQUESTED: "The person responsible for THF data entry must re-enter the data correctly.",
     NONE: "THF status is done but not yet MAPPED.",
 };
+
+/** What Create Invoice needs from a table row. */
+function toInvoiceTarget(flight: FlightItem & { lineMaintenancesId: number }): RoleSelectionTarget {
+    return {
+        lineMaintenanceId: flight.lineMaintenancesId,
+        thfNumber: flight.thfNumber ?? null,
+        isRemap: getThfStatus(flight).mappingStatus !== "NONE",
+        flightInfosId: flight.flightInfosId,
+        airlineCode: flight.airlineObj?.code,
+        stationCode: flight.stationObj?.code,
+        flightNo: flight.arrivalFlightNo || flight.departureFlightNo,
+    };
+}
+
+const hasLineMaintenance = (flight: FlightItem): flight is FlightItem & { lineMaintenancesId: number } =>
+    !!flight.lineMaintenancesId;
 
 interface ThfDocumentTableProps {
     searchParams: InvoiceRequest;
@@ -153,22 +171,14 @@ export const ThfDocumentTable = ({
     }, []);
 
     const cancelFlightMutation = useCancelFlightMutation();
-    const mapContractsMutation = useMapContractsV2();
+    const createInvoice = useCreateInvoice({ onCreated: () => setRowSelection({}) });
 
-    const isPreInvoiceProcessing = mapContractsMutation.isProcessing;
+    const isPreInvoiceProcessing = createInvoice.isProcessing;
 
-    const handleCreatePreInvoice = useCallback(async (ids: number[]) => {
-        // Block duplicate submissions while a request runs or is being re-checked after a timeout
-        if (!ids.length || isPreInvoiceProcessing) return;
-        try {
-            await mapContractsMutation.mutateAsync({
-                lineMaintenanceIdLiist: ids,
-            });
-            setRowSelection({});
-        } catch {
-            // Error toast is handled in useMapContractsV2 onError
-        }
-    }, [mapContractsMutation, isPreInvoiceProcessing]);
+    // The hook ignores repeat calls while a request is running or the role dialog is open
+    const handleCreatePreInvoice = useCallback((flights: FlightItem[]) => {
+        createInvoice.start(flights.filter(hasLineMaintenance).map(toInvoiceTarget));
+    }, [createInvoice]);
 
     const handleRequestRevision = useCallback((flight: FlightItem) => {
         setSelectedRevisionFlight(flight);
@@ -204,11 +214,7 @@ export const ThfDocumentTable = ({
             },
             isPreInvoiceLoading: isPreInvoiceProcessing,
             onLockTHF: invoicePerm.canEdit ? handleLockThf : undefined,
-            onPreInvoice: !invoicePerm.canCreate ? undefined : (flight) => {
-                if (flight.lineMaintenancesId) {
-                    handleCreatePreInvoice([flight.lineMaintenancesId]);
-                }
-            }
+            onPreInvoice: !invoicePerm.canCreate ? undefined : (flight) => handleCreatePreInvoice([flight]),
         });
 
         // Workflow status badge, shown under the THF number
@@ -444,10 +450,7 @@ export const ThfDocumentTable = ({
     const selectedCount = selectedRows.length;
 
     const handleCreatePreInvoiceForSelection = () => {
-        const ids = selectedRows
-            .map((r) => r.original.lineMaintenancesId)
-            .filter((id): id is number => id != null);
-        handleCreatePreInvoice(ids);
+        handleCreatePreInvoice(selectedRows.map((r) => r.original));
     };
 
     // Calculate summary counts across currently displayed rows (must be before any early return)
@@ -867,23 +870,39 @@ export const ThfDocumentTable = ({
                 flightInfosId={selectedPreviewThfId}
             />
 
-            {mounted && isPreInvoiceProcessing && typeof document !== "undefined" && createPortal(
+            {/* While the role dialog is open it shows its own saving state */}
+            {mounted && (createInvoice.isChecking || createInvoice.isMapping || (createInvoice.isSaving && !createInvoice.pendingSelection)) && typeof document !== "undefined" && createPortal(
                 <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow-2xl flex flex-col items-center gap-3 border border-slate-200 dark:border-slate-800 min-w-[300px] max-w-sm mx-4">
                         <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                         <div className="text-center">
                             <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
-                                {mapContractsMutation.isAwaitingServer ? "Invoice is still processing..." : "Creating Invoice..."}
+                                {createInvoice.isAwaitingServer
+                                    ? "Invoice is still processing..."
+                                    : createInvoice.isMapping
+                                      ? "Creating Invoice..."
+                                      : "Checking THF..."}
                             </p>
                             <p className="text-xs text-muted-foreground mt-1">
-                                {mapContractsMutation.isAwaitingServer
+                                {createInvoice.isAwaitingServer
                                     ? "Please wait a moment — the list will refresh automatically."
-                                    : "Sending contract mapping request, please wait..."}
+                                    : createInvoice.isMapping
+                                      ? "Sending contract mapping request, please wait..."
+                                      : "Checking the selected THF, please wait..."}
                             </p>
                         </div>
                     </div>
                 </div>,
                 document.body
+            )}
+
+            {createInvoice.pendingSelection && (
+                <SelectServiceTypeRoleModal
+                    plan={createInvoice.pendingSelection}
+                    isSaving={createInvoice.isSaving}
+                    onCancel={createInvoice.cancelSelection}
+                    onConfirm={createInvoice.confirmSelection}
+                />
             )}
 
             <RequestRevisionModal

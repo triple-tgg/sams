@@ -132,6 +132,7 @@ export const PreInvoiceTable = ({
                         <TableHead className="min-w-[110px]">5-6hrs NoCert</TableHead>
                         <TableHead className="min-w-[110px]">6+hrs NoCert</TableHead>
                         {/* Other Checks */}
+                        <TableHead className="min-w-[100px]">Role</TableHead>
                         <TableHead className="min-w-[140px]">Standby (Engineer)</TableHead>
                         <TableHead className="min-w-[140px]">Standby (Mechanic)</TableHead>
                         <TableHead className="min-w-[140px]">On-Call (Engineer)</TableHead>
@@ -157,7 +158,7 @@ export const PreInvoiceTable = ({
                 <TableBody>
                     {invoices.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={40} className="text-center py-8 text-muted-foreground">
+                            <TableCell colSpan={41} className="text-center py-8 text-muted-foreground">
                                 No pre-invoice records found
                             </TableCell>
                         </TableRow>
@@ -231,6 +232,7 @@ export const PreInvoiceTable = ({
                                     <TableCell>{formatValue(inv.tsChk5to6hrsNoCert)}</TableCell>
                                     <TableCell>{formatValue(inv.additionalFee6hrsPlusNoCert)}</TableCell>
                                     {/* Other Checks */}
+                                    <TableCell>{inv.serviceTypeRoleName || "-"}</TableCell>
                                     <TableCell>{formatValue(inv.standbyEngineer)}</TableCell>
                                     <TableCell>{formatValue(inv.standbyMechanic)}</TableCell>
                                     <TableCell>{formatValue(inv.onCallEngineer)}</TableCell>
@@ -278,7 +280,7 @@ export const PreInvoiceTable = ({
                             {/* Grand Total Row */}
                             {invoices.length > 0 && (
                                 <TableRow className="bg-muted/30 border-t-2">
-                                    <TableCell colSpan={37} className="font-bold text-right">
+                                    <TableCell colSpan={38} className="font-bold text-right">
                                         GRAND TOTAL
                                     </TableCell>
                                     <TableCell className="font-bold text-primary">

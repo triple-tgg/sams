@@ -55,6 +55,7 @@ export const exportPreInvoiceToExcel = (
         "5-6hrs NoCert": inv.tsChk5to6hrsNoCert,
         "6+hrs NoCert": inv.additionalFee6hrsPlusNoCert,
         // Other Checks
+        "Role": inv.serviceTypeRoleName || "",
         "Standby (Engineer)": inv.standbyEngineer ?? 0,
         "Standby (Mechanic)": inv.standbyMechanic ?? 0,
         "On-Call (Engineer)": inv.onCallEngineer ?? 0,

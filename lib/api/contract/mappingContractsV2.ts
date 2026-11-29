@@ -12,6 +12,36 @@ export interface MappingContractsV2Request {
  */
 export const PRE_INVOICE_TIMEOUT_MS = 3 * 60 * 1000;
 
+/** One THF as returned by PUT /lineMaintenances/mapping-contracts-v2. */
+export interface MappingContractResultItem {
+    lineMaintenanceId: number;
+    thfNumber: string | null;
+    /** The contract the invoice was created with (the first match). */
+    contractNo: string | null;
+    /** More than one contract matched; there is no way to choose one in the request yet. */
+    isContractOverlap: boolean;
+    contractOverlapList: { contractNo: string | null }[] | null;
+}
+
+const MAX_OVERLAP_WARNINGS = 5;
+
+/** One sentence per THF whose contract the user should check. */
+export function getContractOverlapWarnings(items: MappingContractResultItem[] | null | undefined): string[] {
+    const overlapping = (items ?? []).filter((item) => item.isContractOverlap);
+    const warnings = overlapping.slice(0, MAX_OVERLAP_WARNINGS).map((item) => {
+        const label = item.thfNumber || `THF #${item.lineMaintenanceId}`;
+        const used = item.contractNo || "-";
+        const others = Array.from(new Set((item.contractOverlapList ?? []).map((c) => c.contractNo))).filter(
+            (contractNo): contractNo is string => !!contractNo && contractNo !== item.contractNo,
+        );
+        return others.length
+            ? `${label} used contract ${used}, but ${others.join(", ")} also matched.`
+            : `${label} used contract ${used}, which matched more than once.`;
+    });
+    const hidden = overlapping.length - warnings.length;
+    return hidden > 0 ? [...warnings, `And ${hidden} more THF.`] : warnings;
+}
+
 export const mapContractsV2 = async (data: MappingContractsV2Request) => {
     const res = await axiosConfig.put(
         "/lineMaintenances/mapping-contracts-v2",

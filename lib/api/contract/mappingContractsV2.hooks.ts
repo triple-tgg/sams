@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { mapContractsV2, type MappingContractsV2Request } from "./mappingContractsV2";
+import { getContractOverlapWarnings, mapContractsV2, type MappingContractsV2Request } from "./mappingContractsV2";
+import { getApiErrorMessage } from "@/lib/api/apiErrorMessage";
 import { toast } from "sonner";
 
 // Backend returns some Pre-Invoice errors in Thai — translate the known ones to English
@@ -13,16 +14,7 @@ function toEnglishPreInvoiceError(message: string): string {
     return message;
 }
 
-/** Backend sends `{ message: "error", error: "<detail>" }` — prefer `error` when `message` is empty or the generic "error". */
-export function getApiErrorMessage(error: any): string | undefined {
-    const data = error?.response?.data;
-    const isUseful = (v: unknown): v is string =>
-        typeof v === "string" && v.trim() !== "" && v.trim().toLowerCase() !== "error";
-    if (isUseful(data?.message)) return data.message;
-    if (isUseful(data?.error)) return data.error;
-    if (isUseful(error?.message)) return error.message;
-    return undefined;
-}
+export { getApiErrorMessage };
 
 const PROCESSING_TOAST_ID = "pre-invoice-processing";
 /** After a client-side timeout the server is usually still working — re-check the lists at these delays. */
@@ -75,9 +67,17 @@ export function useMapContractsV2() {
 
     const mutation = useMutation({
         mutationFn: (data: MappingContractsV2Request) => mapContractsV2(data),
-        onSuccess: () => {
+        onSuccess: (result) => {
             refreshLists();
             toast.success("Invoice generated successfully.");
+            const warnings = getContractOverlapWarnings(result?.responseData);
+            if (warnings.length) {
+                toast.warning("Check the contract used for this invoice.", {
+                    description: warnings.join(" "),
+                    duration: Infinity,
+                    closeButton: true,
+                });
+            }
         },
         onError: (error: any) => {
             if (isRequestTimeout(error)) {
