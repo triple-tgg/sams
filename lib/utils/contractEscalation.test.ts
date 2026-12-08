@@ -3,9 +3,6 @@ import {
   buildEscalationSchedule,
   formatDMY,
   validateEscalationRounds,
-  summarizeEscalationByRate,
-  sortEscalationLog,
-  type EscalationLogEntry,
   type EscalationRound,
 } from "./contractEscalation";
 
@@ -111,23 +108,3 @@ it("formatDMY", () => {
   expect(formatDMY(null)).toBe("-");
 });
 
-describe("escalation log", () => {
-  const entry = (id: number, date: string, rates: [number, number][]): EscalationLogEntry => ({
-    id, escalationDate: date, source: "regular", appliedDate: date, appliedBy: null,
-    rates: rates.map(([pricingDataId, percent]) => ({ pricingDataId, percent })),
-  });
-
-  it("sorts oldest first", () => {
-    const log = sortEscalationLog([entry(2, "2026-01-01", []), entry(1, "2025-01-01", [])]);
-    expect(log.map((e) => e.id)).toEqual([1, 2]);
-  });
-
-  it("counts rounds and compounds the % per rate", () => {
-    const log = [entry(1, "2025-01-01", [[10, 3], [11, 5]]), entry(2, "2026-01-01", [[10, 3]])];
-    expect(summarizeEscalationByRate(log, [10, 11, 12])).toEqual([
-      { pricingDataId: 10, roundsApplied: 2, cumulativePercent: 6.09 },
-      { pricingDataId: 11, roundsApplied: 1, cumulativePercent: 5 },
-      { pricingDataId: 12, roundsApplied: 0, cumulativePercent: 0 },
-    ]);
-  });
-});

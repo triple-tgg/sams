@@ -1,6 +1,7 @@
 import axiosConfig from "@/lib/axios.config";
 import dayjs from "dayjs";
 import "@/lib/dayjs";
+import type { AcTypeObj, StationObj } from "@/lib/api/flight/filghtlist.interface";
 
 // ── Request ──────────────────────────────────────────────
 export interface PreInvoiceRequest {
@@ -58,6 +59,7 @@ export interface PreInvoiceLineMaintenance {
     flightsId: number;
     thfNumber: string | null;
     mappingStatusId: number | null;
+    serviceTypeRoleId?: number | null;
     thfStateId: number | null;
     flightDeletedStateId: number | null;
     revisionCategory: string | null;
@@ -82,6 +84,42 @@ export interface PreInvoiceLineMaintenance {
     rampFuel: number | null;
     rampFuelUnit: string | null;
     actualUplift: number | null;
+}
+
+/** Flight behind the THF. Note the API casing: `arrivalStadate`, `departureStddate` (lower-case "d"). */
+export interface PreInvoiceFlight {
+    id: number;
+    flightInfoId: number | null;
+    airlinesId: number | null;
+    stationId: number | null;
+    acReg: string | null;
+    acTypeId: number | null;
+    arrivalFlightNo: string | null;
+    arrivalStadate: string | null;
+    arrivalAtadate: string | null;
+    departureFlightNo: string | null;
+    departureStddate: string | null;
+    departureAtddate: string | null;
+    bayNo: string | null;
+    statusId: number | null;
+    note: string | null;
+    routeForm: string | null;
+    routeTo: string | null;
+    datasource: string | null;
+    isDelete: boolean | null;
+    createdDate: string | null;
+    createdBy: string | null;
+    updatedDate: string | null;
+    updatedBy: string | null;
+    csId: string | null;
+    mechId: string | null;
+    etaDate: string | null;
+    maintenanceStatusId: number | null;
+    series: string | null;
+    engineCode: string | null;
+    stationObj: StationObj | null;
+    airlineObj: AirlineObj | null;
+    acTypeObj: AcTypeObj | null;
 }
 
 /** Rate columns shared by the contract pricing and the pre-invoice pricing records. */
@@ -195,6 +233,8 @@ export interface PreInvoiceItem {
     airlineObj: AirlineObj | null;
     mappingThfContractObj: PreInvoiceMappingThfContract | null;
     lineMaintenanceObj: PreInvoiceLineMaintenance | null;
+    /** Optional: older backend builds do not send it. */
+    flightObj?: PreInvoiceFlight | null;
     preInvoicePricingObj: PreInvoicePricing | null;
     preInvoicePricingLogList: PreInvoicePricingLog[] | null;
     contractPricingObj: PreInvoiceContractPricing | null;

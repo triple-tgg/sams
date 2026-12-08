@@ -52,14 +52,36 @@ export const servicesFormSchema = z.object({
       message: "Mech MH must be a valid number"
     }),
   })).min(1, "At least one aircraft check is required").max(10, "Maximum 10 aircraft checks allowed")
-    .refine((checks) => {
-      // Prevent duplicate maintenance types (except TR-Transit types)
-      const nonTRTypes = checks
-        .map(c => c.maintenanceTypes)
-        .filter(t => t && !/^tr/i.test(t) && t !== 'TR-Transit')
-      return new Set(nonTRTypes).size === nonTRTypes.length
-    }, {
-      message: "Duplicate maintenance types are not allowed (except TR-Transit)"
+    .superRefine((checks, ctx) => {
+      const seen = new Set<string>()
+      checks.forEach((check, index) => {
+        const type = check.maintenanceTypes
+        if (!type) return
+
+        // Every maintenance type, TR-Transit included, may be used only once
+        if (seen.has(type)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "This maintenance type is already selected",
+            path: [index, "maintenanceTypes"],
+          })
+        }
+        seen.add(type)
+
+        // TR-Transit needs exactly one sub type
+        if (/^tr/i.test(type)) {
+          const subTypeCount = check.maintenanceSubTypes?.length ?? 0
+          if (subTypeCount !== 1) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: subTypeCount === 0
+                ? "Select a sub type for TR-Transit Check"
+                : "Select only one sub type",
+              path: [index, "maintenanceSubTypes"],
+            })
+          }
+        }
+      })
     }),
 
   // Additional Defect Rectification

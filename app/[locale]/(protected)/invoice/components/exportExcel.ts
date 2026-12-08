@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { getInvoiceCurrency, type PreInvoiceItem } from "@/lib/api/contract/invoiceApi";
+import { formatUtcToLocalDisplay } from "@/lib/utils/flightDatetime";
 
 /**
  * Export Pre-Invoice data to Excel file
@@ -19,7 +20,7 @@ export const exportPreInvoiceToExcel = (
 
     // Build rows
     const rows = invoices.map((inv) => ({
-        "Date": inv.activityDate,
+        "THF Number": inv.lineMaintenanceObj?.thfNumber || "",
         "Airline": inv.airlineObj?.code || "",
         "Station": inv.stationCode,
         "Currency": inv.currencyType || "",
@@ -37,8 +38,8 @@ export const exportPreInvoiceToExcel = (
         "Aircraft": inv.aircraftCode,
         "A/C Reg.": inv.acReg || "",
         "Cert": inv.flagCert ? "Yes" : "No",
-        "ATA": inv.ataTime || "",
-        "ATD": inv.atdTime || "",
+        "ATA(Local)": formatUtcToLocalDisplay(inv.flightObj?.arrivalAtadate),
+        "ATD(Local)": formatUtcToLocalDisplay(inv.flightObj?.departureAtddate),
         "T/R Time": inv.trTime || "",
         // Transit Checks - With Cert
         "<2hrs Cert": inv.tsChkUnder2hrsCert,

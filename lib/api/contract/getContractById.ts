@@ -145,19 +145,6 @@ export interface ContractEscalationRound {
     appliedBy: string | null;
 }
 
-// PROPOSED (backend pending) — one applied escalation
-export interface ContractEscalationLog {
-    id: number;
-    /** The round's scheduled date (YYYY-MM-DD) */
-    escalationDate: string;
-    roundType: "YEARLY" | "ADDITIONAL";
-    /** When the system applied it */
-    appliedDate: string;
-    appliedBy: string | null;
-    /** % applied to each pricing rate in this round */
-    rateList: { pricingDataId: number; escalationPercent: number }[];
-}
-
 // Interface for contract detail response data
 export interface ContractDetail {
     id: number;
@@ -172,8 +159,6 @@ export interface ContractDetail {
     escalationRoundList?: ContractEscalationRound[] | null;
     /** PROPOSED (backend pending): last date the system applied an escalation to this contract's rates */
     lastEscalationAppliedDate?: string | null;
-    /** PROPOSED (backend pending): one entry per escalation the system applied, oldest first */
-    escalationLogList?: ContractEscalationLog[] | null;
     creditTerms: string;
     contractStatusObj: ContractDetailStatusObj;
     serviceStation: string[];

@@ -16,6 +16,11 @@ import {
 } from "./components";
 import { PrintPreviewModal } from "./components/PrintPreviewModal";
 import { exportPreInvoiceToExcel } from "./components/exportExcel";
+import {
+    PreInvoiceColumnsButton,
+    usePreInvoiceDateTimeDisplay,
+    usePreInvoiceHiddenColumns,
+} from "./components/PreInvoiceColumns";
 import { usePreInvoice, useDraftInvoice } from "@/lib/api/hooks/useInvoice";
 import { useThfDocumentListQuery } from "@/lib/api/hooks/useThfDocumentListQuery";
 import { buildListDoneOrMappedRequest } from "@/lib/api/lineMaintenances/listDoneOrMapped";
@@ -29,6 +34,8 @@ import { useMenuPermission } from "@/hooks/use-menu-permission";
 const InvoicePage = () => {
     const perm = useMenuPermission(MENU.INVOICE);
     const t = useTranslations("Menu");
+    const [preInvoiceHiddenColumns, setPreInvoiceHiddenColumns] = usePreInvoiceHiddenColumns();
+    const [preInvoiceDateTimeDisplay, setPreInvoiceDateTimeDisplay] = usePreInvoiceDateTimeDisplay();
 
     // Today's date in YYYY-MM-DD format (user's local timezone)
     const today = dateTimeUtils.todayLocal();
@@ -226,6 +233,14 @@ const InvoicePage = () => {
                                 Export
                             </Button>
                         )}
+                        {hasSearched && activeTab === "pre-invoice" && (
+                            <PreInvoiceColumnsButton
+                                hiddenColumns={preInvoiceHiddenColumns}
+                                onHiddenColumnsChange={setPreInvoiceHiddenColumns}
+                                dateTimeDisplay={preInvoiceDateTimeDisplay}
+                                onDateTimeDisplayChange={setPreInvoiceDateTimeDisplay}
+                            />
+                        )}
                         {perm.canExport && hasSearched && activeTab === "draft-invoice" && (
                             <Button variant="outline" color="info" onClick={handleOpenPrintPreview} disabled={draftInvoices.length === 0}>
                                 <Printer className="h-4 w-4 mr-2" />
@@ -299,6 +314,8 @@ const InvoicePage = () => {
                                         invoices={paginatedPreInvoices}
                                         isLoading={isLoadingPre}
                                         currencyType={activeCurrencyFilter}
+                                        hiddenColumns={preInvoiceHiddenColumns}
+                                        dateTimeDisplay={preInvoiceDateTimeDisplay}
                                     />
                                 ) : (
                                     <DraftInvoiceTable

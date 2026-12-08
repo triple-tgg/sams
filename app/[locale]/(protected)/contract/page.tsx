@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ChevronLeft, ChevronRight, Plus, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
@@ -46,6 +47,11 @@ const transformContractData = (apiData: ContractListItem[]): Contract[] => {
 
 const ContractPage = () => {
   const t = useTranslations("Menu");
+  const router = useRouter();
+  const locale = useLocale();
+
+  const handleViewLog = (contract: Contract) =>
+    router.push(`/${locale}/contract/log?contractNo=${encodeURIComponent(contract.contractNo)}`);
 
   // State
   const [activeTab, setActiveTab] = useState<ContractStatus>("all");
@@ -291,6 +297,7 @@ const ContractPage = () => {
               onView={handleView}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              onViewLog={handleViewLog}
             />
           )}
 

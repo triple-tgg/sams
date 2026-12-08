@@ -257,7 +257,7 @@
     "name": "Flight Roster",
     "icon": "heroicons-outline:calendar",
     "route": "/roster/flight-roster",
-    "parentId": 28,
+    "parentId": 53,
     "sortOrder": 801
   },
   {
@@ -266,7 +266,7 @@
     "name": "Certifying Staff",
     "icon": "heroicons-outline:identification",
     "route": "/roster/certifying-staff",
-    "parentId": 28,
+    "parentId": 58,
     "sortOrder": 802
   },
   {
@@ -275,7 +275,7 @@
     "name": "Mech Staff",
     "icon": "heroicons-outline:wrench-screwdriver",
     "route": "/roster/mech-staff",
-    "parentId": 28,
+    "parentId": 58,
     "sortOrder": 803
   },
   {
@@ -284,7 +284,7 @@
     "name": "Engine Summary",
     "icon": "mdi:engine-outline",
     "route": "/roster/aircraft-type-summary",
-    "parentId": 28,
+    "parentId": 58,
     "sortOrder": 804
   },
   {
@@ -295,6 +295,150 @@
     "route": "/roster/manpower/planning",
     "parentId": 28,
     "sortOrder": 805
+  },
+  {
+    "id": 50,
+    "menuCode": "ROSTER_OVERVIEW",
+    "name": "Overview",
+    "icon": "heroicons-outline:squares-2x2",
+    "route": "/roster/today",
+    "parentId": 28,
+    "sortOrder": 810
+  },
+  {
+    "id": 51,
+    "menuCode": "ROSTER_TODAY",
+    "name": "Today",
+    "icon": null,
+    "route": "/roster/today",
+    "parentId": 50,
+    "sortOrder": 811
+  },
+  {
+    "id": 52,
+    "menuCode": "ROSTER_MY_WORK",
+    "name": "My Work",
+    "icon": null,
+    "route": "/roster/my-work",
+    "parentId": 50,
+    "sortOrder": 812
+  },
+  {
+    "id": 53,
+    "menuCode": "ROSTER_OPERATIONS",
+    "name": "Roster",
+    "icon": "heroicons-outline:calendar",
+    "route": "/roster/flight-roster",
+    "parentId": 28,
+    "sortOrder": 820
+  },
+  {
+    "id": 54,
+    "menuCode": "ROSTER_SCHEDULE",
+    "name": "Work Schedule",
+    "icon": null,
+    "route": "/roster/schedule",
+    "parentId": 53,
+    "sortOrder": 821
+  },
+  {
+    "id": 55,
+    "menuCode": "ROSTER_AUTO_ROSTER",
+    "name": "Auto-roster",
+    "icon": null,
+    "route": "/roster/auto-roster",
+    "parentId": 53,
+    "sortOrder": 822
+  },
+  {
+    "id": 56,
+    "menuCode": "ROSTER_PUBLISH",
+    "name": "Draft & Publish",
+    "icon": null,
+    "route": "/roster/publish",
+    "parentId": 53,
+    "sortOrder": 823
+  },
+  {
+    "id": 57,
+    "menuCode": "ROSTER_REQUESTS",
+    "name": "Requests & Events",
+    "icon": "heroicons-outline:inbox-stack",
+    "route": "/roster/requests",
+    "parentId": 28,
+    "sortOrder": 830
+  },
+  {
+    "id": 58,
+    "menuCode": "ROSTER_STAFF",
+    "name": "Staff & Qualifications",
+    "icon": "heroicons-outline:identification",
+    "route": "/roster/certifying-staff",
+    "parentId": 28,
+    "sortOrder": 840
+  },
+  {
+    "id": 59,
+    "menuCode": "ROSTER_QUALIFICATIONS",
+    "name": "Qualification Tracking",
+    "icon": null,
+    "route": "/roster/qualifications",
+    "parentId": 58,
+    "sortOrder": 841
+  },
+  {
+    "id": 60,
+    "menuCode": "ROSTER_REPORTING",
+    "name": "Reports",
+    "icon": "heroicons-outline:chart-bar",
+    "route": "/roster/reports/coverage",
+    "parentId": 28,
+    "sortOrder": 860
+  },
+  {
+    "id": 61,
+    "menuCode": "ROSTER_REPORTS",
+    "name": "Roster Reports",
+    "icon": null,
+    "route": "/roster/reports/coverage",
+    "parentId": 60,
+    "sortOrder": 861
+  },
+  {
+    "id": 62,
+    "menuCode": "ROSTER_AUDIT_LOG",
+    "name": "Audit Log",
+    "icon": null,
+    "route": "/roster/reports/audit",
+    "parentId": 60,
+    "sortOrder": 862
+  },
+  {
+    "id": 63,
+    "menuCode": "ROSTER_SETUP",
+    "name": "Settings",
+    "icon": "heroicons-outline:cog-6-tooth",
+    "route": "/roster/settings/rules",
+    "parentId": 28,
+    "sortOrder": 870
+  },
+  {
+    "id": 64,
+    "menuCode": "ROSTER_SETTINGS",
+    "name": "Roster Settings",
+    "icon": null,
+    "route": "/roster/settings/rules",
+    "parentId": 63,
+    "sortOrder": 871
+  },
+  {
+    "id": 65,
+    "menuCode": "ROSTER_ROLES",
+    "name": "Roles & Access",
+    "icon": null,
+    "route": "/roster/settings/roles",
+    "parentId": 63,
+    "sortOrder": 872
   },
   {
     "id": 34,

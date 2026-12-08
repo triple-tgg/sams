@@ -126,6 +126,8 @@ const AircraftChecksSection: React.FC<{
             variant="soft"
             size="sm"
             onClick={handleAdd}
+            // Every type can be used once, so stop adding when all types are taken
+            disabled={maintenanceOptions.length > 0 && aircraftChecks.length >= maintenanceOptions.length}
           >
             <PlusIcon className="h-3.5 w-3.5 mr-1" />
             Add Check
@@ -171,9 +173,8 @@ const AircraftChecksSection: React.FC<{
                         <SelectContent>
                           {maintenanceOptions?.length > 0 ? (
                             maintenanceOptions.map((option) => {
-                              // Check if this type is already used by another check (not the current one)
-                              // TR-Transit types are exempt from duplicate check
-                              const isUsedElsewhere = !isTRType(option.value) &&
+                              // Each maintenance type (TR-Transit included) may be used by one check only
+                              const isUsedElsewhere =
                                 Object.entries(usedMaintenanceTypes).some(
                                   ([idx, type]) => Number(idx) !== index && type === option.value
                                 )
@@ -209,14 +210,11 @@ const AircraftChecksSection: React.FC<{
 
                     return (
                       <FormItem className="space-y-1">
-                        <FormLabel className="text-xs text-muted-foreground">Sub Types</FormLabel>
+                        <FormLabel className="text-xs text-muted-foreground">
+                          Sub Types{isSubTypesDisabled ? '' : ' * (select one)'}
+                        </FormLabel>
                         <div className="flex flex-wrap gap-2">
                           {subTypeOptions.map((option) => {
-                            // Check if "Full Handling" is currently selected
-                            const hasFullHandling = (field.value || []).some(isFullHandling)
-                            // Allow multi-select only when Full Handling is selected
-                            const isMultiSelectAllowed = hasFullHandling || isFullHandling(option.value)
-
                             return (
                               <label
                                 key={option.value}
@@ -237,19 +235,9 @@ const AircraftChecksSection: React.FC<{
                                   checked={field.value?.includes(option.value)}
                                   onCheckedChange={(checked) => {
                                     if (isSubTypesDisabled) return
-                                    if (checked) {
-                                      if (isMultiSelectAllowed) {
-                                        // Multi-select: add to existing
-                                        field.onChange([...(field.value || []), option.value])
-                                      } else {
-                                        // Single-select: replace the current selection
-                                        field.onChange([option.value])
-                                      }
-                                    } else {
-                                      // Uncheck: remove from list
-                                      const updated = (field.value || []).filter((v) => v !== option.value)
-                                      field.onChange(updated)
-                                    }
+                                    // Single-select: one sub type per check
+                                    field.onChange(checked ? [option.value] : [])
+                                    form.trigger(`aircraftChecks.${index}.maintenanceSubTypes`)
                                   }}
                                 />
                                 {option.label}

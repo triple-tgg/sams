@@ -24,6 +24,7 @@ import { OperationalContactStep } from "./OperationalContactStep";
 import { ContractViewA4 } from "./ContractViewA4";
 import { useUpsertContract, useContractById } from "@/lib/api/hooks/useContractOperations";
 import { useReduxAuth } from "@/lib/api/hooks/useReduxAuth";
+import { useContractEscalationLog } from "@/lib/api/hooks/useContractEscalationLog";
 import { ContractUpsertRequest, ContractPricingDataRequest } from "@/lib/api/contract/upsertContract";
 import { ContractDetail } from "@/lib/api/contract/getContractById";
 
@@ -84,14 +85,6 @@ const transformApiToFormData = (data: ContractDetail): ContractFormData => {
             }))
         ),
         lastEscalationAppliedDate: data.lastEscalationAppliedDate ?? null,
-        escalationLog: (data.escalationLogList ?? []).map((l) => ({
-            id: l.id,
-            escalationDate: l.escalationDate ? l.escalationDate.slice(0, 10) : "",
-            source: l.roundType === "ADDITIONAL" ? "additional" : "regular",
-            appliedDate: l.appliedDate,
-            appliedBy: l.appliedBy ?? null,
-            rates: (l.rateList ?? []).map((r) => ({ pricingDataId: r.pricingDataId, percent: r.escalationPercent ?? 0 })),
-        })),
         domicileCountry: data.domicileCountry || "",
         currency: normalizeCurrency(data.currencyType),
         status: data.contractStatusObj?.code || "",
@@ -287,6 +280,9 @@ export const ContractDialog = ({
         contractId || 0,
         open && !!contractId && (mode === "edit" || mode === "view")
     );
+    // Escalation Log tab (view mode): count of applied rounds for the tab badge
+    const { data: escalationLog } = useContractEscalationLog(contractId, open && mode === "view");
+    const appliedRoundCount = escalationLog?.roundsApplied ?? escalationLog?.escalationLog?.length ?? 0;
 
     // Load contract data for edit/view mode
     useEffect(() => {
@@ -617,9 +613,9 @@ export const ContractDialog = ({
                                 )}
                             >
                                 Escalation Log
-                                {formData.escalationLog.length > 0 && (
+                                {appliedRoundCount > 0 && (
                                     <span className="ml-2 inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                                        {formData.escalationLog.length}
+                                        {appliedRoundCount}
                                     </span>
                                 )}
                             </button>
@@ -630,7 +626,7 @@ export const ContractDialog = ({
                             {viewTab === "info" ? (
                                 <ContractViewA4 formData={formData} isLoading={isLoadingContract} />
                             ) : viewTab === "escalation" ? (
-                                <EscalationLogTab formData={formData} isLoading={isLoadingContract} />
+                                <EscalationLogTab contractId={contractId} additionalRoundCount={formData.escalationRounds.length} />
                             ) : (
                                 <div className="p-4 md:p-6 space-y-4">
                                     {isLoadingContract ? (

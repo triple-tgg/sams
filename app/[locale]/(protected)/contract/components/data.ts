@@ -185,7 +185,6 @@ export const defaultFormData: ContractFormData = {
     isEscalationRescheduled: false,
     escalationRounds: [],
     lastEscalationAppliedDate: null,
-    escalationLog: [],
     domicileCountry: "",
     currency: "",
     status: "",

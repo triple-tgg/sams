@@ -162,6 +162,36 @@
     "rosterManpowerPlanning": "วางกำลังคน",
     "rosterManpowerScheduling": "จัดตารางเข้างาน",
     "rosterManpowerAnalysis": "Manpower Analysis",
+    "rosterOverview": "Overview",
+    "rosterToday": "Today",
+    "rosterMyWork": "My Work",
+    "rosterOperations": "Roster",
+    "rosterFlightRosterNew": "Flight Roster (New)",
+    "rosterSchedule": "Work Schedule",
+    "rosterAutoRoster": "Auto-roster",
+    "rosterPublish": "Draft & Publish",
+    "rosterRequests": "Requests & Events",
+    "rosterStaffQualifications": "Staff & Qualifications",
+    "rosterQualifications": "Qualification Tracking",
+    "rosterReports": "Reports",
+    "rosterReportCoverage": "Coverage & SLA",
+    "rosterReportOt": "OT & Hours",
+    "rosterReportFairness": "Fairness",
+    "rosterReportFatigue": "Fatigue & Compliance",
+    "rosterReportQualifications": "Qualifications",
+    "rosterReportAudit": "Audit Log",
+    "rosterSettings": "Settings",
+    "rosterSettingsRules": "Rules & Weights",
+    "rosterSettingsShifts": "Shifts & Patterns",
+    "rosterSettingsTeams": "Teams",
+    "rosterSettingsManning": "Manning Standard",
+    "rosterSettingsHolidays": "Holidays & Blackouts",
+    "rosterSettingsStations": "Station Settings",
+    "rosterSettingsCountries": "Countries & Rule Sets",
+    "rosterSettingsDataSync": "Data Sync Status",
+    "rosterSettingsNotifications": "Notifications",
+    "rosterSettingsGlossary": "Glossary",
+    "rosterSettingsRoles": "Roles & Access",
     "qaNewStaff": "New Staff",
     "qaStaffProfile": "Staff Profile",
     "training": "Training",
@@ -347,5 +377,3180 @@
     "version": "Version's",
     "changelog": "CHANGELOG",
     "versionHistory": "VERSION HISTORY"
+  },
+  "RosterPlatform": {
+    "station": "Station",
+    "allStations": "All stations",
+    "timeDisplay": "Time display",
+    "loading": "Loading…",
+    "loadError": "Could not load roster data. Please try again.",
+    "cancel": "Cancel",
+    "stationStatus": {
+      "ACTIVE": "Active",
+      "SETUP": "Setting up",
+      "PENDING_APPROVAL": "Pending approval",
+      "INACTIVE": "Inactive"
+    },
+    "freshness": {
+      "synced": "Synced {time}",
+      "unknown": "Not synced yet",
+      "staleHint": "Last sync is more than 24 hours old"
+    },
+    "search": {
+      "open": "Search roster",
+      "placeholder": "Name · ID · licence · flight · registration",
+      "hint": "Type at least 2 characters",
+      "noResults": "No results",
+      "kind": {
+        "STAFF": "People",
+        "LICENSE": "Licences",
+        "FLIGHT": "Flights",
+        "REGISTRATION": "Registrations"
+      }
+    },
+    "check": {
+      "pass": "All checks passed",
+      "gate": "Gate {gate}",
+      "ruleSet": "Rule set {version}",
+      "outcome": {
+        "PASS": "Checks passed",
+        "WARN": "Warnings: a reason is needed to save",
+        "APPROVAL_REQUIRED": "Needs approval before it takes effect",
+        "BLOCK": "Cannot save: a rule is broken"
+      }
+    },
+    "rules": {
+      "REST_BETWEEN_SHIFTS": "Rest between shifts is {actual} min; at least {required} min is required",
+      "MAX_SHIFT_HOURS": "Shift is {actual} min; the limit is {limit} min",
+      "MAX_HOURS_ROLLING": "{actual} min in {windowDays} days; the limit is {limit} min",
+      "OVERLAP": "Overlaps another task by {minutes} min",
+      "ROLE_NOT_ALLOWED": "Position {position} cannot take a {requiredPosition} slot",
+      "NOT_ON_SHIFT": "Not on the published shift at this time (shift {shiftCode})",
+      "LICENSE_CATEGORY_MISSING": "No {category} licence",
+      "TYPE_RATING_MISSING": "No type rating for {aircraftTypeCode}",
+      "TYPE_RATING_PARTIAL": "Rated for {rated} only, not {missing}",
+      "AIRCRAFT_TYPE_UNKNOWN": "Aircraft type is missing, so the type rating cannot be checked",
+      "CUSTOMER_AUTH_MISSING": "No customer authorisation for {airlineCode}",
+      "ORG_APPROVAL_MISSING": "The organisation has no approval for aircraft registered in {country}",
+      "FLIGHT_BECOMES_SHORT": "{flight} becomes short of {role}",
+      "SHIFT_EXTENSION": "Shift would be {totalMinutes} min (limit {limit} min); needs approval",
+      "TRAVEL_REQUIRED": "Travel from {fromStation} (about {travelMinutes} min)",
+      "UNRESOLVED_SHORT_FLIGHT": "{count} short-staffed flights are not solved yet",
+      "CONSECUTIVE_NIGHTS_MAX": "{actual} night shifts in a row; the limit is {limit}",
+      "DUTY_HOURS_ROLLING_7D": "{actual} duty hours in 7 days; the limit is {limit}",
+      "WEEKLY_DAY_OFF": "No day off in 7 days",
+      "LEAVE_CONFLICT": "On approved leave",
+      "LEAVE_PENDING": "Leave request is waiting for approval",
+      "ROTATION_LOCK": "Rotated to another station on this day",
+      "ROTATION_OVERLAP": "Already rotated during these dates",
+      "PERSONAL_EXCEPTION": "Personal exception: {exception, select, NO_NIGHT_SHIFT {no night shifts} other {{exception}}}",
+      "QUALIFICATION_EXPIRED": "{trainingCode} expired on {validTo}",
+      "SHIFT_MINIMUM": "Shift {shiftCode} has {actual} people; the minimum is {minimum}",
+      "CRS_COVERAGE": "Shift {shiftCode} has {actual} {category}; {required} required",
+      "FREEZE_PERIOD": "These dates are in the freeze period",
+      "CELL_LOCKED": "This shift is locked",
+      "TRAINING_OVERLAP": "The training does not fit this shift. Part-day training must be inside the shift; all-day training needs a day off.",
+      "OT_ROLLING_7D": "{actual} OT hours in 7 days; the limit is {limit}",
+      "OT_NO_SHIFT": "No shift on this day to extend",
+      "OT_REASON_MISSING": "The OT has no reason yet",
+      "OJT_FOLLOWS_MENTOR": "The trainee moves with their mentor",
+      "NEXT_SHIFT_REST": "Rest before the next shift ({shiftCode}) becomes too short"
+    },
+    "override": {
+      "title": "Reason needed",
+      "description": "These warnings can be saved with a reason. The reason is kept in the audit log.",
+      "reasonFor": "Reason for {rule}",
+      "chooseReason": "Choose a reason",
+      "textPlaceholder": "Details (optional unless the reason asks for it)",
+      "confirm": "Save with reasons"
+    },
+    "placeholder": {
+      "title": "This page is being built",
+      "detail": "Planned for step {step} · prototype screens {screens}"
+    },
+    "pages": {
+      "today": {
+        "title": "Today",
+        "subtitle": "Flight progress and actions for the current shift"
+      },
+      "myWork": {
+        "title": "My Work",
+        "subtitle": "Your flights, roster and requests"
+      },
+      "flights": {
+        "title": "Flight Roster",
+        "subtitle": "Assign people to flights · day, week, table and people views"
+      },
+      "schedule": {
+        "title": "Work Schedule",
+        "subtitle": "Who works which shift · 7 days, month and summary"
+      },
+      "autoRoster": {
+        "title": "Auto-roster",
+        "subtitle": "Build a draft roster that passes every hard rule"
+      },
+      "publish": {
+        "title": "Draft & Publish",
+        "subtitle": "Versions, approval, publishing and acknowledgement"
+      },
+      "requests": {
+        "title": "Requests & Events",
+        "subtitle": "Leave, shift swaps, open shifts, OT and urgent events"
+      },
+      "qualifications": {
+        "title": "Qualification Tracking",
+        "subtitle": "Expiring, recency, training plan and pending confirmations"
+      },
+      "staffProfile": {
+        "title": "Staff Profile",
+        "subtitle": "Qualifications, hours and assignments"
+      },
+      "reports": {
+        "title": "Reports",
+        "subtitle": "History for decisions and evidence"
+      },
+      "settings": {
+        "title": "Settings",
+        "subtitle": "Rules, shifts, manning and stations"
+      },
+      "roles": {
+        "title": "Roles & Access",
+        "subtitle": "Roles × stations and acting roles"
+      }
+    },
+    "flights": {
+      "views": {
+        "day": "Day",
+        "week": "Week",
+        "table": "Table",
+        "people": "People",
+        "confirm": "Confirm assign",
+        "presentation": "Presentation",
+        "stations": "All stations"
+      },
+      "viewTabs": "Flight Roster views",
+      "weekMode": {
+        "heatmap": "Heatmap",
+        "timeline": "Timeline",
+        "label": "Week display"
+      },
+      "openPresentation": "Presentation",
+      "filter": {
+        "label": "Filters",
+        "airline": "Airline",
+        "aircraftType": "Aircraft type",
+        "allAirlines": "All {count}",
+        "allTypes": "All {count} types",
+        "selected": "{count} selected",
+        "shortSuffix": "short {count}",
+        "flightStatus": "Flight status",
+        "notServiced": "Not serviced",
+        "work": "Work",
+        "workAll": "All work",
+        "shortOnly": "Short-staffed only",
+        "search": "Flight or registration",
+        "searchLabel": "Search flights",
+        "date": "Date",
+        "prevDay": "Previous day",
+        "nextDay": "Next day",
+        "prevWeek": "Previous week",
+        "nextWeek": "Next week",
+        "today": "Today",
+        "thisWeek": "This week",
+        "reset": "Reset filters",
+        "apply": "Apply ({count} flights)",
+        "clear": "Clear",
+        "saveView": "Save as view",
+        "saveViewName": "View name",
+        "saved": "View saved",
+        "searchAirline": "Search airline code or name",
+        "searchType": "Search aircraft type",
+        "tabAll": "All",
+        "tabShort": "With short flights {count}",
+        "tabMine": "Mine",
+        "colAirline": "Airline · by flights",
+        "colType": "Type · by flights",
+        "colFlights": "Flights",
+        "colShort": "Short",
+        "selectedList": "Selected",
+        "remove": "Remove {name}",
+        "noMatch": "Nothing matches",
+        "family": "Family",
+        "shortChip": {
+          "CS": "Short CS {count}",
+          "MECH": "Short Mech {count}"
+        },
+        "activeChips": "Active filters",
+        "phase": "Phase",
+        "flag": "Tag"
+      },
+      "airlineStatus": {
+        "CURRENT": "Current",
+        "PLANNING": "Planning",
+        "DISCUSSING": "Discussing",
+        "ON_HOLD": "On hold",
+        "SUSPENDED": "Suspended",
+        "CANCEL": "Cancel"
+      },
+      "serviceStatus": {
+        "SERVICED": "Serviced",
+        "NOT_SERVICED": "Not serviced",
+        "AD_HOC": "Ad hoc",
+        "ON_CALL": "On call"
+      },
+      "workType": {
+        "FULL_CRS": "Full CRS",
+        "NIGHTSTOP": "Nightstop",
+        "MARSHALLING": "Marshalling",
+        "TOWING": "Towing",
+        "ON_CALL": "On call"
+      },
+      "phase": {
+        "INCOMING": "Incoming",
+        "ON_GROUND": "On ground",
+        "AWAITING_THF": "Awaiting THF",
+        "COMPLETED": "Completed"
+      },
+      "flagName": {
+        "DELAYED": "Delayed",
+        "AOG": "AOG",
+        "OVERNIGHT_ON_GROUND": "Overnight on ground",
+        "DATA_INCOMPLETE": "Data incomplete",
+        "CS_AS_MECH": "CS as Mech"
+      },
+      "flags": {
+        "delayed": "Delayed",
+        "delayedBy": "Delayed {minutes} min",
+        "aog": "AOG",
+        "overnight": "Overnight",
+        "overnightOnGround": "On ground overnight",
+        "carriedOver": "From yesterday",
+        "cancelled": "Cancelled",
+        "notServiced": "Not serviced",
+        "changedToday": "Changed for today",
+        "planning": "P",
+        "planningHint": "Planning (airline status is not Current)",
+        "pendingProposal": "Type changed · confirm",
+        "dataIncomplete": "Data incomplete"
+      },
+      "staffing": {
+        "cs": "CS {assigned}/{required}",
+        "mech": "Mech {assigned}/{required}",
+        "csAsMech": "+{count} CS as Mech",
+        "notPlanned": "Not yet planned",
+        "notRequired": "No staff needed",
+        "status": {
+          "COVERED": "Covered",
+          "SHORT_CS": "Short CS",
+          "SHORT_MECH": "Short Mech",
+          "SHORT_BOTH": "Short CS and Mech",
+          "NOT_REQUIRED": "No staff needed",
+          "NOT_YET_PLANNED": "Not yet planned"
+        }
+      },
+      "role": {
+        "B1": "B1",
+        "B2": "B2",
+        "MECH": "Mech",
+        "CS_AS_MECH": "CS as Mech"
+      },
+      "level": {
+        "FORECAST": "Forecast",
+        "CONFIRMED": "Confirmed",
+        "ACTUAL": "Actual"
+      },
+      "staff": {
+        "acknowledged": "Acknowledged",
+        "notAcknowledged": "Not acknowledged yet",
+        "ojt": "OJT",
+        "check": {
+          "PASS": "All checks passed",
+          "WARN": "Has a warning",
+          "BLOCK": "Breaks a rule"
+        }
+      },
+      "time": {
+        "estimated": "Estimated {time}",
+        "actual": "Actual {time}",
+        "scheduled": "Scheduled {time}",
+        "est": "E",
+        "act": "A"
+      },
+      "family": {
+        "UNKNOWN": "Unknown type"
+      },
+      "empty": "No flights match these filters",
+      "cancel": "Cancel",
+      "save": "Save",
+      "retry": "Try again",
+      "open": "Open",
+      "prev": "Previous",
+      "next": "Next",
+      "export": "Export Excel",
+      "exportMock": "Export is not available with sample data",
+      "pageOf": "Page {page} of {total}",
+      "stand": "Stand {stand}",
+      "openHint": "Click for details and to assign people",
+      "source": {
+        "schedule": "Flight schedule"
+      },
+      "segment": {
+        "FULL": "Full",
+        "RECEIVE": "Receive",
+        "RELEASE": "Release"
+      },
+      "slotRole": {
+        "B1": "CS (B1)",
+        "B2": "CS (B2)",
+        "MECH": "Mech",
+        "CS_AS_MECH": "CS as Mech"
+      },
+      "col": {
+        "type": "A/C type",
+        "flights": "Flights",
+        "aircraft": "Aircraft",
+        "peak": "Peak",
+        "short": "Short",
+        "arrival": "Arrival",
+        "departure": "STD / ETD",
+        "flight": "Flight",
+        "reg": "Reg",
+        "sta": "STA",
+        "eta": "ETA / ATA",
+        "std": "STD",
+        "toGo": "Time to go",
+        "work": "Work",
+        "cs": "CS",
+        "mech": "Mech",
+        "thf": "THF",
+        "station": "Station",
+        "time": "Time",
+        "route": "Route",
+        "name": "Name",
+        "position": "Position",
+        "shift": "Shift",
+        "assigned": "Assigned flights",
+        "status": "Status"
+      },
+      "hourly": {
+        "label": "Aircraft on ground by hour",
+        "tip": "{hour}: {count} aircraft",
+        "peak": "Peak {hour} · {count} aircraft"
+      },
+      "legend": {
+        "short": "Short CS or Mech",
+        "shortBoth": "Short both",
+        "planning": "P = Planning",
+        "cancelled": "Cancelled / not serviced",
+        "faded": "Faded = past or from yesterday"
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "VERSION_CONFLICT": "Someone else changed this. The latest data is loaded; please try again.",
+        "FORBIDDEN": "You do not have permission to do this at this station.",
+        "OUTSIDE_DUTY_WINDOW": "You can only change people during your own duty. Send a change request instead.",
+        "RULE_BLOCKED": "A rule blocks this change.",
+        "OVERRIDE_REASON_REQUIRED": "A reason is needed for each warning.",
+        "EXPIRED": "This proposal has expired. Please load it again.",
+        "UPSTREAM_UNAVAILABLE": "The source system is not available right now."
+      },
+      "assign": {
+        "reason": "Reason",
+        "noReason": "No reason",
+        "chooseReason": "Choose a reason",
+        "note": "Note",
+        "checking": "Checking rules…",
+        "saved": "Assignment saved",
+        "sentForApproval": "Saved, waiting for approval",
+        "submitApproval": "Submit for approval",
+        "noOtherShort": "No other flight becomes short",
+        "handover": "Handover note",
+        "notifyHint": "The people affected are told straight away, and the change is kept in the audit log."
+      },
+      "gate": {
+        "outcome": {
+          "PASS": "Passed",
+          "WARN": "Warning",
+          "APPROVAL_REQUIRED": "Needs approval",
+          "BLOCK": "Failed"
+        },
+        "name": {
+          "0": "Position",
+          "1": "On shift",
+          "2": "Overlap",
+          "3": "① Organisation",
+          "4": "③ Licence",
+          "5": "② Customer",
+          "6": "Rest / hours",
+          "7": "Ranking",
+          "8": "Urgent"
+        }
+      },
+      "candidate": {
+        "shift": "Shift {code}",
+        "free": "free {from}–{to}",
+        "next": "next {flight} {time}",
+        "recommended": "Recommended",
+        "needsApproval": "Needs approval",
+        "heading": "{count, plural, one {# person} other {# people}} can be assigned",
+        "withOverlap": "({count} with an overlap)",
+        "none": "Nobody on shift passes every gate",
+        "fallback": "{count} CS can work as Mech.",
+        "fallbackCsOk": "The shift still has enough CS to sign the CRS.",
+        "fallbackCsShort": "The shift would not have enough CS to sign the CRS.",
+        "failed": "{count, plural, one {# person does} other {# people do}} not pass (see why)",
+        "urgent": "Nobody suitable? Show urgent options",
+        "responseTarget": "Response target: {minutes} min",
+        "tierEmpty": "Nobody available",
+        "source": {
+          "IN_SHIFT": "On shift",
+          "EXTEND_SHIFT_OT": "Extend shift (OT)",
+          "OFF_DUTY_AVAILABLE": "Off duty",
+          "NEARBY_STATION": "Nearby station"
+        }
+      },
+      "impact": {
+        "title": "Effect on other flights",
+        "minutes": "{minutes} min",
+        "suggestion": "Could take instead:",
+        "effect": {
+          "STILL_OK": "still fine",
+          "RELEASED": "released",
+          "NEW_CONFLICT": "overlaps",
+          "FLIGHT_BECOMES_SHORT": "flight becomes short",
+          "NEXT_SHIFT_REST_SHORT": "rest before the next shift is too short",
+          "HANDOVER_REQUIRED": "handover needed (work has started)"
+        }
+      },
+      "addPerson": {
+        "title": "Add person",
+        "level": "Assignment level",
+        "choose": "Choose a person",
+        "confirm": "Assign {name}"
+      },
+      "reassign": {
+        "title": "Change person",
+        "gone": "This assignment no longer exists.",
+        "current": "{role} · current:",
+        "new": "{role} · new:",
+        "applySuggestion": "Also give {name} the suggested flight",
+        "choose": "Choose a person",
+        "confirm": "Change to {name}",
+        "saved": "Person changed"
+      },
+      "swap": {
+        "title": "Swap people between two flights",
+        "description": "Both directions are checked. All chosen pairs are saved, or none.",
+        "cannot": "Cannot be swapped",
+        "noCounterpart": "nobody to swap with on the other flight",
+        "none": "These two flights have nobody that can be swapped.",
+        "confirm": "Swap {count, plural, one {# pair} other {# pairs}}",
+        "saved": "People swapped"
+      },
+      "remove": {
+        "title": "Remove {name}",
+        "handover": "Handover note (needed once work has started)",
+        "confirm": "Remove",
+        "saved": "Person removed"
+      },
+      "edit": {
+        "title": "Edit flight",
+        "eta": "ETA",
+        "ata": "ATA (actual)",
+        "etd": "ETD",
+        "atd": "ATD (actual)",
+        "status": "Flight status",
+        "dayOnly": "The status changes for this day only.",
+        "audit": "Every change is kept in the audit log.",
+        "saved": "Flight updated"
+      },
+      "thf": {
+        "title": "Attach THF",
+        "none": "No matching THF found",
+        "typed": "Or type the THF number",
+        "attach": "Attach THF",
+        "saved": "THF attached"
+      },
+      "proposal": {
+        "title": "Aircraft type changed",
+        "closed": "This has already been decided.",
+        "changed": "Aircraft type changed from {from} to {to}",
+        "covers": "The contract covers {types}",
+        "released": "These people are released if not serviced: {names}",
+        "confirm": "Confirm not serviced today",
+        "reject": "Keep servicing",
+        "confirmed": "Marked as not serviced",
+        "rejected": "The flight stays serviced"
+      },
+      "solver": {
+        "title": "Proposed solution",
+        "none": "No solution found. Choose a person yourself or use the urgent options.",
+        "recommended": "Recommended",
+        "option": "Option {n}",
+        "fillsAll": "Fills every position",
+        "fillsSome": "Fills some of the positions",
+        "apply": "Use this solution",
+        "op": {
+          "ASSIGN": "Assign {name} as {role}",
+          "REMOVE": "Remove {name} ({role})",
+          "REASSIGN": "Change {from} to {name} ({role})"
+        }
+      },
+      "detail": {
+        "title": "Flight details",
+        "timeLeft": "{time} to go",
+        "review": "Review",
+        "registration": "Registration",
+        "type": "Type · engine",
+        "country": "Registered in",
+        "approvalNeeded": "Approval needed (held)",
+        "approvalMissing": "Approval needed (missing)",
+        "contract": "Contract",
+        "stand": "Stand",
+        "category": "Category",
+        "categoryName": {
+          "INTERNATIONAL": "International",
+          "DOMESTIC": "Domestic"
+        },
+        "times": "Times",
+        "editTimes": "Edit times",
+        "scheduled": "Scheduled",
+        "estimated": "Estimated",
+        "actual": "Actual",
+        "arrival": "Arrival",
+        "departure": "Departure",
+        "ground": "On ground {time}",
+        "shifts": "Shifts {list}",
+        "noStaffing": "This flight is cancelled or not serviced, so no people are needed.",
+        "manning": "Manning · {work}",
+        "orgDefault": "Org default",
+        "overnightHint": "An overnight stop needs people twice: to receive and to release the aircraft.",
+        "solverHint": "The system can propose who to assign",
+        "viewProposals": "View proposal",
+        "candidates": "Best people for {role}",
+        "assign": "Assign",
+        "open": "Open",
+        "customerAuth": "Customer auth. {airline}",
+        "pendingApproval": "Waiting for approval",
+        "thf": "THF {no}",
+        "noThf": "No THF attached",
+        "requestOt": "Request OT",
+        "editedBy": "Edited by {name} · {time}"
+      },
+      "day": {
+        "flights": "Flights on this day",
+        "week": "Flights this week · {range}",
+        "customers": "Customers",
+        "customersDetail": "{aircraft} aircraft · {issues} with issues",
+        "short": "Short-staffed flights",
+        "shortDetail": "Partly {partial} · both roles {both}",
+        "byFamily": "By aircraft type",
+        "aircraft": "{count} aircraft"
+      },
+      "addFlight": {
+        "title": "Add flight",
+        "description": "Add an ad-hoc flight at {station}",
+        "airlineCode": "Airline code",
+        "registration": "Registration",
+        "arrivalFlightNo": "Arrival flight no.",
+        "departureFlightNo": "Departure flight no.",
+        "aircraftType": "Aircraft type",
+        "stand": "Stand",
+        "timeOrder": "STD must be after STA",
+        "saved": "Flight added"
+      },
+      "week": {
+        "flights": "Flights this week",
+        "airlines": "{count} airlines",
+        "shortCs": "Short CS · next 48 h",
+        "shortMech": "Short Mech · next 48 h",
+        "notPlanned": "{count} more not yet planned",
+        "incomplete": "Data incomplete",
+        "metricLabel": "Show in cells",
+        "metric": {
+          "AIRCRAFT_ON_GROUND": "Aircraft on ground",
+          "CS_REQUIRED": "CS needed",
+          "MECH_REQUIRED": "Mech needed"
+        },
+        "coverage": {
+          "COVERED": "Covered",
+          "PARTIAL": "Partly short",
+          "SEVERE": "Very short",
+          "NOT_YET_PLANNED": "Not yet planned"
+        },
+        "dayFlights": "{count, plural, one {# flight} other {# flights}}",
+        "allCovered": "all covered",
+        "dayNotPlanned": "not yet planned",
+        "dayShort": "Short CS {cs} · Mech {mech}",
+        "peakTitle": "Weekly peak",
+        "peakText": "{from}–{to}, up to {max} aircraft ({at}); needs {cs} CS",
+        "firstTitle": "Staff first (next 48 h)",
+        "firstNone": "Nothing short in the next 48 hours",
+        "capacityTitle": "Compared with shift capacity",
+        "capacityText": "Shift {shift}: {cs} CS, {short} short at the peak, {nights} of {total} nights",
+        "colorBy": "Colour by",
+        "showLabels": "Show flight numbers"
+      },
+      "table": {
+        "updated": "Updated {time}",
+        "swap": "Swap people (select 2 flights)",
+        "swapSelected": "Swap people ({count}/2)",
+        "completed": "Completed {count}",
+        "show": "Show",
+        "hide": "Hide",
+        "group": {
+          "AWAITING_THF": "1 · Awaiting THF",
+          "ON_GROUND": "2 · On ground now",
+          "INCOMING": "3 · Arriving"
+        },
+        "sorted": {
+          "atd": "departed, THF not attached yet · by actual departure",
+          "etd_or_std": "landed, not departed · by ETD, else STD",
+          "eta_or_sta": "by ETA, else STA"
+        },
+        "noArrivals": "No more arrivals",
+        "select": "Select {flight}",
+        "edit": "Edit {flight}",
+        "footnote": "Completed = departed with a THF attached. Overnight stops are staffed twice (receive and release). Hover a time to see it in the other time basis. Click a name to change the person."
+      },
+      "stations": {
+        "groupBy": "Group by",
+        "showing": "showing {count}",
+        "status": {
+          "SETUP": "Setting up",
+          "PENDING_APPROVAL": "Pending approval",
+          "INACTIVE": "Inactive"
+        }
+      },
+      "people": {
+        "restrict": "Only flights in the filter",
+        "summary": "{staff} people · {flights} flights · {stations, plural, one {# station} other {# stations}}",
+        "unstaffed": "{count, plural, one {# flight} other {# flights}} without people",
+        "empty": "Nobody matches these filters",
+        "stationCount": "{staff} people · {flights} flights",
+        "outside": "Not in the filter",
+        "noFlights": "No flights",
+        "missing": "Needs {role} · {type}",
+        "duty": {
+          "CRS": "CRS",
+          "B2": "B2",
+          "MECH": "Mech",
+          "CS_AS_MECH": "CS as Mech"
+        }
+      },
+      "confirm": {
+        "pickStation": "Choose one station to confirm assignments",
+        "none": "No work blocks to confirm",
+        "teams": "Teams",
+        "status": {
+          "NOT_DUE": "Not due",
+          "PENDING": "Pending",
+          "PARTIAL": "Partly confirmed",
+          "OVERDUE": "Overdue",
+          "CONFIRMED": "Confirmed"
+        },
+        "issueCount": "{count, plural, one {# issue} other {# issues}}",
+        "changedCount": "{count} changed",
+        "confirmedBy": "Confirmed {time} by {name}",
+        "notDue": "Not due yet · briefing {time}",
+        "dueIn": "Confirm before the briefing {time} · {left} left",
+        "overdue": "Overdue · the briefing was {time}",
+        "lead": "Shift lead: {name}",
+        "dayAssigned": "{flights} flights · assigned {assigned}/{flights}",
+        "dayStatus": {
+          "READY": "Ready",
+          "CONFIRMED": "Confirmed"
+        },
+        "dayTitle": "{day} · Shift {shift} {time}",
+        "only": {
+          "ALL": "All",
+          "CHANGED": "Changed",
+          "ISSUES": "Issues"
+        },
+        "row": {
+          "READY": "Ready",
+          "TIME_CHANGED": "Time changed",
+          "ADJUSTED": "Adjusted",
+          "WARN": "Warning",
+          "SHORT": "Short"
+        },
+        "ojt": "OJT following: {names}",
+        "legend": "Yellow = changed from the forecast · red = nobody yet · click a name to change the person",
+        "todo": "To solve before confirming",
+        "noIssues": "Nothing to solve",
+        "issue": {
+          "SHORT_FLIGHT": "Short {role}",
+          "QUALIFICATION_EXPIRING": "A qualification is expiring",
+          "RULE_WARN": "A person on this flight has a warning"
+        },
+        "useProposal": "View proposal",
+        "chooseMyself": "Choose myself",
+        "perPerson": "{team} · flights per person",
+        "noteCode": {
+          "SHIFT_LEAD": "Shift lead",
+          "OJT": "OJT",
+          "D_ONLY": "Day shift only"
+        },
+        "leadOnly": "Only the team's shift lead can confirm.",
+        "hint": "After you confirm, each person sees their flights in My Work. You can still change people during the shift with a reason.",
+        "confirmBlock": "Confirm whole block and notify",
+        "confirmToday": "Confirm today only",
+        "done": "Confirmed {count} assignments",
+        "was": "Was: {name}"
+      },
+      "present": {
+        "title": "Line Maintenance · {station}",
+        "week": "Workload · {range}",
+        "prev": "Previous week",
+        "next": "Next week",
+        "print": "Export PDF",
+        "share": "Copy read-only link",
+        "copied": "Link copied (valid for 7 days)",
+        "exit": "Exit presentation",
+        "pickStation": "Choose one station",
+        "empty": "No flights this week",
+        "flights": "Flights this week",
+        "perDay": "{avg} a day on average",
+        "airlines": "Customer airlines",
+        "topShare": "The 6 largest have {share}% of flights",
+        "maxOnGround": "Most aircraft on ground at once",
+        "dense": "Busiest period every day",
+        "denseAvg": "{avg} aircraft on average",
+        "daily": "Flights per day by airline",
+        "other": "Other",
+        "hourly": "Aircraft on ground by hour",
+        "average": "7-day average",
+        "heatmap": "Density through the week",
+        "insights": "What it means for manpower",
+        "insight": {
+          "DENSE_PERIOD_DAILY": "The busiest period every day is {hourFrom}–{hourTo}.",
+          "HEAVIEST_DAY": "The peak is {date} at {hour}, with {aircraft} aircraft on ground.",
+          "SHIFT_CAPACITY_VS_PEAK": "Shift {shiftCode} has {cs} CS and {mech} Mech; the peak needs {csRequiredAtPeak} CS and {mechRequiredAtPeak} Mech."
+        }
+      }
+    },
+    "today": {
+      "part": {
+        "completed": "Completed",
+        "awaitingThf": "Awaiting THF",
+        "onGround": "On ground",
+        "incoming": "Incoming"
+      },
+      "shift": "Shift {code} {time} · {team}",
+      "lead": "Shift lead: {name}",
+      "noRoster": "No published roster",
+      "updated": "Updated {time}",
+      "allStations": "View all stations",
+      "stale": "Some data is more than 24 hours old. Numbers may be out of date.",
+      "flightsToday": "{count, plural, one {# flight} other {# flights}} today",
+      "serviced": "{count} serviced",
+      "noFlights": "No flights today",
+      "badge": {
+        "delayed": "Delayed",
+        "overnightOnGround": "Overnight on ground",
+        "aog": "AOG",
+        "cancelled": "Cancelled",
+        "notServiced": "Not serviced"
+      },
+      "upcoming": "Flights in the next {hours} hours",
+      "openFlights": "Flight Roster →",
+      "noUpcoming": "No flights soon",
+      "onShift": "On shift now · {count}",
+      "dataIssues": "{count} data issues →",
+      "source": {
+        "HUMAN_OS": "Human OS",
+        "QA": "QA",
+        "TRAINING": "Training",
+        "AOG": "Flight schedule",
+        "COMMERCIAL": "Commercial",
+        "MRO": "MRO",
+        "PLATFORM": "Roster Platform"
+      },
+      "kpi": {
+        "onShift": "People on shift now",
+        "onShiftHint": "People present out of those on the published roster",
+        "sick": "{count} on sick leave",
+        "sickCovered": "{count} on sick leave (covered)",
+        "short": "Short-staffed flights",
+        "shortHint": "Flights with fewer people than the manning standard",
+        "aog": "AOG",
+        "aogHint": "Aircraft on ground with an open defect",
+        "unack": "Not acknowledged",
+        "unackHint": "People who have not acknowledged a change",
+        "csAsMech": "CS working as Mech",
+        "csAsMechHint": "A sign that Mech is short",
+        "overlap": "Allowed overlaps",
+        "overlapHint": "Tasks that overlap within the limit",
+        "overlapReason": "up to {minutes} min · all with a reason",
+        "overlapNoReason": "up to {minutes} min · some without a reason"
+      },
+      "label": {
+        "SHIFT_LEAD": "Shift lead",
+        "MENTOR": "Mentor",
+        "OJT": "OJT"
+      },
+      "restriction": {
+        "D_ONLY": "Day shift only"
+      },
+      "following": "Following {name}",
+      "freeUntil": "Free · next {time}",
+      "free": "Free",
+      "nextShift": "Next shift · {code} {start} · {team}",
+      "gap": "No {what}",
+      "gapSuggest": "Suggested: {name} (rested)",
+      "gapSuggestNoRest": "Suggested: {name} (not enough rest)",
+      "openShift": "Send open shift",
+      "actions": "Needs action now",
+      "noActions": "Nothing needs action",
+      "action": {
+        "ATTACH_THF": "Attach THF",
+        "CONFIRM_SERVICE_STATUS": "Review",
+        "APPLY_PROPOSAL": "View proposal",
+        "COPY_LINE_MESSAGE": "Copy LINE message",
+        "OPEN_CONFIRMATION": "Open confirmation",
+        "VIEW_EVENT": "View event",
+        "VIEW_FIX": "View flight",
+        "CONFIRM_OT": "Confirm OT"
+      },
+      "actionTitle": {
+        "AWAITING_THF": "{flight} is waiting for a THF",
+        "SERVICE_STATUS_PROPOSAL": "{flight} changed to {newType}",
+        "UNACKNOWLEDGED_OVERDUE": "{name} has not acknowledged",
+        "ASSIGN_CONFIRM_OVERDUE": "{team} has not confirmed assignments",
+        "SHORT_FLIGHT": "{flight} is short of {roles}",
+        "AOG_OPEN": "AOG {registration} is still open",
+        "QUALIFICATION_EXPIRING": "{name}: {qualification} expires {validTo}",
+        "OT_ACTUAL_PENDING": "{count} OT records to confirm"
+      },
+      "actionDetail": {
+        "AWAITING_THF": "Departed {time} · {registration}",
+        "SERVICE_STATUS_PROPOSAL": "Was {oldType} · the contract covers {covers}",
+        "UNACKNOWLEDGED_OVERDUE": "Change sent {time}",
+        "ASSIGN_CONFIRM_OVERDUE": "Briefing was {time} · {issues} open issues",
+        "SHORT_FLIGHT": "Arrives {time}",
+        "AOG_OPEN": "{flight} · since {time} · {handledBy}",
+        "QUALIFICATION_EXPIRING": "{flights} assigned flights are affected",
+        "OT_ACTUAL_PENDING": "{from} – {to}"
+      },
+      "qualification": {
+        "TYPE_RATING": "type rating"
+      },
+      "lineMessage": "Hi {name}, your roster was changed. Please check and acknowledge it in My Work: {url}",
+      "copied": "Message copied",
+      "copyFailed": "Could not copy the message",
+      "notify": {
+        "title": "Record as notified?",
+        "detail": "After you send the message to {name} on LINE, record it here.",
+        "confirm": "Record as notified",
+        "saved": "Recorded as notified"
+      },
+      "all": {
+        "serviced": "Flights today (serviced)",
+        "total": "{count} with cancelled and not serviced",
+        "completedHint": "Departed with a THF",
+        "remaining": "Remaining",
+        "remainingDetail": "On ground {onGround} · incoming {incoming} · awaiting THF {thf}",
+        "shortNote": "{station}: no {role} on {count} flights",
+        "col": {
+          "station": "Station",
+          "progress": "Progress",
+          "remaining": "Remaining",
+          "awaitingThf": "Awaiting THF",
+          "short": "Short CS / Mech",
+          "aog": "AOG",
+          "delayed": "Delayed",
+          "cancelled": "Cancelled / not serviced",
+          "onShift": "On shift",
+          "unack": "Not ack.",
+          "csAsMech": "CS as Mech"
+        },
+        "status": {
+          "ACTIVE": "No data",
+          "SETUP": "Setting up",
+          "PENDING_APPROVAL": "Pending approval",
+          "INACTIVE": "Inactive"
+        },
+        "open": "Open",
+        "footnote": "Cancelled and not-serviced flights are not counted in Remaining. Updates every minute."
+      }
+    },
+    "schedule": {
+      "off": "Off",
+      "mech": "Mech",
+      "openShift": "Open shift: {date} {code} · {what}",
+      "errors": {
+        "VERSION_CONFLICT": "Someone else changed this roster. The latest data was loaded; please try again.",
+        "FORBIDDEN": "You do not have permission to do this",
+        "OUTSIDE_DUTY_WINDOW": "You can only edit your own shift and the next one",
+        "RULE_BLOCKED": "A rule does not allow this change",
+        "OVERRIDE_REASON_REQUIRED": "Give a reason for each warning",
+        "FROZEN_PERIOD": "These dates are in the freeze period; station manager approval is needed",
+        "PERIOD_NOT_EDITABLE": "This roster cannot be edited in its current status",
+        "PERIOD_OVERLAP": "The station already has a roster for these dates",
+        "READ_ONLY_SOURCE": "This data comes from Human OS and cannot be edited here",
+        "SUGGESTION_EXPIRED": "The suggestion is out of date. Please check again.",
+        "CHECKLIST_BLOCKED": "Fix the red checklist items first",
+        "SELF_APPROVAL_NOT_ALLOWED": "You cannot approve a roster you submitted",
+        "UPSTREAM_UNAVAILABLE": "Human OS is not available. Try again later.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "status": {
+        "NOT_STARTED": "Not started",
+        "DRAFT": "Draft",
+        "IN_REVIEW": "In review",
+        "APPROVED": "Approved",
+        "PUBLISHED": "Published",
+        "SUPERSEDED": "Superseded",
+        "CLOSED": "Closed"
+      },
+      "views": {
+        "week": "Week",
+        "month": "Month",
+        "summary": "Summary"
+      },
+      "header": {
+        "edited": "Last edited {time}",
+        "leaveSource": "Human OS leave",
+        "rotatedIn": "{own} own + {in} rotated in = {total} people",
+        "view": "View",
+        "prev": "Previous",
+        "next": "Next",
+        "today": "Today",
+        "export": "Export",
+        "publish": "Draft & Publish",
+        "review": "Review & approve"
+      },
+      "toolbar": {
+        "rotated": "People rotated to {station}",
+        "groupBy": "Group by",
+        "group": {
+          "PERSON": "Person",
+          "TEAM": "Team",
+          "SHIFT_PATTERN": "Shift pattern",
+          "POSITION": "Position"
+        },
+        "position": "Position",
+        "allPositions": "All positions",
+        "typeRating": "Type rating",
+        "all": "All",
+        "onDuty": "Only on duty {date}",
+        "multi": "Multi-select",
+        "import": "Import CSV",
+        "search": "Search name or ID",
+        "views": "Saved views",
+        "default": "default",
+        "makeDefault": "Make default",
+        "deleteView": "Delete view {name}",
+        "noViews": "No saved views",
+        "viewName": "View name",
+        "setDefault": "Open by default",
+        "saveView": "Save current view",
+        "viewSaved": "View saved"
+      },
+      "notice": {
+        "refreshFailed": "Could not refresh. Showing the last loaded data.",
+        "locked": "This roster is in review or approved, so it cannot be edited.",
+        "frozen": "Days with a snowflake are in the freeze period. Planner changes need station manager approval.",
+        "published": "Published v{version}. Changes need a reason, create a new version and notify the people affected.",
+        "phase1": "The schedule is owned by Human OS. Changes made here are proposals."
+      },
+      "empty": {
+        "noPeriod": "No roster period for these dates",
+        "create": "Create it in Draft & Publish",
+        "noStaff": "No staff match the filters",
+        "clear": "Clear filters"
+      },
+      "kpi": {
+        "shifts": "Assigned shifts",
+        "staff": "{count} people",
+        "below": "Shifts below minimum",
+        "holidays": "Public holidays",
+        "qualifications": "People with qualification issues"
+      },
+      "multi": {
+        "selected": "{count} selected",
+        "setTo": "Set to…",
+        "lock": "Lock",
+        "unlock": "Unlock",
+        "clear": "Clear",
+        "close": "Done",
+        "done": "Saved"
+      },
+      "group": {
+        "rotateIn": "Rotated in ({count})",
+        "noTeam": "No team",
+        "own": "{station} staff",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "notCounted": "not in headcount"
+      },
+      "grid": {
+        "person": "Person",
+        "toStation": "To {station}",
+        "leave": "Leave",
+        "leavePending": "Leave pending",
+        "pending": "pending",
+        "locked": "Locked",
+        "proposed": "Proposed change, not in Human OS yet",
+        "proposedShort": "P",
+        "changed": "Changed since publishing",
+        "severity": {
+          "WARN": "Has a warning",
+          "APPROVAL_REQUIRED": "Needs approval",
+          "BLOCK": "Breaks a rule"
+        },
+        "onShift": "On shift {code}",
+        "minimum": "Minimum {count}",
+        "frozen": "Freeze period",
+        "leaveBlackout": "Leave blackout",
+        "shifts": "Shifts",
+        "nights": "Nights",
+        "hours": "Hours"
+      },
+      "person": {
+        "hours": "{total} h · net {net} h",
+        "hoursHint": "Duty hours and net hours in the dates shown",
+        "ojtFollows": "OJT with {name}",
+        "from": "From {station} until {date}",
+        "expiring": "{what} expires {date}"
+      },
+      "exception": {
+        "NO_NIGHT_SHIFT": "No night shift"
+      },
+      "legend": {
+        "leave": "Leave (striped = pending)",
+        "rotate": "At another station",
+        "blocked": "Breaks a rule",
+        "warning": "Warning",
+        "swapped": "Swapped from pattern",
+        "exception": "Personal exception",
+        "changed": "Changed since publishing",
+        "weekHint": "Click a cell for options. Drag it onto another person on the same day to swap.",
+        "monthHint": "Click a cell to open its week. Click a date for day details."
+      },
+      "menu": {
+        "saved": "Shift changed",
+        "loading": "Loading options",
+        "loadFailed": "Could not load the options",
+        "now": "Now: {shift}",
+        "rotated": "Rotated to {station}",
+        "onLeave": "On approved leave (Human OS)",
+        "leavePending": "Leave request pending (Human OS)",
+        "noPeriod": "No roster period for this day",
+        "openStation": "Open {station} schedule",
+        "changeTo": "Change to",
+        "current": "(current)",
+        "outcome": {
+          "PASS": "Checks passed",
+          "WARN": "Needs a reason",
+          "APPROVAL_REQUIRED": "Needs approval",
+          "BLOCK": "Not allowed"
+        },
+        "sendRequest": "Send a change request",
+        "swap": "Swap with…",
+        "swapHint": "same day",
+        "replace": "Find a replacement",
+        "replaceHint": "{count} available",
+        "training": "Add training",
+        "trainingHint": "course or in-station",
+        "removeTraining": "Remove training {topic}",
+        "lock": "Lock shift",
+        "unlock": "Unlock shift",
+        "lockHint": "auto-roster keeps it",
+        "history": "History",
+        "historyHint": "{count, plural, one {# change} other {# changes}}"
+      },
+      "change": {
+        "title": "{count, plural, one {Change shift} other {Change # shifts}}",
+        "twoPeriods": "The selection covers {total} roster periods. Saving part {n} of {total}.",
+        "save": "Save",
+        "requestApproval": "Request station manager approval",
+        "requested": "Sent to the station manager for approval",
+        "saved": "Saved",
+        "savedVersion": "Saved as v{version}. {count, plural, one {# person} other {# people}} will be notified.",
+        "removeBlocked": "Remove people with broken rules",
+        "hours": "Hours",
+        "hoursLine": "{before} → {after} h (net {net})",
+        "coverage": "Coverage",
+        "minimum": "minimum {count}",
+        "newVersion": "Saving creates v{version} and notifies {count, plural, one {# person} other {# people}}."
+      },
+      "swap": {
+        "title": "Swap shifts",
+        "before": "Before",
+        "after": "After",
+        "check": "Checks",
+        "improved": "{name}: nights in a row {before} → {after}",
+        "suggestion": "Suggestion:",
+        "swapOnly": "Swap only",
+        "swapAndApply": "Swap and apply suggestion",
+        "saved": "Shifts swapped",
+        "blocked": "This swap is not allowed",
+        "pickTitle": "Swap {name} with",
+        "search": "Search name or ID",
+        "nobody": "Nobody to swap with on this day"
+      },
+      "suggestion": {
+        "REPLACE_WITH_AVAILABLE": "{to} takes {code} from {from} on {date}",
+        "CALL_IN": "Ask {to} to work {code} on {date}",
+        "outcome": {
+          "PASS": "Checks passed",
+          "WARN": "Needs a reason",
+          "APPROVAL_REQUIRED": "Needs approval",
+          "BLOCK": "Not allowed"
+        }
+      },
+      "replace": {
+        "title": "Replace {name}",
+        "none": "No suitable replacement",
+        "outcome": {
+          "PASS": "Checks passed",
+          "WARN": "Needs a reason",
+          "APPROVAL_REQUIRED": "Needs approval",
+          "BLOCK": "Not allowed"
+        },
+        "facts": "{nights} nights this period · {ot} h OT · {rest} rest before"
+      },
+      "history": {
+        "title": "History of {name}",
+        "none": "No changes yet",
+        "channel": {
+          "CELL_EDIT": "Edited",
+          "SWAP": "Swap",
+          "IMPORT": "CSV import",
+          "AUTO_ROSTER": "Auto-roster",
+          "REQUEST_APPROVED": "Approved request",
+          "HUMAN_OS_PULL": "Human OS",
+          "DE_ONSITE": "Duty engineer"
+        }
+      },
+      "training": {
+        "title": "Training for {name}",
+        "kind": "Training type",
+        "course": "Course",
+        "inStation": "In-station",
+        "days": "Days",
+        "allDay": "All day",
+        "topic": "Topic",
+        "people": "People ({count})",
+        "start": "Start",
+        "end": "End",
+        "book": "Book",
+        "add": "Add training",
+        "booked": "Course booked",
+        "added": "Training added",
+        "pendingHint": "The booking stays pending until Training confirms it.",
+        "existing": "Booked this month",
+        "cancelBooking": "Cancel booking",
+        "cancelTitle": "Cancel this booking?",
+        "status": {
+          "PENDING": "Pending",
+          "CONFIRMED": "Confirmed",
+          "CANCELLED": "Cancelled"
+        }
+      },
+      "rotate": {
+        "title": "Rotate to another station",
+        "home": "Home station {station}",
+        "save": "Rotate",
+        "saved": "Rotation saved",
+        "current": "At {station}, {from} – {to}",
+        "headcount": "Still counted in the headcount of {station}",
+        "open": "Open {station} schedule",
+        "station": "Station",
+        "choose": "Choose…",
+        "from": "From",
+        "to": "Until",
+        "changeEnd": "Change end date",
+        "saveDate": "Save date",
+        "cancelRotation": "Cancel rotation",
+        "cancelTitle": "Cancel this rotation?",
+        "clears": "Clears {count, plural, one {# shift} other {# shifts}} at {station}",
+        "short": "{count, plural, one {# shift} other {# shifts}} at {station} fall below minimum",
+        "none": "Not rotated to another station"
+      },
+      "import": {
+        "title": "Import CSV",
+        "perPerson": "Each person is saved only if all of their rows pass.",
+        "drop": "Drop a CSV file here, or click to choose",
+        "format": "Columns: employeeNo, date (YYYY-MM-DD), code",
+        "template": "Download template",
+        "totals": "{rows} rows: {passed} passed, {warned} with warnings, {failed} failed",
+        "staff": {
+          "PASSED": "Passed",
+          "WARNED": "Warnings",
+          "FAILED": "Not saved"
+        },
+        "onlyIssues": "Only rows with issues",
+        "downloadResult": "Download result",
+        "col": {
+          "line": "Line",
+          "employeeNo": "Employee no.",
+          "date": "Date",
+          "code": "Code",
+          "status": "Result"
+        },
+        "status": {
+          "OK": "Passed",
+          "WARN": "Warning",
+          "FORMAT_ERROR": "Wrong format",
+          "UNKNOWN_STAFF": "Unknown employee",
+          "OUT_OF_PERIOD": "Outside this roster period",
+          "LEAVE_MISMATCH": "Does not match Human OS leave",
+          "RULE_BLOCKED": "Breaks a rule",
+          "SKIPPED_STAFF_FAILED": "Skipped: another row of this person failed"
+        },
+        "save": "Save {rows} rows ({staff} people)",
+        "saved": "{count} rows saved"
+      },
+      "export": {
+        "title": "Export",
+        "choose": "What to export",
+        "type": {
+          "ROSTER": {
+            "title": "Roster",
+            "detail": "People by day, as on screen"
+          },
+          "PERSON_SUMMARY": {
+            "title": "Per-person summary",
+            "detail": "Work days, shifts, hours and OT"
+          },
+          "HR_DATA": {
+            "title": "HR data",
+            "detail": "One row per person per day"
+          },
+          "CALENDAR": {
+            "title": "Personal calendar",
+            "detail": "A link to your own shifts"
+          }
+        },
+        "from": "From",
+        "to": "To",
+        "position": "Position",
+        "hours": "Hours",
+        "hoursMode": {
+          "PLAN_AND_ACTUAL": "Plan and actual",
+          "PLAN": "Plan",
+          "ACTUAL": "Actual"
+        },
+        "format": "Format",
+        "paper": "Paper",
+        "language": "Language",
+        "version": "Version",
+        "published": "Published",
+        "workingDraft": "Working draft",
+        "notClosed": "These dates are not over yet, so actual hours are not complete.",
+        "header": "{station} · {range} · v{version} · exported by {name}",
+        "run": "Export {format}",
+        "working": "Preparing…",
+        "failed": "The export failed. Please try again.",
+        "mock": "Demo data: {file} is not a real file",
+        "calendarHelp": "Add this link to your calendar app to see your own shifts. Keep it private.",
+        "calendarLink": "Calendar link",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy the link",
+        "reset": "Reset link",
+        "resetConfirm": "Reset the link? Calendars that use the old link stop updating.",
+        "resetDone": "New link created"
+      },
+      "day": {
+        "title": "Selected day",
+        "flights": "Open Flight Roster for this day",
+        "close": "Close day details",
+        "none": "No roster for this day",
+        "shift": "Shift {code}",
+        "ojt": "OJT",
+        "people": "{count} people / min {minimum}",
+        "absent": "Not on shift",
+        "teamCount": "{team} ({count})",
+        "reason": {
+          "TRAINING": "Training",
+          "LEAVE": "Leave",
+          "ROTATE_OUT": "At {station}",
+          "PATTERN_OFF": "Day off"
+        },
+        "suggestion": "Suggestion:",
+        "apply": "Apply"
+      },
+      "summary": {
+        "range": "Range",
+        "month": "{month}",
+        "seven": "7 days",
+        "custom": "Custom",
+        "from": "From",
+        "to": "To",
+        "attendance": "Attendance",
+        "badRange": "Choose a range of up to 62 days",
+        "none": "No data for this range",
+        "notClosed": "Actual hours are included up to {date}",
+        "planOnly": "Planned hours only; no actual hours yet",
+        "kpi": {
+          "hours": "Planned duty hours",
+          "actual": "actual {hours}",
+          "net": "net {hours}",
+          "ot": "OT hours",
+          "otTop": "most: {name} {hours} h",
+          "nights": "Nights per person",
+          "spread": "max {max} · min {min}",
+          "holiday": "Public holiday work (person-days)",
+          "issues": "People with rule issues"
+        },
+        "col": {
+          "person": "Person",
+          "work": "Work days",
+          "off": "Off",
+          "holiday": "Holidays worked",
+          "leave": "Leave",
+          "training": "Training",
+          "consecutive": "Max nights in a row",
+          "rest": "Min rest (h)",
+          "plan": "Plan (h)",
+          "actual": "Actual (h)",
+          "net": "Net (h)",
+          "ot": "OT (h)",
+          "max7": "Max 7 days (h)",
+          "nights": "Nights vs team",
+          "issues": "Issues",
+          "notes": "Notes"
+        },
+        "note": {
+          "PERSONAL_EXCEPTION": "Personal exception",
+          "OJT": "OJT",
+          "QUALIFICATION_EXPIRED": "Qualification expired"
+        },
+        "rule": {
+          "REST_BETWEEN_SHIFTS": "Rest",
+          "CONSECUTIVE_NIGHTS_MAX": "Nights in a row",
+          "DUTY_HOURS_ROLLING_7D": "7-day hours",
+          "WEEKLY_DAY_OFF": "Weekly day off",
+          "PERSONAL_EXCEPTION": "Personal exception",
+          "QUALIFICATION_EXPIRED": "Qualification"
+        },
+        "otBasis": {
+          "NET_OVER_48_ROLLING_7D": "OT = net hours over 48 in 7 days"
+        },
+        "foot": "Limits: {limit} duty hours in 7 days, {rest} h rest between shifts"
+      }
+    },
+    "publish": {
+      "month": "Month",
+      "allMonths": "All months",
+      "freeze": "Freeze period",
+      "openSchedule": "Open v{version} in Work Schedule",
+      "rejected": "Sent back: {reason}",
+      "list": {
+        "filter": "Status",
+        "all": "All",
+        "due": "publish due {date}",
+        "broken": "{count, plural, one {# broken rule} other {# broken rules}}",
+        "rulesOk": "rules OK",
+        "edits": "{count, plural, one {# edit} other {# edits}} after publishing",
+        "ack": "acknowledged {acknowledged}/{total}",
+        "none": "No roster periods",
+        "choose": "Choose or create a roster period"
+      },
+      "create": {
+        "button": "Create period",
+        "title": "Create {station} · {month}",
+        "from": "Start from",
+        "source": {
+          "TEAM_PATTERN": "Team rotation pattern",
+          "HUMAN_OS_PULL": "Human OS schedule",
+          "COPY_PREVIOUS": "Copy of the previous period"
+        },
+        "done": "Roster period created"
+      },
+      "versions": {
+        "title": "Versions",
+        "system": "System",
+        "published": "Published",
+        "current": "Current",
+        "compare": "Compare",
+        "use": "Use this version",
+        "edits": "{count, plural, one {# manual edit} other {# manual edits}}",
+        "origin": {
+          "TEAM_PATTERN": "From the team pattern",
+          "HUMAN_OS_PULL": "From Human OS",
+          "AUTO_ROSTER": "Auto-roster",
+          "MANUAL": "Manual edits",
+          "IMPORT": "CSV import",
+          "RESTORE": "Restored from v{version}",
+          "POST_PUBLISH_EDIT": "Edited after publishing",
+          "COPY": "Copied from the previous period"
+        }
+      },
+      "check": {
+        "title": "Pre-publish check · v{version}",
+        "previous": "Compared with the previous period",
+        "last": "Previous",
+        "this": "This",
+        "ok": "OK",
+        "attention": "Needs attention",
+        "mustFix": "Must be fixed",
+        "item": {
+          "HARD_RULES": "Hard rules: {count, plural, =0 {none broken} one {# broken} other {# broken}}",
+          "CRS_COVERAGE": "CRS coverage {pct}% · {hours} h short",
+          "PENDING_LEAVE": "Pending leave requests: {count}. They count as not on leave.",
+          "QUALIFICATION_EXPIRING_IN_PERIOD": "People with a qualification that expires: {count}",
+          "PERSONAL_EXCEPTIONS": "Personal exceptions: {count}"
+        }
+      },
+      "compare": {
+        "title": "Compare v{base} → v{target}",
+        "showAll": "Show all changed cells",
+        "hide": "Hide changed cells",
+        "changed": "{count, plural, one {# cell} other {# cells}} changed",
+        "staff": "{count, plural, one {# person} other {# people}} affected",
+        "from": "{count} {source}",
+        "source": {
+          "MANUAL": "manual",
+          "IMPORT": "from import",
+          "AUTO_ROSTER": "from auto-roster"
+        },
+        "metric": "Measure",
+        "better": "better",
+        "worse": "worse",
+        "row": {
+          "crs": "CRS coverage",
+          "crsShort": "CRS short (h)",
+          "ot": "Total OT (h)",
+          "nights": "Night spread (max − min)",
+          "hard": "Broken hard rules"
+        }
+      },
+      "people": {
+        "prepared": "Prepared by",
+        "approver": "Approver",
+        "manager": "Station manager {station}",
+        "due": "Publish due",
+        "late": "overdue",
+        "onPublish": "When published, everyone on the roster is notified and asked to acknowledge."
+      },
+      "actions": {
+        "submit": "Submit for approval",
+        "submitted": "Sent to the station manager",
+        "fixRed": "Fix the red items before submitting.",
+        "needReasons": "Give a reason for each orange item.",
+        "waiting": "Waiting for the station manager.",
+        "waitingPublish": "Approved. Waiting for the planner to publish.",
+        "approve": "Approve",
+        "approved": "Roster approved",
+        "reject": "Reject",
+        "rejectTitle": "Reject this roster?",
+        "publish": "Publish",
+        "publishTitle": "Publish {station} · {month} v{version}?",
+        "published": "Published. {count, plural, one {# person} other {# people}} notified.",
+        "publishPhase1": "Differences from Human OS become proposals. You send them after publishing.",
+        "publishPhase2": "The roster is sent to Human OS.",
+        "revert": "Revert to v{version}",
+        "restoreTitle": "Use v{version}?",
+        "restoreBody": "The content of v{from} becomes v{next}. No version is deleted.",
+        "restored": "Version restored"
+      },
+      "ack": {
+        "title": "After publishing · v{version}",
+        "details": "Acknowledgement details",
+        "acknowledged": "Acknowledged",
+        "pending": "Not acknowledged",
+        "problem": "Reported a problem",
+        "progress": "Acknowledged {done} / {total}",
+        "remind": "Remind {count}",
+        "reminded": "{count, plural, one {# person} other {# people}} reminded",
+        "requests": "Change requests from duty engineers: {count}",
+        "edits": "Edits after publishing: {count}",
+        "filter": "Status",
+        "everyone": "Everyone",
+        "nobody": "Nobody with this status",
+        "reminders": "reminded {count}×",
+        "status": {
+          "NOT_REQUIRED": "Not required",
+          "PENDING": "Not opened",
+          "VIEWED": "Opened",
+          "ACKNOWLEDGED": "Acknowledged",
+          "PROBLEM_REPORTED": "Reported a problem"
+        }
+      },
+      "humanOs": {
+        "title": "Proposals for Human OS",
+        "summary": "{open} open · {sent} sent · {applied} applied",
+        "view": "View",
+        "send": "Send {count}",
+        "sent": "{count, plural, one {# proposal} other {# proposals}} sent",
+        "pull": "Pull from Human OS",
+        "pulled": "Pulled from Human OS. {count, plural, one {# cell} other {# cells}} changed.",
+        "status": {
+          "OPEN": "Open",
+          "SENT": "Sent",
+          "APPLIED": "Applied"
+        }
+      },
+      "shiftSummary": {
+        "title": "End-of-shift summary",
+        "date": "Date",
+        "shift": "Shift",
+        "counts": "{cellChanges} changes · {swaps} swaps · {callouts} call-outs · {extensions} extensions",
+        "none": "No changes in this shift",
+        "requests": "Requests created: {count}",
+        "unacknowledged": "Not acknowledged: {names}"
+      },
+      "timeline": {
+        "title": "Deadlines",
+        "unconfirmed": "awaiting HR confirmation",
+        "step": {
+          "draft": "Draft",
+          "submit": "Submit",
+          "publish": "Publish",
+          "ack": "All acknowledged",
+          "freeze": "Freeze"
+        },
+        "who": {
+          "draft": "Planner",
+          "submit": "To station manager",
+          "publish": "Everyone is notified",
+          "ack": "Or report a problem",
+          "freeze": "Changes need approval"
+        },
+        "whoEdits": "Who can edit when",
+        "phase1": "Phase 1: Human OS owns the schedule. Publishing here checks rules and coverage, then changes are proposed to Human OS.",
+        "phase2": "Phase 2: publishing sends the roster to Human OS and locks editing there.",
+        "table": {
+          "when": "When",
+          "planner": "Planner",
+          "manager": "Station manager",
+          "engineer": "Duty engineer",
+          "draft": {
+            "when": "Draft",
+            "planner": "Edit",
+            "manager": "View and approve",
+            "engineer": "View"
+          },
+          "published": {
+            "when": "After publishing",
+            "planner": "Edit with a reason",
+            "manager": "Edit with a reason",
+            "engineer": "Send a request"
+          },
+          "freeze": {
+            "when": "Freeze",
+            "planner": "Needs approval",
+            "manager": "Edit with a reason",
+            "engineer": "Send a request"
+          },
+          "during": {
+            "when": "During the month",
+            "planner": "Edit with a reason",
+            "manager": "Edit with a reason",
+            "engineer": "Own shift and the next one (24 h)"
+          }
+        }
+      }
+    },
+    "requests": {
+      "types": "Request type",
+      "type": {
+        "ALL": "All",
+        "LEAVE": "Leave",
+        "SWAP": "Swap",
+        "OPEN_SHIFT": "Open shift",
+        "OT": "OT",
+        "CALLOUT": "AOG / call-out",
+        "SCHEDULE_CHANGE": "Roster change"
+      },
+      "quick": {
+        "ALL": "All",
+        "URGENT": "Urgent",
+        "PENDING_APPROVAL": "Pending approval",
+        "RULE_ISSUE": "Rule issue"
+      },
+      "create": {
+        "SWAP": "Create swap",
+        "OPEN_SHIFT": "Create open shift",
+        "OT": "Request OT",
+        "URGENT": "Open AOG / call-out",
+        "SCHEDULE_CHANGE": "Request roster change"
+      },
+      "needsMyAction": "Needs my action",
+      "search": "Search name or request no.",
+      "empty": "No open requests or events",
+      "pick": "Choose a request to see its details",
+      "detail": "Request details",
+      "notFound": "This request does not exist or you cannot see it.",
+      "urgent": "Urgent",
+      "yourTurn": "Needs your action",
+      "checks": "Checks",
+      "checkStale": "The roster changed after this check. It is checked again when you decide.",
+      "autoApproved": "Auto-approved by the system (all rules passed)",
+      "historyTitle": "History ({count})",
+      "openSchedule": "Open in Work Schedule",
+      "sendForApproval": "Send for approval",
+      "status": {
+        "PENDING": "Pending",
+        "AUTO_APPROVED": "Auto-approved",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled",
+        "EXPIRED": "Expired",
+        "COMPLETED": "Closed"
+      },
+      "outcome": {
+        "PASS": "Passed all rules",
+        "WARN": "Warning",
+        "APPROVAL_REQUIRED": "Needs approval",
+        "BLOCK": "Blocked"
+      },
+      "stage": {
+        "LEAVE": {
+          "HUMAN_OS_PENDING": "Pending in Human OS",
+          "HUMAN_OS_APPROVED": "Approved in Human OS",
+          "IN_ROSTER": "In roster"
+        },
+        "SWAP": {
+          "AWAITING_COUNTERPARTY": "Waiting for the other person",
+          "CHECKED": "Checked",
+          "AWAITING_APPROVAL": "Pending approval",
+          "APPLIED": "In roster"
+        },
+        "OPEN_SHIFT": {
+          "OPEN": "Open",
+          "SELECTING": "Selecting",
+          "FILLED": "Filled"
+        },
+        "OT": {
+          "CHECKED": "Checked",
+          "AWAITING_APPROVAL": "Pending approval",
+          "APPROVED": "Approved",
+          "EXPORTED": "Sent to HR"
+        },
+        "CALLOUT": {
+          "OPENED": "Opened",
+          "SELECTING": "Selecting",
+          "CALLED": "Called",
+          "ARRIVED": "Arrived",
+          "CLOSED": "Closed"
+        },
+        "SCHEDULE_CHANGE": {
+          "AWAITING_APPROVAL": "Pending approval",
+          "APPLIED": "In roster"
+        }
+      },
+      "title": {
+        "LEAVE": "{name} · {leaveType, select, ANNUAL {annual leave} SICK {sick leave} other {leave}}",
+        "SWAP": "{a} ↔ {b}",
+        "OPEN_SHIFT": "Shift {shiftCode} · {role} {aircraftType}",
+        "OT": "{name} · {hours} h OT",
+        "OT_ACTUAL": "{name} · {hours} h actual OT",
+        "CALLOUT": "{kind, select, AOG {AOG} CALLOUT {Call-out} SICK_LEAVE {Sick leave} EMERGENCY_LEAVE {Emergency leave} DELAY {Delay} other {Event}} {target}",
+        "SCHEDULE_CHANGE": "{name} · {count, plural, one {# roster change} other {# roster changes}}"
+      },
+      "subtitle": {
+        "INTERESTED": "{count} interested",
+        "CALLED": "{called} called, {arrived} arrived"
+      },
+      "suggestionKind": {
+        "REPLACE_NEXT_SHIFT": "Replace the next shift",
+        "CREATE_OT": "Create OT",
+        "OPEN_URGENT_EVENT": "Open an urgent event",
+        "AUTO_OPEN_SHIFT": "Create an open shift"
+      },
+      "linked": {
+        "title": "Linked requests",
+        "CAUSED_BY": "Caused by",
+        "CAUSES": "Led to",
+        "FOLLOW_UP": "Follow-up"
+      },
+      "history": {
+        "CREATED": "Created",
+        "APPROVED": "Approved",
+        "AUTO_APPROVED": "Auto-approved",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled",
+        "COUNTERPARTY_ACCEPTED": "Accepted the swap",
+        "COUNTERPARTY_DECLINED": "Declined the swap",
+        "IMPACT_SHARED": "Sent the impact to the approver",
+        "OFFERED": "Sent to matching staff",
+        "REMINDED": "Sent a reminder",
+        "ASSIGNED": "Assigned the shift",
+        "CLOSED": "Closed",
+        "EXPORTED": "Sent to Human OS",
+        "CALLED": "Called people",
+        "ACKNOWLEDGED": "Acknowledged",
+        "DECLINED": "Cannot come",
+        "PHONE_CALLED": "Phoned",
+        "EN_ROUTE": "On the way",
+        "ARRIVED": "Arrived",
+        "RELEASED": "Released",
+        "SUGGESTION_APPLIED": "Applied a suggestion",
+        "NOTIFIED_BY_LINE": "Notified by LINE",
+        "SENT_TO_SENIOR_MANAGER": "Approved, sent to Senior Manager"
+      },
+      "approver": {
+        "STATION_MANAGER": "Station Manager",
+        "SHIFT_LEAD": "Shift Lead",
+        "PLANNER": "Planner",
+        "SENIOR_MANAGER": "Senior Manager"
+      },
+      "origin": {
+        "TECHNICIAN": "My Work",
+        "PLANNER": "Planner",
+        "DUTY_ENGINEER": "Shift lead",
+        "SYSTEM_LEAVE": "Leave",
+        "SYSTEM_AUTOROSTER": "Auto-roster",
+        "SYSTEM_ATTENDANCE": "Time clock",
+        "HUMAN_OS": "Human OS"
+      },
+      "leaveType": {
+        "ANNUAL": "Annual leave",
+        "SICK": "Sick leave",
+        "PERSONAL": "Personal leave"
+      },
+      "grid": {
+        "person": "Person",
+        "change": "From {before} to {after}"
+      },
+      "decide": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancel": "Cancel request",
+        "approveTitle": "Approve request",
+        "approveHint": "The rules are checked again now.",
+        "approved": "Approved",
+        "rejectTitle": "Reject request",
+        "rejected": "Rejected",
+        "cancelTitle": "Cancel request",
+        "cancelled": "Request cancelled"
+      },
+      "swap": {
+        "waiting": "Waiting for {name} to accept",
+        "requester": "Requester",
+        "counterparty": "Other person",
+        "accepted": "Accepted",
+        "notYet": "Not yet",
+        "reason": "Reason",
+        "auto": "Auto-approve",
+        "autoYes": "Yes",
+        "autoNo": "No, a manager decides",
+        "approver": "Approver",
+        "origin": "Submitted from",
+        "change": "Before and after",
+        "off": "Off",
+        "requestedBy": "Requested by",
+        "version": "Based on roster"
+      },
+      "leave": {
+        "person": "Person",
+        "team": "Team {team}",
+        "type": "Type",
+        "days": "Days",
+        "balance": "Leave balance (HR)",
+        "noBalance": "Not available",
+        "blackout": "Blackout period",
+        "yes": "Yes",
+        "no": "No",
+        "approver": "Approver (in Human OS)",
+        "status": "Status",
+        "humanOs": {
+          "PENDING": "Pending in Human OS",
+          "APPROVED": "Approved in Human OS",
+          "REJECTED": "Rejected in Human OS",
+          "CANCELLED": "Cancelled in Human OS"
+        },
+        "shifts": "Affected shifts",
+        "noShifts": "None",
+        "coverage": "Coverage",
+        "col": {
+          "date": "Date",
+          "shift": "Shift",
+          "group": "Group",
+          "before": "Before",
+          "after": "After approval",
+          "required": "Required"
+        },
+        "crs": "CRS left on {shift} {date} ({type}): B1 {b1} · B2 {b2} · {flights} flights need CRS",
+        "followUp": "If approved, an open shift is created: {shift} {date} · {need}",
+        "open": "Open in Human OS",
+        "share": "Send impact to approver",
+        "shareTo": "To {name}",
+        "note": "Note",
+        "send": "Send",
+        "shared": "Impact sent",
+        "urgent": "Open urgent event",
+        "forbidden": "You are not the approver for this leave.",
+        "notFound": "This leave was not found in Human OS.",
+        "unavailable": "Human OS is unavailable. The last synced data is shown.",
+        "back": "All requests",
+        "viewTitle": "Leave impact"
+      },
+      "openShift": {
+        "filled": "Filled by {names}",
+        "shift": "Shift",
+        "need": "Needs",
+        "source": "Source",
+        "from": {
+          "LEAVE": "Leave",
+          "MANUAL": "Created by hand",
+          "AUTOROSTER_GAP": "Auto-roster gap",
+          "CALLOUT": "Call-out"
+        },
+        "sent": "Sent to",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "closes": "Closes",
+        "method": "Selection",
+        "mode": {
+          "PLANNER_PICK": "Planner picks",
+          "FIRST_VALID": "First valid person"
+        },
+        "remind": "Send reminder",
+        "offer": "Send to matching staff",
+        "reminded": "Sent to {count, plural, one {# person} other {# people}}",
+        "close": "Close open shift",
+        "closeTitle": "Close open shift",
+        "closed": "Open shift closed",
+        "fallback": "Then",
+        "fallbackOption": {
+          "NONE": "Do nothing",
+          "CREATE_OT": "Request OT",
+          "OPEN_URGENT_EVENT": "Open an urgent event"
+        },
+        "createOt": "Request OT",
+        "candidates": "Candidates",
+        "showAll": "Show people who cannot take it",
+        "none": "Nobody can take this shift",
+        "noResponse": "Nobody has said they are interested yet",
+        "col": {
+          "name": "Name",
+          "nights": "Nights (month)",
+          "ot": "OT (month)",
+          "rest": "Rest before",
+          "response": "Response",
+          "check": "Check"
+        },
+        "team": "Team {team}",
+        "recommended": "Recommended",
+        "response": {
+          "NONE": "No response",
+          "INTERESTED": "Interested",
+          "DECLINED": "Declined",
+          "NOT_OFFERED": "Not asked"
+        },
+        "availability": {
+          "ROTATED_AWAY": "At {station}",
+          "ON_LEAVE": "On leave",
+          "IN_TRAINING": "In training"
+        },
+        "select": "Select {name}",
+        "selectNone": "Select a person",
+        "assignTitle": "Give the shift to {name}",
+        "notRecommended": "This is not the recommended person.",
+        "assign": "Assign",
+        "assigned": "{name} has the shift"
+      },
+      "ot": {
+        "month": "OT this month",
+        "week": "OT in 7 days",
+        "next": "Next shift",
+        "rest": "Rest before next",
+        "senior": "Senior Manager approval required",
+        "person": "Person",
+        "kind": "Kind",
+        "kinds": {
+          "EXTEND_SHIFT": "Extend shift",
+          "CALL_IN_OFF_DUTY": "Call in off duty",
+          "ACTUAL_OVERRUN": "Worked past shift end"
+        },
+        "planning": {
+          "PLANNED": "Planned",
+          "UNPLANNED": "Unplanned"
+        },
+        "time": "Time",
+        "cause": "Cause",
+        "requestedBy": "Requested by",
+        "approver": "Approver",
+        "export": "Human OS",
+        "exportStatus": {
+          "NOT_READY": "Not ready",
+          "QUEUED": "Queued",
+          "SENT": "Sent",
+          "FAILED": "Failed"
+        },
+        "resend": "Resend",
+        "resent": "Sent to Human OS"
+      },
+      "actualOt": {
+        "card": "Actual OT to confirm · {count}",
+        "from": "From the time clock",
+        "none": "No actual OT to confirm",
+        "hint": "Time worked past the plan. Each row needs a reason before it goes to HR.",
+        "hours": "planned {planned} h, actual {actual} h",
+        "decision": "Decision",
+        "confirm": "Confirm",
+        "notOt": "Not OT",
+        "reason": "Reason",
+        "chooseReason": "Choose a reason",
+        "note": "Note",
+        "save": "Save {count}",
+        "saved": "{count} saved",
+        "failed": "{count} could not be saved",
+        "readOnly": "The station manager confirms actual OT."
+      },
+      "callout": {
+        "elapsed": "{minutes} min since opened · target {target} min",
+        "aircraft": "Aircraft",
+        "bay": "Bay",
+        "defect": "Detail",
+        "subject": "Person",
+        "needs": "Needs",
+        "opened": "Opened",
+        "outcome": "Outcome",
+        "outcomes": {
+          "RESOLVED": "Resolved",
+          "NO_STAFF_FOUND": "No staff found",
+          "CANCELLED_BY_OPS": "Cancelled by operations"
+        },
+        "called": "Called",
+        "replace": "Suggestion: {name} takes shift {shift} on {date} so {tired} can rest",
+        "apply": "Apply",
+        "applyTitle": "Apply suggestion",
+        "applied": "Roster updated",
+        "close": "Close event",
+        "closed": "Event closed",
+        "cannotClose": "Record arrival or release first: {names}",
+        "tier": {
+          "1": "On shift",
+          "2": "Extend shift",
+          "3": "Off duty",
+          "4": "Nearby station"
+        },
+        "event": {
+          "CALLED": "Called",
+          "ACKNOWLEDGED": "Acknowledged",
+          "EN_ROUTE": "On the way",
+          "ARRIVED": "Arrived",
+          "DECLINED": "Cannot come",
+          "RELEASED": "Released"
+        },
+        "do": {
+          "ACKNOWLEDGED": "Acknowledged",
+          "EN_ROUTE": "On the way",
+          "ARRIVED": "Record arrival",
+          "DECLINED": "Cannot come",
+          "RELEASED": "Release",
+          "PHONE_CALLED": "Phoned"
+        },
+        "eta": "ETA {time}",
+        "callNow": "No answer · call by phone",
+        "callIn": "Phone in {time}",
+        "phonedAt": "Phoned {time}",
+        "recorded": "Recorded",
+        "copied": "Message copied",
+        "copyFailed": "Could not copy. Select the message below.",
+        "copyLine": "Copy LINE message",
+        "markNotified": "Mark as notified",
+        "find": "Find people",
+        "noneFound": "Nobody found",
+        "stationPeople": "{station} · {count, plural, one {# person} other {# people}}",
+        "action": {
+          "REASSIGN": "move from current work",
+          "EXTEND_SHIFT": "stay longer (OT)",
+          "CALL_IN": "call in (OT)",
+          "REQUEST_STATION": "ask the station"
+        },
+        "rest": "rested {hours} h",
+        "call": "Call ({count})",
+        "callTitle": "Call {names}",
+        "callHint": "They are notified now and have 10 minutes to acknowledge.",
+        "callNowButton": "Call now",
+        "callDone": "Called",
+        "skipReason": "Why skip people who are closer?"
+      },
+      "tierNote": {
+        "NONE_ON_SHIFT": "Nobody on shift matches",
+        "NONE_EXTEND_SHIFT": "No shift ends soon",
+        "NONE_OFF_DUTY": "Nobody off duty matches",
+        "NONE_NEARBY_STATION": "No nearby station has matching staff"
+      },
+      "form": {
+        "choosePerson": "Choose a person",
+        "date": "Date",
+        "person": "Person",
+        "personA": "Person who wants to swap",
+        "team": "Team {team}",
+        "swap": "Create swap",
+        "swapHint": "Use this when both people already agreed.",
+        "swapWith": "Can swap with",
+        "noSwap": "No swap passes the rules for this shift.",
+        "swapConfirm": "Both people agreed to this swap.",
+        "swapCreate": "Create swap",
+        "swapAuto": "All rules passed, so this is applied straight away.",
+        "created": "Created",
+        "openShift": "Create open shift",
+        "openShiftSend": "Create and send",
+        "openShiftCreate": "Create",
+        "shift": "Shift",
+        "role": "Role",
+        "aircraftType": "Aircraft type",
+        "slots": "People needed",
+        "closeDate": "Closes on",
+        "closeTime": "At",
+        "sendNow": "Send to matching staff now",
+        "closePast": "The closing time has passed.",
+        "candidates": "{count, plural, =0 {Nobody can take this shift} one {# person can take this shift} other {# people can take this shift}}",
+        "ot": "Request OT",
+        "otCreate": "Send request",
+        "otKind": "Kind of OT",
+        "extend": "Extend shift",
+        "callIn": "Call in off duty",
+        "start": "Start",
+        "end": "End",
+        "cause": "Cause",
+        "urgent": "Open AOG / call-out",
+        "urgentHint": "Opens at once and shows who can be called.",
+        "urgentCreate": "Open event",
+        "kind": "Kind",
+        "kinds": {
+          "AOG": "AOG",
+          "CALLOUT": "Call-out",
+          "SICK_LEAVE": "Sick leave",
+          "EMERGENCY_LEAVE": "Emergency leave",
+          "DELAY": "Delay",
+          "OTHER": "Other"
+        },
+        "target": "Response target (min)",
+        "flight": "Flight today",
+        "noFlight": "No flight",
+        "registration": "Registration",
+        "bay": "Bay",
+        "defect": "Detail",
+        "needs": "People needed",
+        "count": "Count",
+        "addNeed": "Add",
+        "removeNeed": "Remove",
+        "change": "Request roster change",
+        "changeHint": "A planner approves the change.",
+        "changeCreate": "Send request",
+        "newShift": "New shift",
+        "next": "Next"
+      },
+      "errors": {
+        "VERSION_CONFLICT": "This changed while you were looking at it. Reloaded.",
+        "INVALID_STATE": "This was already handled. Reloaded.",
+        "REQUEST_EXPIRED": "This offer has closed.",
+        "OPEN_SHIFT_ALREADY_FILLED": "Someone already has this shift.",
+        "ROSTER_NOT_PUBLISHED": "The roster for these dates is not published yet.",
+        "NOT_OFFERED": "This shift was not offered to you.",
+        "OUTSIDE_DUTY_WINDOW": "Outside your duty window. Send a roster change request instead.",
+        "SELF_APPROVAL_NOT_ALLOWED": "You cannot approve your own request.",
+        "RULE_BLOCKED": "A rule blocks this.",
+        "OVERRIDE_REASON_REQUIRED": "Give a reason for every warning.",
+        "READ_ONLY_SOURCE": "Leave is managed in Human OS.",
+        "FROZEN_PERIOD": "These dates are frozen. Approval is needed.",
+        "FORBIDDEN": "You do not have permission for this.",
+        "UPSTREAM_UNAVAILABLE": "Another system is unavailable. Try again later.",
+        "NETWORK_ERROR": "No connection. Try again.",
+        "VALIDATION_FAILED": "Required information is missing.",
+        "NOT_FOUND": "Not found.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "myWork": {
+      "title": "My Work · {name}",
+      "titlePlain": "My Work",
+      "shift": "Shift {code} {times}",
+      "offToday": "Off today",
+      "place": "Team {team} · {station}",
+      "refresh": "Refresh",
+      "offline": "Offline · last updated {time}",
+      "stale": "Human OS data is old (synced {time})",
+      "flights": "Today’s flights · {count}",
+      "noFlights": "No flights assigned today",
+      "bay": "bay {bay}",
+      "preliminary": "Preliminary",
+      "next": "Next",
+      "nextShift": "Next shift",
+      "week7": "Next 7 days",
+      "openMonth": "Open my month roster",
+      "trainingPending": "Waiting for Training to confirm",
+      "split": "{code} = {times} (net {net} h)",
+      "totals": "This week: {total} h total · {net} h net · OT 7 days {ot} / {cap} h",
+      "leave": "Request leave (Human OS)",
+      "footer": "Opens from email or LINE links. No app needed.",
+      "tag": {
+        "ASSIGNED_TO_YOU": "Changed to you",
+        "TIME_CHANGED": "Time changed",
+        "NOT_SERVICED": "Not serviced",
+        "REMOVED": "Removed"
+      },
+      "phase": {
+        "INCOMING": "Planned",
+        "ON_GROUND": "On ground",
+        "AWAITING_THF": "Awaiting THF",
+        "COMPLETED": "Completed"
+      },
+      "ack": {
+        "ASSIGNMENT_CHANGE": "Changed · please acknowledge",
+        "CALLOUT": "Urgent call",
+        "ROSTER_VERSION": "Roster published",
+        "roster": "{month} roster v{version} · acknowledge by {due}",
+        "by": "By {name} {time}",
+        "due": "answer by {time}",
+        "button": "Acknowledge",
+        "coming": "I’m coming",
+        "done": "Acknowledged",
+        "waiting": "Waiting for you"
+      },
+      "note": {
+        "ASSIGNMENT_CHANGE": "{flight} was assigned to you · {aircraftType}",
+        "CALLOUT": "{kind} {target} · bay {bay}",
+        "ROSTER_PUBLISHED": "Roster for {month} was published",
+        "SWAP_REQUEST": "{name} wants to swap a shift with you"
+      },
+      "swap": {
+        "title": "Request swap",
+        "day": "Your shift",
+        "chooseDay": "Choose a shift",
+        "none": "No swap passes the rules for this shift.",
+        "me": "You",
+        "next": "{name} must accept first. The request is then checked and approved.",
+        "send": "Send request",
+        "sent": "Request sent",
+        "back": "Back"
+      },
+      "openShifts": {
+        "title": "Open shifts",
+        "button": "Open shifts · {count}",
+        "none": "No open shifts for you",
+        "gone": "This shift is no longer open.",
+        "closes": "closes {time}",
+        "interested": "You are interested",
+        "withdraw": "Withdraw",
+        "withdrawn": "Withdrawn",
+        "no": "Not interested",
+        "yes": "Interested",
+        "take": "Take it",
+        "result": {
+          "INTEREST_RECORDED": "Saved. The planner decides.",
+          "ASSIGNED": "The shift is yours",
+          "DECLINED": "Saved"
+        }
+      },
+      "calendar": {
+        "title": "Add to calendar",
+        "hint": "Your shifts appear in your calendar and update by themselves. Keep the link private.",
+        "link": "Calendar link",
+        "phone": "Add to phone calendar",
+        "google": "Add to Google Calendar",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy. Select the link instead.",
+        "reset": "Reset link",
+        "resetHint": "The old link stops working in every calendar that uses it.",
+        "resetDone": "New link created"
+      },
+      "month": {
+        "title": "My roster",
+        "prev": "Previous month",
+        "next": "Next month",
+        "none": "Not published yet",
+        "leavePending": "Leave?",
+        "changed": "Changed",
+        "totals": "{duty} h total · {net} h net · OT {ot} h · {nights} nights"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "none": "No notifications",
+        "new": "New"
+      },
+      "requests": {
+        "title": "My requests",
+        "button": "My requests · {count}",
+        "none": "No requests",
+        "decline": "Decline",
+        "accept": "Accept",
+        "declined": "Declined",
+        "accepted": "Accepted. Waiting for approval.",
+        "applied": "Accepted. The roster is updated.",
+        "cancel": "Cancel request",
+        "keep": "Keep",
+        "confirmCancel": "Yes, cancel",
+        "cancelled": "Request cancelled"
+      },
+      "problem": {
+        "title": "Report problem",
+        "category": "What is wrong?",
+        "categories": {
+          "LEAVE_MISSING": "Leave is missing",
+          "TRAINING_WRONG": "Training is wrong",
+          "SHIFT_WRONG": "Shift is wrong",
+          "HOURS_CONCERN": "Too many hours",
+          "OTHER": "Other"
+        },
+        "dates": "Dates",
+        "removeDate": "Remove {date}",
+        "text": "Details",
+        "send": "Send",
+        "sent": "Sent to the planner"
+      },
+      "decline": {
+        "title": "Can’t come",
+        "reason": "Why?",
+        "send": "Send",
+        "sent": "Sent"
+      },
+      "flight": {
+        "title": "Flight",
+        "time": "Time",
+        "role": "Role",
+        "aircraft": "Aircraft",
+        "bay": "Bay",
+        "team": "With",
+        "alone": "Nobody else yet"
+      }
+    },
+    "settings": {
+      "saved": "Saved",
+      "save": "Save",
+      "saveDraft": "Save draft",
+      "send": "Send",
+      "sent": "Sent",
+      "sendForApproval": "Send for approval",
+      "sendBack": "Send back",
+      "approve": "Approve",
+      "reject": "Reject",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleted": "Deleted",
+      "close": "Close",
+      "create": "Create",
+      "subtitle": {
+        "rules": "Hard rules, their sources and owners, and roster weights",
+        "shifts": "Shifts, rotation patterns and personal exceptions",
+        "teams": "Who is in which team, and what each team can cover",
+        "manning": "People needed per customer, aircraft type and work",
+        "holidays": "Public holidays, leave blackouts and fairness",
+        "stations": "Roster cycle, approvers and assignment settings",
+        "data-sync": "How fresh each source is, and data problems to fix",
+        "notifications": "Channels, escalation and today's messages",
+        "glossary": "How the numbers and words are defined"
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "VALIDATION_FAILED": "Some values are not valid. Check the form and try again.",
+        "VERSION_CONFLICT": "Someone else changed this. The page has been reloaded.",
+        "INVALID_STATE": "This is no longer possible. The page has been reloaded.",
+        "FORBIDDEN": "You do not have permission to do this.",
+        "SELF_APPROVAL_NOT_ALLOWED": "You cannot approve your own change.",
+        "RULE_OWNER_ONLY": "Only the owner of this rule can approve it.",
+        "READ_ONLY_SOURCE": "This comes from another system and cannot be changed here.",
+        "IN_USE": "This is in use and cannot be deleted.",
+        "RULE_BLOCKED": "A rule blocks this change.",
+        "OVERRIDE_REASON_REQUIRED": "A reason is needed to save this.",
+        "RATE_LIMITED": "This was done a short time ago. Please try again later.",
+        "CHANNEL_NOT_AVAILABLE": "This channel cannot be used for this message.",
+        "STATION_SETUP_INCOMPLETE": "The station is not ready yet.",
+        "STEP_INCOMPLETE": "This step is not complete yet.",
+        "UPSTREAM_UNAVAILABLE": "The other system is not responding. Please try again later.",
+        "NETWORK_ERROR": "Could not reach the server. Check your connection.",
+        "RULE_LOOSER_THAN_SOURCE": "This is less strict than {ref} allows."
+      },
+      "country": {
+        "TH": "Thailand",
+        "JP": "Japan"
+      },
+      "roleName": {
+        "PLANNER": "Planner",
+        "STATION_MANAGER": "Station manager",
+        "SHIFT_LEAD": "Shift lead",
+        "QA": "QA",
+        "HR": "HR",
+        "TRAINING": "Training",
+        "COMMERCIAL": "Commercial",
+        "EXECUTIVE": "Executive",
+        "TECHNICIAN": "Technician",
+        "LM_MANAGER": "LM manager",
+        "SENIOR_MANAGER": "Senior manager",
+        "COMPLIANCE": "Compliance",
+        "IT_ADMIN": "IT admin"
+      },
+      "rules": {
+        "ruleSet": "Rule set",
+        "draftSet": "{name} (draft)",
+        "effective": "In effect at {station}",
+        "effectiveTitle": "Rules in effect today",
+        "whoTitle": "Who can change what",
+        "who": {
+          "QA": {
+            "name": "QA",
+            "what": "Approves rest, night and qualification rules"
+          },
+          "HR": {
+            "name": "HR",
+            "what": "Approves working hours, days off and labour law"
+          },
+          "PLANNING": {
+            "name": "Planning",
+            "what": "Approves manning and roster policy, and sets the company weights"
+          },
+          "STATION": {
+            "name": "Station manager",
+            "what": "Sets the weights of their own station"
+          }
+        },
+        "rule": "Rule",
+        "value": "Value",
+        "sources": "Sources",
+        "chosenBy": "Chosen by",
+        "does": "What it does",
+        "owner": "Owner",
+        "required": "Always required",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "nights": "{count, plural, one {# night} other {# nights}}",
+        "inDays": "in {count} days",
+        "resolution": {
+          "STRICTEST": "Strictest",
+          "EMPLOYMENT_GROUP": "Employment group",
+          "MOST_SPECIFIC": "Most specific"
+        },
+        "action": {
+          "BLOCK": "Blocks",
+          "WARN": "Warns",
+          "APPROVAL_REQUIRED": "Needs approval",
+          "CALCULATE": "Calculates"
+        },
+        "status": {
+          "DRAFT": "Draft",
+          "PENDING_APPROVAL": "Waiting for approval",
+          "ACTIVE": "Active",
+          "REJECTED": "Rejected",
+          "RETIRED": "Retired"
+        },
+        "hardTitle": "Hard rules",
+        "hardHint": "A value can be stricter than its sources, never looser. A change takes effect only after its owner approves it.",
+        "interpretation": "Some rules are waiting for QA or HR to confirm how the source should be read.",
+        "unconfirmed": "Not confirmed yet",
+        "waiting": "Waiting for {owner}",
+        "retired": "Retired",
+        "notUsed": "Not used",
+        "add": "Add rule",
+        "editHint": "The change takes effect after {owner} approves it.",
+        "from": "Takes effect from",
+        "reason": "Reason for the change",
+        "test": "Test the impact",
+        "impactDraft": "{station} {month} draft: {count, plural, =0 {no new problems} one {# new problem} other {# new problems}}",
+        "impactPublished": "Published rosters are affected",
+        "impactNotPublished": "Published rosters are not affected",
+        "impactManpower": "{station}: CS {cs, number, ::+!}, Mech {mech, number, ::+!}",
+        "history": "Versions",
+        "discard": "Discard draft",
+        "discarded": "Draft discarded",
+        "retire": "Retire rule",
+        "retireTitle": "Retire {name}?",
+        "retireHint": "{owner} has to approve this. The rule then stops on {date}.",
+        "sent": "Sent for approval",
+        "saveDraft": "Save draft",
+        "sendTo": "Send to {owner}",
+        "addHint": "Choose a ready-made template. The rule starts as a draft.",
+        "templateLabel": "Template",
+        "code": "Code",
+        "source": "Source (law, manual or contract)",
+        "softTitle": "Weights",
+        "softHint": "0 means ignore, 10 means most important. Auto-roster uses these after every hard rule is met.",
+        "goal": "Goal",
+        "orgWeight": "Company",
+        "stationWeight": "{station}",
+        "weightOf": "Weight of {name}",
+        "useOrg": "Same as company",
+        "soft": {
+          "BALANCE_NIGHTS": "Share night shifts evenly",
+          "ROTATE_PUBLIC_HOLIDAYS": "Rotate public holiday work",
+          "MINIMIZE_OT": "Keep OT low",
+          "KEEP_PATTERN": "Keep to the rotation pattern",
+          "HONOUR_REQUESTS": "Follow personal requests",
+          "SPREAD_CAPABILITY": "Spread skills across shifts"
+        },
+        "name": {
+          "MAX_SHIFT_LENGTH": "Longest shift",
+          "SHIFT_EXTENSION": "Shift extension",
+          "DUTY_HOURS_7D": "Duty hours in 7 days",
+          "CONTINUOUS_WORK": "Work without a break",
+          "REST_BETWEEN_SHIFTS": "Rest between shifts",
+          "CONSECUTIVE_NIGHTS_12H": "Nights in a row (12 h shifts)",
+          "CONSECUTIVE_NIGHTS_8H": "Nights in a row (8 h shifts)",
+          "WEEKLY_DAY_OFF": "Weekly days off",
+          "COMPLEX_TASK": "Complex tasks late in a shift",
+          "MANNING_MET": "Manning standard met",
+          "THREE_LAYER_AUTH": "License, type rating and customer authorization",
+          "UNAVAILABLE_STAFF": "People who are not available",
+          "FLIGHT_OVERLAP": "Overlap between flights",
+          "HAZARDOUS_WORK": "Hazardous work",
+          "NORMAL_HOURS": "Normal hours",
+          "OT_7D": "OT in 7 days",
+          "BREAK_IN_SHIFT": "Break in a shift",
+          "BREAK_BEFORE_OT": "Break before OT"
+        },
+        "hint": {
+          "SHIFT_EXTENSION": "In an emergency, with approval",
+          "COMPLEX_TASK": "No complex task after this many hours",
+          "UNAVAILABLE_STAFF": "On leave, in training or rotated out",
+          "FLIGHT_OVERLAP": "One person on two flights at once",
+          "THREE_LAYER_AUTH": "All three are needed to sign off"
+        },
+        "param": {
+          "maxMinutes": "Maximum",
+          "windowDays": "Number of days",
+          "basis": "Hours counted",
+          "minMinutes": "Minimum",
+          "max": "Maximum",
+          "minDaysOff": "Minimum days off",
+          "minContinuousRestMin": "Minimum rest in a row",
+          "periodDays": "Number of days in the period",
+          "afterMinutes": "After",
+          "dailyMin": "Per day",
+          "weeklyMin": "Per week"
+        },
+        "option": {
+          "DUTY": "Duty hours",
+          "NET": "Net hours",
+          "OT": "OT hours",
+          "HOURS": "hours",
+          "MINUTES": "minutes"
+        },
+        "template": {
+          "MAX_SHIFT_HOURS": "Longest shift",
+          "MAX_HOURS_ROLLING": "Most hours in a number of days",
+          "MIN_REST": "Shortest rest",
+          "MAX_CONSECUTIVE": "Most nights in a row",
+          "MIN_DAYS_OFF_PER_PERIOD": "Days off in a period",
+          "MAX_CONTINUOUS_WORK_BEFORE_BREAK": "Work before a break",
+          "NO_TASK_AFTER_HOURS": "No task after a number of hours",
+          "REQUIRE_QUALIFICATION_OR_MANNING": "Qualification or manning needed",
+          "BLOCK_WHEN_STATUS": "Block by status",
+          "OVERLAP_LIMIT": "Overlap limit",
+          "NORMAL_HOURS_OT_THRESHOLD": "Normal hours before OT"
+        }
+      },
+      "shifts": {
+        "title": "Shifts at {station}",
+        "copy": "Copy from a station",
+        "add": "Add shift",
+        "code": "Code",
+        "name": "Name",
+        "time": "Time (LT)",
+        "hours": "Hours",
+        "hoursValue": "{duty} h (net {net} h)",
+        "type": "Type",
+        "overlap": "Handover",
+        "counts": "Counts as a position",
+        "countsLabel": "People on this shift count as filling a position",
+        "from": "From",
+        "yes": "Yes",
+        "no": "No",
+        "pendingHr": "Waiting for HR",
+        "rejected": "Rejected by HR",
+        "splitNote": "HR has not confirmed how the idle time is counted",
+        "kind": {
+          "DAY": "Day",
+          "NIGHT": "Night",
+          "SPLIT": "Split"
+        },
+        "editTitle": "Edit shift {code}",
+        "lockedHint": "Times come from Human OS. You can change the name, handover and position count.",
+        "sentToHr": "Sent to HR",
+        "sendToHr": "Send to HR",
+        "save": "Save",
+        "start": "Start",
+        "end": "End",
+        "start2": "Second start",
+        "end2": "Second end",
+        "overlapMin": "Handover overlap (minutes)",
+        "checkTitle": "Checks",
+        "impact": "Shifts per person a year: {from} → {to} · CS needed: {csFrom} → {csTo}",
+        "copyHint": "Choose what to copy. Nothing is saved until you confirm it.",
+        "copyFrom": "Station",
+        "choose": "Choose…",
+        "copyShift": "Shift {code} · {time}",
+        "copyPattern": "Pattern {name} · {days} days",
+        "use": "Use",
+        "patterns": "Rotation patterns",
+        "addPattern": "Add pattern",
+        "editPattern": "Edit pattern",
+        "noPatterns": "No patterns yet",
+        "cycle": "{days}-day cycle",
+        "usedBy": "Used by {count, plural, one {# team} other {# teams}}",
+        "notUsed": "Not used",
+        "allYear": "All year",
+        "delete": "Delete {name}?",
+        "deleteButton": "Delete",
+        "deleted": "Deleted",
+        "day": "Day {n}",
+        "off": "Off",
+        "addDay": "Day",
+        "removeDay": "Remove last day",
+        "months": "Months",
+        "stats": "{week} shifts and {hours} net hours a week · {year} shifts a year",
+        "rest": "shortest rest {time}",
+        "calendar": "Team calendar",
+        "prev": "Earlier",
+        "next": "Later",
+        "toTeams": "Edit teams",
+        "team": "Team",
+        "teamDay": "{name} (day {day})",
+        "teamsOnShift": "Teams on D / N",
+        "check": {
+          "COVERS_24H": "The shifts cover 24 hours",
+          "MAX_SHIFT_LENGTH": "Shift of {hours} h (maximum {max} h)",
+          "AVG_WEEKLY_HOURS": "Average of {hours} h a week",
+          "CODE_FREE": "The code is free to use",
+          "MIN_REST_BETWEEN": "At least {hours} h rest between shifts",
+          "MAX_CONSECUTIVE_NIGHTS": "{count} nights in a row (maximum {max})",
+          "HAS_DAY_OFF": "Has enough days off"
+        },
+        "break": "Break (minutes)"
+      },
+      "exceptions": {
+        "title": "Personal exceptions",
+        "hint": "People who do not follow their team's pattern, with an approver and an end or review date.",
+        "add": "Add exception",
+        "none": "No exceptions",
+        "threshold": "{count} of {total} people do not work nights ({pct}%, limit {max}%). The others work more nights.",
+        "person": "Person",
+        "rule": "Exception",
+        "dates": "Dates",
+        "reason": "Reason",
+        "approver": "Approver",
+        "status": "Status",
+        "noEnd": "From {date}, no end date",
+        "review": "Review by {date}",
+        "privacy": "The reason is visible only to HR and the approver.",
+        "choose": "Choose…",
+        "shifts": "Shifts allowed",
+        "mentor": "Mentor",
+        "pattern": "Pattern",
+        "from": "From",
+        "to": "Until",
+        "nextReview": "Review date",
+        "sent": "Sent for approval",
+        "editTitle": "Edit exception of {name}",
+        "kind": {
+          "ONLY_SHIFTS": "Only shift",
+          "NO_NIGHT": "No night shifts",
+          "WEEKDAYS_ONLY": "Weekdays only, shift",
+          "FOLLOW_MENTOR": "Same shifts as mentor",
+          "USE_PATTERN": "Own pattern"
+        },
+        "reasonCode": {
+          "HEALTH": "Health",
+          "POSITION": "Position",
+          "PERSONAL": "Personal",
+          "OJT": "OJT",
+          "ROTATE": "Rotation"
+        },
+        "approverRole": {
+          "HR": "HR",
+          "STATION_MANAGER": "Station manager",
+          "PLANNING": "Planning"
+        },
+        "statusName": {
+          "PENDING": "Waiting",
+          "APPROVED": "Approved",
+          "REJECTED": "Rejected",
+          "AUTO": "Automatic",
+          "EXPIRED": "Expired"
+        }
+      },
+      "teams": {
+        "none": "No teams yet",
+        "current": "Current teams started on {date}",
+        "from": "New teams from",
+        "autoDraft": "Auto-draft",
+        "undo": "Undo changes",
+        "unsaved": "{count, plural, =0 {Team settings changed, not saved yet} one {# person moved, not saved yet} other {# people moved, not saved yet}}",
+        "count": "{cs} CS · {mech} Mech",
+        "lead": "Shift lead",
+        "noLead": "No shift lead",
+        "pattern": "Pattern",
+        "noPattern": "No pattern",
+        "startDay": "Start day",
+        "ojtWithMentor": "OJT with mentor",
+        "coverage": "Coverage check · {month} flights",
+        "suggest": "Suggest moves",
+        "noGaps": "Every team can cover its flights",
+        "severity": {
+          "BLOCK": "Blocks saving",
+          "WARN": "Warning"
+        },
+        "noSuggestions": "No move fixes these without causing a new problem",
+        "moveText": "Move {name} from {from} to {to}",
+        "resolves": "fixes {count}",
+        "creates": "causes {count}",
+        "use": "Use",
+        "role": {
+          "MENTOR": "Mentor",
+          "OJT": "OJT",
+          "MEMBER": "Member"
+        },
+        "inactive": "Not available",
+        "move": "Move…",
+        "moveOf": "Move {name} to another team",
+        "saveTitle": "Save teams",
+        "saveHint": "From {date} · {count, plural, =0 {no people moved} one {# person moved} other {# people moved}}",
+        "humanOs": "The new teams are sent to Human OS as a proposal.",
+        "needReason": "A reason is needed to save with these warnings:",
+        "draftsAffected": "Draft rosters to check again: {months}",
+        "autoHint": "Spreads people evenly and keeps each OJT with their mentor. You can change the result before saving.",
+        "autoButton": "Create draft",
+        "teamCount": "Number of teams",
+        "autoReason": "Why",
+        "auto": {
+          "NEW_SEASON": "New season",
+          "NEW_STATION": "New station"
+        },
+        "gap": {
+          "MISSING_CAPABILITY": "has no {capability}, needed by {flights} flights",
+          "OJT_SEPARATED_FROM_MENTOR": "{ojt} is not with their mentor, who is in {team}",
+          "NO_CS": "has no CS"
+        }
+      },
+      "manning": {
+        "alert": {
+          "NEW_CONTRACT_NO_STANDARD": "{airlineCode} starts {aircraftTypeCode} at {stationCode} on {date} (contract {contractRef}) and has no manning standard."
+        },
+        "create": "Add standard",
+        "allCustomers": "All customers",
+        "allTypes": "All aircraft types",
+        "allWork": "All work",
+        "default": "Company default",
+        "stationDefault": "All customers at this station",
+        "summary": "{rules} standards · {customers} customers",
+        "order": "The most specific standard is used: customer + type, then customer, then station, then company default.",
+        "none": "No standards match",
+        "customer": "Customer",
+        "type": "Aircraft type",
+        "workLabel": "Work",
+        "extra": "Extra qualifications",
+        "status": "Status",
+        "any": "Any type",
+        "work": {
+          "FULL_CRS": "Full CRS",
+          "NIGHTSTOP": "Night stop",
+          "MARSHALLING": "Marshalling",
+          "TOWING": "Towing",
+          "ON_CALL": "On call"
+        },
+        "state": {
+          "DRAFT": "Draft",
+          "PENDING_APPROVAL": "Waiting for approval",
+          "APPROVED": "Approved",
+          "REJECTED": "Rejected"
+        },
+        "defaultTitle": "Customers using the company default",
+        "defaultHint": "Confirm that the default fits each customer's contract.",
+        "noDefault": "Every customer has its own standard",
+        "perWeek": "Flights a week",
+        "review": "Review",
+        "reviewOf": "Review of {name}",
+        "reviewStatus": {
+          "NOT_REVIEWED": "Not reviewed",
+          "CONTRACT_CHANGED": "Contract changed",
+          "REVIEWED_USE_DEFAULT": "Reviewed, use the default",
+          "NEEDS_SPECIFIC": "Needs its own standard"
+        },
+        "level": {
+          "CUSTOMER_TYPE_WORK": "Customer + type",
+          "CUSTOMER_WORK": "Customer",
+          "STATION_WORK": "Station",
+          "ORG_DEFAULT": "Company default"
+        },
+        "fromDate": "from {date}",
+        "before": "Arrive before STA (minutes)",
+        "from": "Takes effect from",
+        "reason": "Reason for the change",
+        "impact": "{flights} flights a week · people needed: CS {cs, number, ::+!}, Mech {mech, number, ::+!}",
+        "contract": "Contract",
+        "noEnd": "no end date",
+        "history": "History",
+        "noHistory": "No approved versions yet",
+        "approvedBy": "approved by {name}",
+        "createHint": "Saved as a draft. Send it for approval from the panel.",
+        "scope": {
+          "TRANSIT": "Transit",
+          "NIGHTSTOP": "Night stop",
+          "DAILY_CHECK": "Daily check"
+        },
+        "sla": {
+          "READY_BEFORE_ON_BLOCK": "The team is ready before the aircraft is on block"
+        }
+      },
+      "holidays": {
+        "country": "Country",
+        "year": "Year",
+        "calendar": "Calendar · {count, plural, one {# public holiday} other {# public holidays}}",
+        "holiday": "Public holiday",
+        "dateTbc": "Date to be announced",
+        "type": {
+          "BLACKOUT": "No leave",
+          "LIMITED": "Limited leave"
+        },
+        "typeLabel": "Type",
+        "blackouts": "Leave blackouts",
+        "add": "Add blackout",
+        "editTitle": "Edit blackout",
+        "none": "No blackouts this year",
+        "dates": "Dates",
+        "stations": "Stations",
+        "why": "Reason",
+        "allStations": "All stations",
+        "perTeam": "{count} per team",
+        "perTeamLabel": "People on leave per team",
+        "around": "{name}, {before} days before to {after} days after",
+        "ref": {
+          "CHINESE_NEW_YEAR": "Chinese New Year"
+        },
+        "removeTitle": "Delete this blackout?",
+        "affectedTitle": "Leave already approved in these dates",
+        "affectedHint": "The blackout is saved. Approved leave is not cancelled; talk to these people if needed.",
+        "byHoliday": "The dates follow a holiday that moves each year",
+        "daysBefore": "Days before",
+        "daysAfter": "Days after",
+        "from": "From",
+        "to": "Until",
+        "fairness": "Fairness",
+        "maxDays": "Most public holidays worked per person a year",
+        "noRepeat": "Do not give the same holiday to the same person again",
+        "lookback": "Years to look back",
+        "linked": "Auto-roster weight: {weight} (set in Rules)",
+        "topWorkers": "Most public holidays worked",
+        "noWorkers": "No data for this year",
+        "daysCount": "{count, plural, one {# day} other {# days}}"
+      },
+      "stations": {
+        "pick": "Station",
+        "overall": {
+          "COMPLETE": "Complete",
+          "MISSING": "{count} missing",
+          "NO_STAFF": "Setting up",
+          "PENDING_COMPLIANCE": "Waiting for Compliance"
+        },
+        "add": "New station",
+        "addHint": "Creates the station and its setup steps. It is not used in rosters until it is activated.",
+        "code": "IATA code",
+        "name": "Name",
+        "country": "Country",
+        "timezone": "Time zone",
+        "goLive": "Planned start date",
+        "taken": "This station already exists.",
+        "countryHint": "A country that is not in the list has to be added first.",
+        "manager": "Manager {name}",
+        "copyFrom": "Copy from…",
+        "copied": "Copied from {station}. Check the values, then save.",
+        "completeness": "Setup",
+        "item": {
+          "SHIFTS_PATTERNS": "Shifts and patterns",
+          "MANNING": "Manning standards",
+          "TEAMS": "Teams",
+          "HOLIDAYS_BLACKOUTS": "Holidays and blackouts",
+          "SOFT_WEIGHTS": "Weights",
+          "APPROVERS": "Approvers"
+        },
+        "notSet": "Not set",
+        "cycle": "Monthly roster cycle",
+        "leadDays": "Publish before the month starts (days)",
+        "draftByDay": "Draft ready by day",
+        "approveByDay": "Approved by day",
+        "publishByDay": "Published by day",
+        "acknowledgeByDay": "Acknowledged by day",
+        "freeze": "Locked before the start (days)",
+        "orderError": "The days must be in order, from 1 to 28.",
+        "approvers": "Approvers",
+        "approveRoster": "Roster",
+        "approveSwap": "Shift swaps",
+        "approveOt": "OT",
+        "approveLeave": "Leave",
+        "swapAuto": "Approve swaps automatically when every check passes",
+        "assignment": "Flight assignment",
+        "forecastDays": "Assign ahead (days)",
+        "confirmAt": "Confirmed at",
+        "confirmFirstDay": "First day of each duty block",
+        "mode": "How it is confirmed",
+        "modeName": {
+          "PROPOSE_THEN_CONFIRM": "Propose, then confirm",
+          "CONFIRM_FIRST": "Confirm first"
+        },
+        "travel": "Travel between stands (minutes)",
+        "editScope": "Duty engineer can edit",
+        "scope": {
+          "OWN_SHIFT": "Own shift",
+          "OWN_AND_NEXT_SHIFT": "Own and next shift"
+        },
+        "editHours": "Longest edit window (hours)",
+        "overlap": "Allowed overlap",
+        "fromRules": "from Rules",
+        "csAsMech": "CS working as Mech",
+        "ruleValue": {
+          "LAST_RESORT": "Last resort"
+        },
+        "briefings": "Briefing times",
+        "addBriefing": "Add briefing time",
+        "forecastError": "Assign ahead must be 7 to 60 days.",
+        "windowError": "The edit window must be 12 to 48 hours.",
+        "rotate": "Rotation and emergencies",
+        "maxOutbound": "Most people sent out at once",
+        "response": "Response time (minutes)",
+        "accept": "Accepts people from",
+        "emergency": "Where to find people, in order",
+        "contacts": "Who to contact, in order",
+        "source": {
+          "IN_SHIFT": "On shift now",
+          "EXTEND_SHIFT": "Extend a shift",
+          "OFF_DUTY": "Off duty",
+          "OTHER_STATION": "Another station"
+        },
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "teams": "Teams",
+        "open": "Edit teams",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "patterns": "Patterns"
+      },
+      "setup": {
+        "title": "Opening {code} · planned for {date}",
+        "progress": "{done} of {total} steps done",
+        "step": {
+          "COUNTRY": "Country",
+          "STATION": "Station",
+          "LABOR_RULE_SET": "Labour rules",
+          "HOLIDAYS_EMPLOYMENT_GROUPS": "Holidays and employment groups",
+          "APPROVALS_LICENSES": "Approvals and licenses",
+          "SHIFTS_TEAMS_MANNING": "Shifts, teams and manning",
+          "COMPLETENESS_ACTIVATE": "Check and activate"
+        },
+        "hint": {
+          "COUNTRY": "Confirm the country, time zone and regulator.",
+          "STATION": "Confirm the station and its start date.",
+          "LABOR_RULE_SET": "Add the country's labour rules and have HR approve them.",
+          "HOLIDAYS_EMPLOYMENT_GROUPS": "Add the public holidays and the employment groups.",
+          "APPROVALS_LICENSES": "Get the regulator's approval and check that licenses are valid there.",
+          "SHIFTS_TEAMS_MANNING": "Set up shifts, teams and manning standards.",
+          "COMPLETENESS_ACTIVATE": "Check that everything below is ready, then activate the station."
+        },
+        "status": {
+          "NOT_STARTED": "Not started",
+          "IN_PROGRESS": "In progress",
+          "PENDING_APPROVAL": "Waiting for approval",
+          "WAITING_EXTERNAL": "Waiting for others",
+          "DONE": "Done"
+        },
+        "owner": "Owner: {role}",
+        "approver": "Approver: {role}",
+        "wait": {
+          "JCAB_APPROVAL": "Waiting for JCAB approval"
+        },
+        "link": {
+          "rules": "Open rules",
+          "holidays": "Open holidays",
+          "shifts": "Open shifts",
+          "teams": "Open teams",
+          "manning": "Open manning"
+        },
+        "notes": "Notes",
+        "markDone": "Mark as done",
+        "reopen": "Reopen",
+        "requestTemplate": "Request a rule template",
+        "requestHint": "Use this when no ready-made template fits a law. The development team adds it.",
+        "reqTitle": "Title",
+        "reqText": "What the rule should do",
+        "reqSource": "Source (law or manual)",
+        "completeTitle": "Ready to activate",
+        "complete": {
+          "COUNTRY_TZ_REGULATOR": "Country, time zone and regulator",
+          "STATION_COUNTRY_GOLIVE": "Station and start date",
+          "LABOR_RULES_APPROVED": "Labour rules approved",
+          "HOLIDAYS_GROUPS": "Holidays and employment groups",
+          "ORG_APPROVAL": "Regulator approval",
+          "MIN_STAFF_SHIFTS_TEAMS": "Staff, shifts and teams"
+        },
+        "activate": "Activate",
+        "activateTitle": "Activate {code}?",
+        "activateHint": "The station can then be used in rosters and flight assignment.",
+        "activated": "Station activated",
+        "devTitle": "Development work",
+        "dev": {
+          "HR_PAYROLL_INTEGRATION": "HR and payroll connection",
+          "PAYROLL_FILE_FORMAT": "Payroll file format",
+          "NEW_RULE_TEMPLATE": "New rule template",
+          "LOCALE_UI": "Local language"
+        },
+        "devStatus": {
+          "NOT_NEEDED": "Not needed",
+          "REQUESTED": "Requested",
+          "DONE": "Done"
+        }
+      },
+      "roles": {
+        "matrix": "What each role can do",
+        "matrixHint": "Set by the system. Choose a role to see who holds it.",
+        "allUsers": "All users ({count})",
+        "action": "Action",
+        "people": "{count, plural, one {# user} other {# users}}",
+        "ownStation": "Own stations only",
+        "star": "* Own stations only",
+        "level": {
+          "VIEW": "View",
+          "EDIT": "Edit",
+          "APPROVE": "Approve"
+        },
+        "group": {
+          "FLIGHT_ROSTER": "Flight Roster",
+          "ROSTER": "Work Schedule",
+          "REQUESTS": "Requests",
+          "STAFF": "Staff",
+          "MANPOWER_REPORTS": "Manpower and reports",
+          "SETTINGS": "Settings"
+        },
+        "permission": {
+          "FLIGHT_VIEW": "See flights",
+          "ASSIGNMENT_EDIT": "Assign people to flights",
+          "FLIGHT_STATUS_EDIT": "Change flight status",
+          "THF_ATTACH": "Attach THF",
+          "FLIGHT_ADD_PLANNING": "Add planned flights",
+          "ROSTER_EDIT": "Edit the roster",
+          "ROSTER_PUBLISH": "Publish the roster",
+          "ASSIGNMENT_CONFIRM": "Confirm assignments",
+          "ON_SHIFT_EDIT": "Edit during a shift",
+          "POST_PUBLISH_EDIT": "Edit a published roster",
+          "ROSTER_CHANGE_REQUEST": "Request a roster change",
+          "SELF_SERVICE": "Send own requests",
+          "SWAP_APPROVE": "Shift swaps",
+          "LEAVE_VIEW": "Leave",
+          "OT_APPROVE": "OT",
+          "EMERGENCY_EDIT": "Urgent events",
+          "QUALIFICATION_VIEW": "Qualifications",
+          "LICENSE_NO_VIEW": "License numbers",
+          "MANPOWER_EDIT": "Manpower plan",
+          "TRANSFER_APPROVE": "Transfers",
+          "REPORT_VIEW": "Reports",
+          "AUDIT_VIEW": "Audit log",
+          "RULE_PROPOSE": "Rules",
+          "PRODUCTION_PLAN_IMPORT": "Import production plan",
+          "MANNING_EDIT": "Manning standards",
+          "ROLE_ASSIGN": "Roles and access"
+        },
+        "acting": "Acting roles and requests",
+        "actingHint": "Permanent roles come from SSO. Acting roles are given here, with an end date and approval by another person.",
+        "add": "Give a role",
+        "none": "No acting roles",
+        "person": "Person",
+        "role": "Role",
+        "stations": "Stations",
+        "dates": "Dates",
+        "status": "Status",
+        "actingTag": "Acting",
+        "allStations": "All stations",
+        "noEnd": "no end date",
+        "state": {
+          "ACTIVE": "Active",
+          "PENDING_APPROVAL": "Waiting for approval"
+        },
+        "revoke": "Remove",
+        "revokeTitle": "Remove {role} from {name}?",
+        "users": "Users",
+        "search": "Search name or employee no.",
+        "allRoles": "All roles",
+        "noUsers": "No users match",
+        "editTitle": "Edit role of {name}",
+        "needsApproval": "Another person has to approve this before it takes effect.",
+        "isActing": "Acting role (temporary)",
+        "from": "From",
+        "to": "Until",
+        "sent": "Sent for approval"
+      },
+      "sync": {
+        "hint": "Data is fixed in the system it comes from, not here.",
+        "recheck": "Check again",
+        "checking": "Checked again",
+        "source": {
+          "AOG": "AOG",
+          "COMMERCIAL": "Commercial",
+          "QA": "QA",
+          "HUMAN_OS": "Human OS",
+          "TRAINING": "Training",
+          "MRO": "MRO",
+          "PLATFORM": "Roster"
+        },
+        "feed": {
+          "FLIGHT_SCHEDULE": "Flight schedule",
+          "PRODUCTION_PLAN": "Production plan",
+          "LICENSES": "Licenses and authorizations",
+          "STAFF_AND_SHIFTS": "Staff and shifts",
+          "COURSES": "Courses",
+          "SIGN_OFFS": "Sign-offs"
+        },
+        "direction": {
+          "INBOUND": "receives",
+          "OUTBOUND": "sends",
+          "BOTH": "receives and sends"
+        },
+        "status": {
+          "OK": "Up to date",
+          "STALE": "Out of date",
+          "ERROR": "Error",
+          "NOT_CONNECTED": "Not connected"
+        },
+        "received": "Last received {time}",
+        "never": "Nothing received yet",
+        "sent": "Last sent {time} · {ref}",
+        "stale": "{feed}: last received {time}",
+        "impact": {
+          "FLIGHTS_AFFECTED": "Affects {count} flights",
+          "MISMATCH_WITH_AOG": "{count} differences from AOG",
+          "RECENCY_NOT_AVAILABLE": "Recency cannot be shown",
+          "NOT_COUNTED_AS_CS": "Not counted as CS for {airline}, on {count} flights",
+          "NOT_AUTO_ASSIGNED": "{count} flights cannot be assigned automatically",
+          "WRONG_MANNING": "The wrong manning standard may be used",
+          "COUNTED_TWICE": "{count, plural, one {# person is} other {# people are}} counted twice",
+          "CANNOT_ROSTER": "Cannot be put on a roster",
+          "SHOWN_AS_ID": "Shown as an ID instead of a name",
+          "HOURS_DIFFER": "Hours differ between the systems",
+          "EXPIRY_UNKNOWN": "No expiry warning can be given"
+        },
+        "issues": "{count, plural, one {# problem} other {# problems}}",
+        "issuesTitle": "Data problems",
+        "all": "All",
+        "thisWeek": "Affects this week",
+        "thisWeekTag": "affects this week",
+        "hideResolved": "Hide fixed",
+        "none": "No data problems",
+        "problem": "Problem",
+        "effect": "Effect",
+        "owner": "Owner",
+        "found": "Found",
+        "state": "Status",
+        "issueStatus": {
+          "OPEN": "Open",
+          "NOTIFIED": "Owner told",
+          "RESOLVED": "Fixed"
+        },
+        "fixed": "Fixed at the source, waiting for a check",
+        "open": "Open",
+        "issue": {
+          "CUSTOMER_AUTH_WITHOUT_TYPE_RATING": "{name} has {airline} authorization but no {type} rating",
+          "FLIGHT_WITHOUT_AIRCRAFT_TYPE": "{count} flights have no aircraft type",
+          "FLIGHT_CODE_AIRLINE_MISMATCH": "{flight} does not match airline {airline}",
+          "DUPLICATE_STAFF": "{name} is listed twice",
+          "STAFF_WITHOUT_STATION": "{count} people have no station",
+          "STAFF_WITHOUT_NAME": "{count} people have no name",
+          "ROSTER_MISMATCH_HUMAN_OS": "{count, plural, one {# roster differs} other {# rosters differ}} from Human OS",
+          "TRAINING_WITHOUT_EXPIRY": "{count} courses have no expiry date"
+        },
+        "team": {
+          "QA": "QA",
+          "FLIGHT_FEED": "Flight feed team",
+          "HR": "HR",
+          "TRAINING": "Training",
+          "PLANNING": "Planning"
+        },
+        "fixAtSource": "{team} fixes this in their system.",
+        "link": {
+          "STAFF": "Open staff profile",
+          "FLIGHTS": "Open flights"
+        },
+        "message": "Message or note",
+        "addNote": "Add note",
+        "notify": "Tell {team}",
+        "notified": "Owner told",
+        "history": "History",
+        "historyAction": {
+          "DETECTED": "Found",
+          "NOTIFIED": "Owner told",
+          "NOTE": "Note",
+          "FIXED_AT_SOURCE": "Fixed at the source",
+          "RESOLVED": "Fixed"
+        }
+      },
+      "notify": {
+        "channels": "Messages and channels",
+        "lineHint": "LINE is not connected yet. Until it is, the duty engineer sends LINE messages by hand.",
+        "message": "Message",
+        "channel": {
+          "EMAIL": "Email",
+          "CALENDAR": "Calendar",
+          "WEB": "My Work",
+          "LINE": "LINE",
+          "PHONE": "Phone"
+        },
+        "relay": "Duty engineer relays",
+        "ack": "Acknowledge",
+        "byHand": "By hand",
+        "minutes": "minutes",
+        "type": {
+          "ROSTER_PUBLISHED": "Roster published",
+          "ROSTER_CHANGED_AFTER_PUBLISH": "Roster changed after publishing",
+          "FLIGHT_ASSIGNMENT_CHANGED": "Flight assignment changed",
+          "FLIGHT_NOT_SERVICED": "Flight not serviced",
+          "OPEN_SHIFT_AVAILABLE": "Open shift available",
+          "URGENT_CALLOUT": "Urgent call",
+          "QUALIFICATION_EXPIRING": "Qualification expiring"
+        },
+        "to": {
+          "ALL_STATION_STAFF": "Everyone at the station",
+          "AFFECTED_STAFF": "People affected",
+          "ASSIGNED_STAFF": "People assigned",
+          "ELIGIBLE_STAFF": "People who can take it",
+          "SELECTED_STAFF": "People chosen",
+          "STAFF_SM_TRAINING": "The person, station manager and Training"
+        },
+        "escalation": "When nobody acknowledges",
+        "remind": "Remind the duty engineer after (minutes)",
+        "call": "For urgent calls, phone after (minutes)",
+        "quietFrom": "Quiet hours from",
+        "quietTo": "Quiet hours until",
+        "quietHint": "Only urgent calls are sent during quiet hours.",
+        "history": "Messages at {station}",
+        "date": "Date",
+        "none": "No messages on this day",
+        "time": "Time",
+        "person": "To",
+        "sentBy": "Sent by",
+        "noAck": "Not needed",
+        "waiting": "Waiting",
+        "kind": {
+          "NOTIFIED": "Told",
+          "CALLED": "Called",
+          "ARRIVED": "Arrived"
+        },
+        "manualTitle": "Tell {name} by hand",
+        "manualHint": "Send this text yourself, then record it here.",
+        "copy": "Copy text",
+        "copied": "Copied",
+        "copyFailed": "Could not copy. Select the text and copy it yourself.",
+        "via": "How",
+        "what": "What happened",
+        "note": "Note",
+        "record": "Record",
+        "recorded": "Recorded"
+      },
+      "glossary": {
+        "search": "Search words",
+        "owner": "Kept by {owner} · updated {date}",
+        "sections": "Sections",
+        "none": "No words match",
+        "pending": "{owner} to confirm",
+        "colors": "Colours",
+        "color": {
+          "ok": "Green",
+          "attention": "Orange",
+          "problem": "Red",
+          "info": "Blue",
+          "external": "Purple",
+          "neutral": "Grey"
+        },
+        "colorText": {
+          "ok": "Done or passed",
+          "attention": "Needs attention, or waiting for approval",
+          "problem": "Blocked or short of people",
+          "info": "Information, or in progress",
+          "external": "Waiting for others, or done by hand",
+          "neutral": "Nothing to do"
+        }
+      }
+    }
   }
 }

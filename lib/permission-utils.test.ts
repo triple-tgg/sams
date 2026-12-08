@@ -130,4 +130,24 @@ describe("route permissions", () => {
         const amo = buildPermissionIndex([item("MASTER_DATA_DEPARTMENT_AMO145", { canView: true })]);
         expect(canAccessRoute(amo, "/master-data/department-amo145")).toBe(true);
     });
+
+    it("maps Roster Platform pages to their own codes, more specific paths first", () => {
+        expect(findRoutePermission("/roster/today")?.menuCodes).toBe(MENU.ROSTER_TODAY);
+        expect(findRoutePermission("/roster/flights")?.menuCodes).toBe(MENU.FLIGHT_ROSTER);
+        expect(findRoutePermission("/roster/reports/audit")?.menuCodes).toBe(MENU.ROSTER_AUDIT_LOG);
+        expect(findRoutePermission("/roster/reports/ot")?.menuCodes).toBe(MENU.ROSTER_REPORTS);
+        expect(findRoutePermission("/roster/settings/roles")?.menuCodes).toBe(MENU.ROSTER_ROLES);
+        expect(findRoutePermission("/roster/settings/rules")?.menuCodes).toBe(MENU.ROSTER_SETTINGS);
+    });
+
+    it("opens a staff profile with any one of the staff or qualification codes (anyOf)", () => {
+        const mechOnly = buildPermissionIndex([
+            item("CERTIFYING_STAFF", { canView: false }),
+            item("MECH_STAFF", { canView: true }),
+        ]);
+        expect(canAccessRoute(mechOnly, "/roster/staff/2001")).toBe(true);
+
+        const none = buildPermissionIndex([item("CERTIFYING_STAFF", { canView: false })]);
+        expect(canAccessRoute(none, "/roster/staff/2001")).toBe(false);
+    });
 });

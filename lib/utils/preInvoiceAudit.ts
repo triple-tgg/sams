@@ -36,14 +36,15 @@ export function getPreInvoiceThfStatus(
 }
 
 type ContractOnlyField = "disbursement" | "escalation" | "latePenalty";
-type PricingField = keyof PreInvoiceRateFields | ContractOnlyField;
+export type PricingField = keyof PreInvoiceRateFields | ContractOnlyField;
 
 interface RateDefinition {
     key: PricingField;
     label: string;
 }
 
-const RATE_GROUPS: { title: string; rates: RateDefinition[] }[] = [
+/** Rate labels grouped as on the contract pricing form; also used by the contract change log. */
+export const RATE_GROUPS: { title: string; rates: RateDefinition[] }[] = [
     {
         title: "Transit Checks - With Certificate",
         rates: [

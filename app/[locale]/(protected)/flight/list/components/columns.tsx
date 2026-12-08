@@ -35,6 +35,65 @@ interface FlightActionsMenuProps {
   onDelete?: (flight: FlightItem) => void;
 }
 
+interface ThfStatusButtonProps {
+  flight: FlightItem;
+  isLocked: boolean;
+  isLockedFromEdit: boolean;
+  onPreviewTHF?: (flight: FlightItem) => void;
+}
+
+/** THF status icon. Opens the THF preview when the user can view THFs. */
+function ThfStatusButton({ flight, isLocked, isLockedFromEdit, onPreviewTHF }: ThfStatusButtonProps) {
+  const thfPerm = useMenuPermission(MENU.THF);
+  const isDone = flight.state === "save" || flight.state === "submitted";
+  const canPreview = !!onPreviewTHF && thfPerm.canView && flight.statusObj?.code !== "Cancel";
+
+  const label = isLocked
+    ? `Locked (THF:${flight.thfNumber})`
+    : isLockedFromEdit
+      ? `Mapped – Pre-Invoice issued (THF:${flight.thfNumber})`
+      : isDone
+        ? `Done (THF:${flight.thfNumber})`
+        : `Draft (THF:${flight.thfNumber})`;
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            color="secondary"
+            aria-label={canPreview ? `Preview THF ${flight.thfNumber ?? ""}`.trim() : label}
+            className={clsx(
+              "h-8 w-8 disabled:opacity-100",
+              canPreview ? "cursor-pointer" : "cursor-default",
+              !isLockedFromEdit && isDone
+                ? "text-emerald-600 dark:text-emerald-500 hover:text-emerald-600"
+                : "text-muted-foreground"
+            )}
+            tabIndex={canPreview ? 0 : -1}
+            disabled={!canPreview}
+            onClick={() => onPreviewTHF?.(flight)}
+          >
+            {isLockedFromEdit ? (
+              <Lock className="h-4 w-4" />
+            ) : (
+              <FileCheck
+                className={clsx("h-4 w-4", isDone && "text-emerald-600 dark:text-emerald-500")}
+              />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {label}
+          {canPreview && <span className="block text-[10px] opacity-75">Click to preview</span>}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /** Row "..." menu. Each item is permission-gated; the whole button is hidden when no item is available. */
 function FlightActionsMenu({
   flight,
@@ -583,46 +642,12 @@ export function getFlightColumns({
             )}
 
             {!hideStatusActions && flight.state !== "plan" && !isRevisionRequired && !isPendingUnlock && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      color="secondary"
-                      className={clsx(
-                        "h-8 w-8 cursor-default",
-                        !isLockedFromEdit && (flight.state === "save" || flight.state === "submitted")
-                          ? "text-emerald-600 dark:text-emerald-500 hover:text-emerald-600 disabled:opacity-100"
-                          : "text-muted-foreground"
-                      )}
-                      tabIndex={-1}
-                      disabled
-                    >
-                      {isLockedFromEdit ? (
-                        <Lock className="h-4 w-4" />
-                      ) : (
-                        <FileCheck
-                          className={clsx(
-                            "h-4 w-4",
-                            (flight.state === "save" || flight.state === "submitted") &&
-                            "text-emerald-600 dark:text-emerald-500"
-                          )}
-                        />
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {isLocked
-                      ? `Locked (THF:${flight.thfNumber})`
-                      : isLockedFromEdit
-                        ? `Mapped – Pre-Invoice issued (THF:${flight.thfNumber})`
-                        : (flight.state === "save" || flight.state === "submitted")
-                          ? `Done (THF:${flight.thfNumber})`
-                          : `Draft (THF:${flight.thfNumber})`}
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <ThfStatusButton
+                flight={flight}
+                isLocked={isLocked}
+                isLockedFromEdit={isLockedFromEdit}
+                onPreviewTHF={onPreviewTHF}
+              />
             )}
 
             <FlightActionsMenu

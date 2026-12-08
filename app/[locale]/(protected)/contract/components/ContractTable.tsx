@@ -15,7 +15,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Eye, Pencil, Trash2, CheckCircle2, XCircle, AlertTriangle, Clock } from "lucide-react";
+import { MoreHorizontal, Eye, Pencil, Trash2, CheckCircle2, XCircle, AlertTriangle, Clock, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Contract } from "./types";
 import { getContractExpiryWarning } from "@/lib/utils/contractExpiry";
@@ -27,6 +27,8 @@ interface ContractTableProps {
     onView?: (contract: Contract) => void;
     onEdit?: (contract: Contract) => void;
     onDelete?: (contract: Contract) => void;
+    /** Opens the change log page; view access to Contract is enough. */
+    onViewLog?: (contract: Contract) => void;
 }
 
 const formatDate = (dateString: string) => {
@@ -70,6 +72,7 @@ export const ContractTable = ({
     onView,
     onEdit,
     onDelete,
+    onViewLog,
 }: ContractTableProps) => {
     return (
         <Table>
@@ -148,6 +151,15 @@ export const ContractTable = ({
                                                     <Eye className="h-4 w-4 mr-2" />
                                                     View
                                                 </DropdownMenuItem>
+                                                {onViewLog && (
+                                                    <DropdownMenuItem
+                                                        className="cursor-pointer"
+                                                        onClick={() => onViewLog(contract)}
+                                                    >
+                                                        <History className="h-4 w-4 mr-2" />
+                                                        View Log
+                                                    </DropdownMenuItem>
+                                                )}
                                                 <PermissionActionGuard menuCode={MENU.CONTRACT} action="canEdit">
                                                     <DropdownMenuItem
                                                         className="cursor-pointer"
