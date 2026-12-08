@@ -1020,10 +1020,11 @@ mockRoute("POST", "/roster/summary", ({ body }) => {
   } satisfies T.RosterSummary);
 });
 
+// Also takes the report exports (06 R-14), which name a reportCode
 mockRoute("POST", "/roster/exports", ({ body }) => {
   const q = body as T.ExportRequest;
   const exportId = nextId();
-  const job: T.ExportJob = { exportId, status: "QUEUED", fileName: `Roster_${q.stationCode}_${q.from.slice(0, 7)}_${q.language}.${q.format.toLowerCase()}`, warnings: q.to >= todayBkk() ? ["PERIOD_NOT_CLOSED"] : [] };
+  const job: T.ExportJob = { exportId, status: "QUEUED", fileName: body.reportCode ? `${body.reportCode}_${body.lang}.${body.format.toLowerCase()}` : `Roster_${q.stationCode}_${q.from.slice(0, 7)}_${q.language}.${q.format.toLowerCase()}`, warnings: !body.reportCode && q.to >= todayBkk() ? ["PERIOD_NOT_CLOSED"] : [] };
   exportsMap.set(exportId, { job, polls: 0 });
   return { ...mockOk({ exportId, status: "QUEUED" }), status: 202 };
 });
@@ -1255,3 +1256,7 @@ mockRoute("GET", "/roster/shift-edit-summaries", ({ query }) => {
 
 /** For the Requests mock, which reads and changes the same roster */
 export const scheduleMock = { codeAt, effective, leaveOf, coverage, hoursOf, checkDay, evaluate, save, item, result, shiftOf, periodOn, rotationOf, bookings, periods };
+
+/** For the Auto-roster mock, which builds versions of these rosters */
+export const autoRosterMock = { ME, periods, periodById, working, codeAt, checkDay, key, nextId, pushVersion, metrics, noNight, effective, leaveOf, rotationOf, result, item, can, isDraft: (p: MPeriod) => p.status === "DRAFT" };
+export type MockPeriod = MPeriod;

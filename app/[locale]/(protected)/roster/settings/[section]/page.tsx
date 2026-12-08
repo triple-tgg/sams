@@ -7,6 +7,7 @@ import { Settings } from "lucide-react";
 import { RosterPageShell } from "@/components/roster";
 import { RosterPlaceholderPage } from "@/components/roster/RosterPlaceholderPage";
 import { ROSTER_SETTINGS_SECTIONS, findSection } from "@/lib/roster/sections";
+import { CountriesPage } from "../_shared/CountriesPage";
 import { DataSyncPage } from "../_shared/DataSyncPage";
 import { GlossaryPage } from "../_shared/GlossaryPage";
 import { HolidaysPage } from "../_shared/HolidaysPage";
@@ -24,14 +25,15 @@ const PAGES: Record<string, ComponentType> = {
   manning: ManningPage,
   holidays: HolidaysPage,
   stations: StationsPage,
+  countries: CountriesPage,
   "data-sync": DataSyncPage,
   notifications: NotificationsPage,
   glossary: GlossaryPage,
 };
 /** Pages that do not follow the station picked in the header */
-const NO_STATION = ["holidays", "stations", "data-sync", "glossary"];
+const NO_STATION = ["holidays", "stations", "countries", "data-sync", "glossary"];
 
-// Slugs come from ROSTER_SETTINGS_SECTIONS; "countries" stays a placeholder until plan step 7.
+// Slugs come from ROSTER_SETTINGS_SECTIONS.
 // /roster/settings/roles is its own page (ROSTER_ROLES), so it never reaches this route.
 export default function RosterSettingsPage() {
   const { section: slug } = useParams<{ section: string }>();

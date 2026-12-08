@@ -31,7 +31,7 @@ const TEMPLATES: T.RuleTemplate[] = [
   tpl("NORMAL_HOURS_OT_THRESHOLD", [p("dailyMin", "MIN"), p("weeklyMin", "MIN")], ["CALCULATE"]),
   { ...tpl("TIERED_BREAK", []), isAvailable: false },
 ];
-const SETS: T.RuleSet[] = [
+export const SETS: T.RuleSet[] = [
   { ruleSetId: 1, code: "ORG", layer: "ORG", name: "Company (IFA)", status: "ACTIVE" },
   { ruleSetId: 2, code: "TH", layer: "COUNTRY", name: "Thailand", status: "ACTIVE" },
   { ruleSetId: 3, code: "JP", layer: "COUNTRY", name: "Japan", status: "DRAFT" },
@@ -41,6 +41,11 @@ interface M {
   versions: T.Rule[]; // newest first
 }
 const rules: M[] = [];
+/** Number in the active rule of a set, or null */
+export const mockRuleValue = (ruleSetId: number, code: string, param: string) => {
+  const v = rules.find((m) => m.versions[0].ruleSetId === ruleSetId && m.versions[0].code === code)?.versions.find((x) => x.status === "ACTIVE")?.params[param];
+  return typeof v === "number" ? v : null;
+};
 let ruleSeq = 0;
 const add = (ruleSetId: number, code: string, template: string, params: T.Params, refs: [string, T.Params][], ownerRole: T.RuleOwner, extra: Partial<T.Rule> = {}) => {
   const r: T.Rule = { ruleId: 20 + ruleSeq++, code, name: code, template, kind: "HARD", params, action: "BLOCK", ruleSetId, sourceRef: refs[0][0], references: refs.map(([ref, q]) => ({ ref, params: q })), ownerRole, effectiveFrom: "2026-12-01", version: 1, status: "ACTIVE", isEnabled: true, approvedBy: OTHER, approvedAt: "2026-11-19T04:00:00Z", rowVersion: 1, ...extra };

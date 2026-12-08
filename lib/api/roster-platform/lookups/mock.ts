@@ -1,5 +1,6 @@
 // Mock lookups and search (mock mode only). Names are made up.
 import { mockOk, mockRoute } from "../common/mockServer";
+import { allStaff } from "../flight-roster/mockData";
 import type { ReasonCode, SearchHit } from "./api";
 
 const REASONS: Record<string, ReasonCode[]> = {
@@ -49,6 +50,13 @@ const REASONS: Record<string, ReasonCode[]> = {
     { code: "LEFT_POSITION", label: "Left the position", requiresText: false },
     { code: "OTHER", label: "Other", requiresText: true },
   ],
+  MANPOWER_DECISION: [
+    { code: "BUDGET", label: "Budget", requiresText: false },
+    { code: "AWAITING_SCHEDULE", label: "Waiting for the flight schedule", requiresText: false },
+    { code: "SHIFT_LIMIT", label: "13-hour shift limit", requiresText: false },
+    { code: "POLICY", label: "Management policy", requiresText: false },
+    { code: "OTHER", label: "Other", requiresText: true },
+  ],
   EVENT_CLOSE: [
     { code: "RESOLVED", label: "Work finished", requiresText: false },
     { code: "NO_STAFF", label: "No staff found", requiresText: false },
@@ -58,9 +66,6 @@ const REASONS: Record<string, ReasonCode[]> = {
 };
 
 const HITS: SearchHit[] = [
-  { kind: "STAFF", id: "2001", title: "Thanakorn S.", subtitle: "CS · B1 · BKK", stationCode: "BKK", href: "/roster/staff/2001" },
-  { kind: "STAFF", id: "2002", title: "Pimchanok R.", subtitle: "Mech · HKT", stationCode: "HKT", href: "/roster/staff/2002" },
-  { kind: "LICENSE", id: "AMEL-1234", title: "AMEL 1234", subtitle: "Thanakorn S. · B1", href: "/roster/staff/2001" },
   {
     kind: "FLIGHT",
     id: "PR730",
@@ -83,5 +88,6 @@ mockRoute("GET", "/roster/lookups/reason-codes", ({ query }) => mockOk(REASONS[q
 mockRoute("GET", "/roster/search", ({ query }) => {
   const q = (query.q ?? "").trim().toLowerCase();
   if (!q) return mockOk([]);
-  return mockOk(HITS.filter((h) => `${h.id} ${h.title} ${h.subtitle ?? ""}`.toLowerCase().includes(q)));
+  const people = allStaff().map((s): SearchHit => ({ kind: "STAFF", id: String(s.staffId), title: s.nameEn, subtitle: [s.employeeNo, s.position, s.licenseNo, s.stationCode].filter(Boolean).join(" · "), stationCode: s.stationCode, href: `/roster/staff/${s.staffId}` }));
+  return mockOk([...people, ...HITS].filter((h) => `${h.id} ${h.title} ${h.subtitle ?? ""}`.toLowerCase().includes(q)).slice(0, 20));
 });

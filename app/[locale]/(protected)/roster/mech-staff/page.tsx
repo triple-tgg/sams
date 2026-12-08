@@ -1,8 +1,14 @@
-'use client';
+"use client";
 
-import CertifyingStaffView from '../certifying-staff/CertifyingStaffView';
+/**
+ * Mech Staff (plan step 5). Until the backend has the new staff endpoints, the new screen shows only with
+ * sample data (NEXT_PUBLIC_ROSTER_MOCK=1) or NEXT_PUBLIC_ROSTER_STAFF=1. Without them, and with
+ * ?live=1, the page is the current one with real data.
+ */
+import { NewStaffPage } from "../staff/_shared/NewStaffPage";
+import CertifyingStaffView from "../certifying-staff/CertifyingStaffView";
+import { MechStaffBoard } from "./_shared/MechStaffBoard";
 
-/** Roster > Mech Staff — AMEL matrix only (no Aircraft Licence tab). */
-export default function MechStaffPage() {
-    return <CertifyingStaffView variant="mech" />;
+export default function Page() {
+  return <NewStaffPage pageKey="mechStaff" board={<MechStaffBoard />} current={<CertifyingStaffView variant="mech" />} />;
 }

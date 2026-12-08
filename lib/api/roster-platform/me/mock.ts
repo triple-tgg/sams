@@ -40,9 +40,10 @@ export const MOCK_ME: RosterMe = {
     { code: "RULE_PROPOSE", stationCodes: ["*"] },
     { code: "RULE_APPROVE", stationCodes: ["*"], ownerRoles: ["PLANNING"] },
     // Settings: the demo user holds more than a real planner would, so every button can be reviewed
-    ...["SOFT_WEIGHT_EDIT", "SHIFT_SETUP_EDIT", "SHIFT_CODE_APPROVE", "TEAM_EDIT", "MANNING_EDIT", "MANNING_APPROVE", "HOLIDAY_SETTING_EDIT", "STATION_PROFILE_EDIT", "COUNTRY_EDIT", "STATION_ACTIVATE", "ROLE_ASSIGN", "ROLE_APPROVE", "DATA_ISSUE_NOTIFY", "NOTIFICATION_SETTING_EDIT", "NOTIFICATION_MANUAL_RECORD"].map((code) => ({ code, stationCodes: ["*"] })),
+    ...["SOFT_WEIGHT_EDIT", "SHIFT_SETUP_EDIT", "SHIFT_CODE_APPROVE", "TEAM_EDIT", "MANNING_EDIT", "MANNING_APPROVE", "HOLIDAY_SETTING_EDIT", "STATION_PROFILE_EDIT", "COUNTRY_EDIT", "EMPLOYMENT_GROUP_EDIT", "STATION_ACTIVATE", "ROLE_ASSIGN", "ROLE_APPROVE", "DATA_ISSUE_NOTIFY", "NOTIFICATION_SETTING_EDIT", "NOTIFICATION_MANUAL_RECORD"].map((code) => ({ code, stationCodes: ["*"] })),
     { code: "MANPOWER_EDIT", stationCodes: ["*"] },
     { code: "REPORT_VIEW", stationCodes: ["*"] },
+    { code: "REPORT_PERSONAL_VIEW", stationCodes: ["*"] },
     {
       code: "AUDIT_VIEW",
       stationCodes: ["*"],

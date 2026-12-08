@@ -555,3 +555,31 @@ export interface Glossary {
   updatedAt: string;
   sections: { key: string; title: Record<string, string>; entries: { key: string; anchor: string; term: Record<string, string>; definition: Record<string, string>; pending: { owner: string } | null }[] }[];
 }
+
+// ── Countries and employment groups (S-59–S-62) ────────────
+
+export interface Country {
+  code: string;
+  name: string;
+  timezone: string;
+  regulator: string;
+  privacyLaw: string;
+  laborRuleSet: { ruleSetId: number; status: RuleSet["status"]; summary: { normalDailyMin: number | null; normalWeeklyMin: number | null; otCap7dMin: number | null } } | null;
+  holidayCalendar: { calendarId: number; year: number; status: "IMPORTED" | "NOT_IMPORTED"; source: string } | null;
+  stationCodes: string[];
+  rowVersion: number;
+}
+export type CountryWrite = Pick<Country, "code" | "name" | "timezone" | "regulator" | "privacyLaw"> & { laborRuleSetId: number | null; rowVersion?: number };
+export interface EmploymentGroup {
+  id: number;
+  code: string;
+  name: string;
+  countryCode: string;
+  laborRuleSetId: number | null;
+  holidayCalendarId: number | null;
+  employerName?: string;
+  status: "ACTIVE" | "PENDING_DECISION";
+  staffCount: number;
+  rowVersion: number;
+}
+export type EmploymentGroupWrite = Omit<EmploymentGroup, "id" | "staffCount" | "rowVersion"> & { rowVersion?: number };

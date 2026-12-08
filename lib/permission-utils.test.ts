@@ -108,6 +108,7 @@ describe("route permissions", () => {
         expect(findRoutePermission("/flight/thf/create")?.menuCodes).toBe(MENU.THF);
         expect(findRoutePermission("/flight/list")?.menuCodes).toBe(MENU.FLIGHT_LIST);
         expect(findRoutePermission("/roster/manpower/planning")?.menuCodes).toBe(MENU.MANPOWER_ANALYSIS);
+        expect(findRoutePermission("/roster/manpower/planning/production-plan")?.menuCodes).toBe(MENU.MANPOWER_ANALYSIS);
     });
 
     it("returns null for unlisted routes", () => {

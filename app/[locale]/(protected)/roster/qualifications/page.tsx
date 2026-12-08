@@ -1,17 +1,16 @@
 "use client";
 
+/** Qualification Tracking (plan step 5) · ?tab=expiring|recency|training|pending */
+import { useTranslations } from "next-intl";
 import { BadgeCheck } from "lucide-react";
-import { RosterPlaceholderPage } from "@/components/roster/RosterPlaceholderPage";
+import { RosterPageShell } from "@/components/roster";
+import { TrackingBoard } from "./_shared/TrackingBoard";
 
-// Placeholder until plan step 5 builds this page (documents/roster-platform/01-analysis-and-plan.md §5)
 export default function Page() {
+  const t = useTranslations("RosterPlatform.pages.qualifications");
   return (
-    <RosterPlaceholderPage
-      pageKey="qualifications"
-      icon={<BadgeCheck className="h-5 w-5" />}
-      step={5}
-      prototype={["35", "35a", "35b", "35c", "4"]}
-      allowAllStations
-    />
+    <RosterPageShell icon={<BadgeCheck className="h-5 w-5" />} title={t("title")} subtitle={t("subtitle")} allowAllStations>
+      <TrackingBoard />
+    </RosterPageShell>
   );
 }

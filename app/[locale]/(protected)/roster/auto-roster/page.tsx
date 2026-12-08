@@ -1,9 +1,16 @@
 "use client";
 
+/** Auto-roster (plan step 7, prototype 3a): the list of runs, or one run with ?run= */
+import { useTranslations } from "next-intl";
 import { Wand2 } from "lucide-react";
-import { RosterPlaceholderPage } from "@/components/roster/RosterPlaceholderPage";
+import { RosterPageShell } from "@/components/roster";
+import { AutoRoster } from "./_shared/AutoRoster";
 
-// Placeholder until plan step 7 builds this page (documents/roster-platform/01-analysis-and-plan.md §5)
 export default function Page() {
-  return <RosterPlaceholderPage pageKey="autoRoster" icon={<Wand2 className="h-5 w-5" />} step={7} prototype={["3a"]} />;
+  const t = useTranslations("RosterPlatform.pages.autoRoster");
+  return (
+    <RosterPageShell icon={<Wand2 className="h-5 w-5" />} title={t("title")} subtitle={t("subtitle")} allowAllStations>
+      <AutoRoster />
+    </RosterPageShell>
+  );
 }

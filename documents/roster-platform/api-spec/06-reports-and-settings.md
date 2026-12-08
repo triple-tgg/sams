@@ -1346,7 +1346,21 @@ Body `{ "channel": "LINE"|"PHONE", "kind": "NOTIFIED"|"CALLED"|"ARRIVED", "at": 
 | S-64 | มี `canActivate`, `ruleSetId` | ใช้กับปุ่มเปิดใช้และคำขอแม่แบบกฎ |
 | บทบาท | ยังไม่มี endpoint ค้นหาผู้ใช้ หน้าเว็บค้นจาก S-69 | ควรเพิ่ม เพราะคนที่ยังไม่มีบทบาทจะค้นไม่พบ |
 
-ประวัติการแก้กฎจาก R-11 จะทำพร้อมรายงานในขั้น 6
+ประวัติการแก้กฎจาก R-11 ดูได้ที่ `/roster/reports/audit?cat=RULE`
+
+### 17.1 รายงานและ Audit Log (ขั้น 6)
+
+| จุด | หน้าเว็บใช้ |
+|---|---|
+| R-14, R-15 | `exportId` และสถานะ `READY` เหมือน export ของตาราง (ไม่ใช่ `jobId` / `DONE`) |
+| KPI | `value` เป็น null ได้ เมื่อแหล่งข้อมูลยังไม่เชื่อม |
+| R-01 | แถวลูกค้ามี `airlineName` |
+| R-03 | `perMonth[].aboveAverage` และ `excluded[].shortName` |
+| R-07, R-09 | แถวมีชื่อคนและสถานี |
+| R-10 | ชนิดใบอนุญาตมี `COMPANY_AUTH` |
+| R-11 | แถวมี `reasonRequired` เพื่อแยก "ไม่ต้องมีเหตุผล" กับ "ไม่ให้เหตุผล" |
+| R-13 | `confirmed.byName` |
+| R-16 – R-19 | `ownerName` |
 
 ## ภาคผนวก A · permission code (ใช้ใน `GET /roster/me`)
 `ROSTER_VIEW` `ROSTER_EDIT` `ROSTER_APPROVE` `ROSTER_PUBLISH` `ASSIGNMENT_EDIT` `ASSIGNMENT_CONFIRM` `FLIGHT_STATUS_EDIT` `THF_ATTACH` `FLIGHT_ADD_PLANNING` `SWAP_APPROVE` `OT_APPROVE` `EMERGENCY_EDIT` `ROSTER_CHANGE_REQUEST` `QUALIFICATION_VIEW` `LICENSE_NO_VIEW` `MANPOWER_EDIT` `TRANSFER_APPROVE` `REPORT_VIEW` `REPORT_PERSONAL_VIEW` (R-03, R-04, R-06) `AUDIT_VIEW` (+ `categories`) `RULE_PROPOSE` `RULE_APPROVE` (+ `ownerRoles`) `SOFT_WEIGHT_EDIT` `SHIFT_SETUP_EDIT` `SHIFT_CODE_APPROVE` `SHIFT_EXCEPTION_APPROVE` (+ `reasonCodes`) `TEAM_EDIT` `MANNING_EDIT` `MANNING_APPROVE` `HOLIDAY_SETTING_EDIT` `STATION_PROFILE_EDIT` `COUNTRY_EDIT` `EMPLOYMENT_GROUP_EDIT` `STATION_SETUP_STEP` (+ `steps`) `STATION_ACTIVATE` `ROLE_ASSIGN` `ROLE_APPROVE` `DATA_ISSUE_NOTIFY` `NOTIFICATION_SETTING_EDIT` `NOTIFICATION_MANUAL_RECORD` `PRODUCTION_PLAN_IMPORT`

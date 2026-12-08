@@ -274,24 +274,27 @@ function TemplateRequest({ setup, onClose }: { setup: StationSetup; onClose: () 
   );
 }
 
-function NewStation({ onClose, onDone }: { onClose: () => void; onDone: (code: string) => void }) {
+export function NewStation({ onClose, onDone }: { onClose: () => void; onDone: (code: string) => void }) {
   const t = useTranslations("RosterPlatform.settings.stations");
   const ts = useTranslations("RosterPlatform.settings");
-  const country = useCodeLabel("country");
   const { stations } = useRosterContext();
-  const countries = [...new Set(stations.map((s) => s.countryCode))];
-  const zones = [...new Set(stations.map((s) => s.timezone))];
-  const zoneOf = (c: string) => stations.find((s) => s.countryCode === c)?.timezone ?? zones[0];
-  const [f, setF] = useState({ stationCode: "", name: "", countryCode: countries[0], timezone: zoneOf(countries[0]), goLiveDate: "" });
+  const q = useSettings(["countries"], api.searchCountries);
+  const countries = q.data ?? [];
+  const zones = [...new Set([...countries.map((c) => c.timezone), ...stations.map((s) => s.timezone)])];
+  const zoneOf = (c: string) => countries.find((x) => x.code === c)?.timezone ?? zones[0] ?? "";
+  // Empty until the user picks: the first country and its time zone are then used
+  const [v, setF] = useState({ stationCode: "", name: "", countryCode: "", timezone: "", goLiveDate: "" });
+  const countryCode = v.countryCode || (countries[0]?.code ?? "");
+  const f = { ...v, countryCode, timezone: v.timezone || zoneOf(countryCode) };
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const taken = stations.some((s) => s.code === f.stationCode);
   const create = useSave(() => api.createStationSetup(f));
   return (
-    <Modal title={t("add")} description={t("addHint")} onClose={onClose} footer={<><CancelButton onClick={onClose} /><Button type="button" size="md" disabled={!/^[A-Z]{3}$/.test(f.stationCode) || taken || !f.name.trim() || !f.goLiveDate || create.pending} onClick={() => create.save(undefined, (r) => onDone(r.stationCode))}>{ts("create")}</Button></>}>
+    <Modal title={t("add")} description={t("addHint")} onClose={onClose} footer={<><CancelButton onClick={onClose} /><Button type="button" size="md" disabled={!/^[A-Z]{3}$/.test(f.stationCode) || taken || !f.name.trim() || !f.countryCode || !f.goLiveDate || create.pending} onClick={() => create.save(undefined, (r) => onDone(r.stationCode))}>{ts("create")}</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("code")} required><input maxLength={3} value={f.stationCode} onChange={(e) => set({ stationCode: e.target.value.toUpperCase() })} className={fieldClass} /></Field>
         <Field label={t("name")} required><input value={f.name} onChange={(e) => set({ name: e.target.value })} className={fieldClass} /></Field>
-        <Field label={t("country")}><select value={f.countryCode} onChange={(e) => set({ countryCode: e.target.value, timezone: zoneOf(e.target.value) })} className={fieldClass}>{countries.map((c) => <option key={c} value={c}>{country(c)}</option>)}</select></Field>
+        <Field label={t("country")}><select value={f.countryCode} onChange={(e) => set({ countryCode: e.target.value, timezone: zoneOf(e.target.value) })} className={fieldClass}>{countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
         <Field label={t("timezone")}><select value={f.timezone} onChange={(e) => set({ timezone: e.target.value })} className={fieldClass}>{zones.map((z) => <option key={z}>{z}</option>)}</select></Field>
         <Field label={t("goLive")} required><input type="date" value={f.goLiveDate} onChange={(e) => set({ goLiveDate: e.target.value })} className={fieldClass} /></Field>
       </div>

@@ -83,6 +83,12 @@ export const saveSetupStep = (code: string, stepNo: number, body: { notes: strin
 export const actOnSetupStep = (code: string, stepNo: number, action: "submit" | "approve" | "reopen", reason?: Reason) => rosterPost<T.StationSetup>(`/roster/station-setups/${code}/steps/${stepNo}/${action}`, { reason });
 export const activateStation = (code: string) => rosterPost<{ completeness: T.StationSetup["completeness"] }>(`/roster/station-setups/${code}/activate`, { dryRun: false });
 
+// S-59–S-62 countries and employment groups
+export const searchCountries = () => rosterPost<T.Country[]>("/roster/countries/search", {});
+export const saveCountry = (isNew: boolean, body: T.CountryWrite) => (isNew ? rosterPost<T.Country>("/roster/countries", body) : rosterPut<T.Country>(`/roster/countries/${body.code}`, body));
+export const searchEmploymentGroups = () => rosterPost<T.EmploymentGroup[]>("/roster/employment-groups/search", {});
+export const saveEmploymentGroup = (id: number | null, body: T.EmploymentGroupWrite) => (id ? rosterPut<T.EmploymentGroup>(`/roster/employment-groups/${id}`, body) : rosterPost<T.EmploymentGroup>("/roster/employment-groups", body));
+
 // S-68–S-72 roles
 export const getPermissionMatrix = () => rosterGet<T.PermissionMatrix>("/roster/roles/permission-matrix");
 export const searchRoleAssignments = (body: { q: string; roles: string[]; stationCodes: string[] }) => rosterPost<T.RoleAssignment[]>("/roster/role-assignments/search", { ...body, includeActing: true, statuses: ["ACTIVE", "PENDING_APPROVAL"], page: 1, perPage: 200 });

@@ -1131,3 +1131,21 @@ ComparisonStatus = "ENOUGH" | "TIGHT" | "SHORT" | "NO_MINIMUM";
 | Q14 | | Training | API ตารางรอบอบรม (LMS) มี session id, ผู้ลงทะเบียน, สถานี หรือไม่ · `/staffs/{id}/trainings/dashboard` เป็นข้อมูล LMS จริงหรือไม่ |
 | Q15 | | ผู้ใช้ / PO | หน้า `aircraft-type-summary` เดิมยังต้องมีแยก หรือรวมเข้าแท็บภาพรวม 13B (ใช้ endpoint เดียวกันแล้ว) |
 | Q16 | | Planning | badge "ติดตามคุณสมบัติ 4" ใน sidebar หมายถึงจำนวนอะไร (จำนวนแท็บที่มีงาน, หรือรายการที่ต้องทำของผู้ใช้) |
+
+---
+
+## 10. ส่วนที่หน้าเว็บใช้ต่างจากสเปก (ขั้น 5)
+
+backend ควรทำตามตารางนี้ หรือแจ้งให้แก้หน้าเว็บ
+
+| เรื่อง | ที่หน้าเว็บใช้ |
+|---|---|
+| Export (C8) | คืนลิงก์ `{ fileUrl, fileName }` ไม่ใช่ stream |
+| `cs-candidates` | แต่ละคนมี `noticeState` เพื่อแสดงว่าแจ้ง QA แล้วหรือยัง |
+| แผนอบรม (training plan) | `responseData` = `{ items, unregistered }` |
+| แจ้งเจ้าของข้อมูล `dryRun` | ได้ status `PREVIEW` |
+| alert `CRS_SUSPENDED` ในโปรไฟล์ | มี `trainingCode` และ `renewal` เพิ่ม |
+| readiness ของการย้ายสถานี | ค่าที่ใช้แสดงอยู่ใน `params` |
+| รายการรอยืนยัน (pending) | มี `refType` |
+| `airlineDetail.followUps` | เป็น `null` ได้ เมื่อผู้ใช้ไม่มีสิทธิ์เห็นชื่อ |
+| ประวัติคุณสมบัติ (history) | แต่ละแถวมี `item` |

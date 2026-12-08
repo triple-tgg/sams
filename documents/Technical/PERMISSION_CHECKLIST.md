@@ -60,21 +60,21 @@
 | HR · Document Verification | `MENU.HR_DOCUMENT_VERIFICATION` | ✅ | ✅ | ✅ |
 | HR · Workload | `MENU.HR_WORKLOAD` | ✅ | ⚪ | ✅ |
 | Roster · Flight Roster | `MENU.FLIGHT_ROSTER` | ✅ | ✅ | ✅ |
-| Roster · Certifying Staff / Mech Staff / A/C Type Summary | `MENU.CERTIFYING_STAFF` / `MECH_STAFF` / `AIRCRAFT_TYPE_SUMMARY` | ✅ | ⚪ | ✅ |
+| Roster · Certifying Staff / Mech Staff / A/C Type Summary | `MENU.CERTIFYING_STAFF` / `MECH_STAFF` / `AIRCRAFT_TYPE_SUMMARY` | ✅ | ✅ (A/C Type Summary ⚪) | ✅ |
 | Roster · Manpower Planning | `MENU.MANPOWER_ANALYSIS` | ✅ | ✅ | ✅ |
 | Roster · Manpower Scheduling | `MENU.MANPOWER_ANALYSIS` | ✅ | ✅ | ✅ |
 | Roster · Today | `MENU.ROSTER_TODAY` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | Roster · My Work | `MENU.ROSTER_MY_WORK` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | Roster · Flight Roster (New) `/roster/flights` | `MENU.FLIGHT_ROSTER` (code เดิม) | ✅ | ✅ | ✅ |
 | Roster · Work Schedule | `MENU.ROSTER_SCHEDULE` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Auto-roster | `MENU.ROSTER_AUTO_ROSTER` | ✅ | ⚪ | 🟡 staging มีแล้ว · production รอ SQL |
+| Roster · Auto-roster | `MENU.ROSTER_AUTO_ROSTER` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | Roster · Draft & Publish | `MENU.ROSTER_PUBLISH` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | Roster · Requests & Events | `MENU.ROSTER_REQUESTS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Qualification Tracking | `MENU.ROSTER_QUALIFICATIONS` | ✅ | ⚪ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Staff Profile `/roster/staff/[id]` | `CERTIFYING_STAFF` หรือ `MECH_STAFF` หรือ `ROSTER_QUALIFICATIONS` (`anyOf`) | ✅ | ⚪ | ✅ |
-| Roster · Reports (Coverage, OT, Fairness, Fatigue, Qualifications) | `MENU.ROSTER_REPORTS` | ✅ | ⚪ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Audit Log | `MENU.ROSTER_AUDIT_LOG` (แยก เพราะมีข้อมูลส่วนบุคคล) | ✅ | ⚪ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Settings (10 หน้า · Countries รอขั้น 7) | `MENU.ROSTER_SETTINGS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
+| Roster · Qualification Tracking | `MENU.ROSTER_QUALIFICATIONS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
+| Roster · Staff Profile `/roster/staff/[id]` | `CERTIFYING_STAFF` หรือ `MECH_STAFF` หรือ `ROSTER_QUALIFICATIONS` (`anyOf`) | ✅ | ✅ | ✅ |
+| Roster · Reports (Coverage, OT, Fairness, Fatigue, Qualifications) | `MENU.ROSTER_REPORTS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
+| Roster · Audit Log | `MENU.ROSTER_AUDIT_LOG` (แยก เพราะมีข้อมูลส่วนบุคคล) | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
+| Roster · Settings (10 หน้า) | `MENU.ROSTER_SETTINGS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | Roster · Roles & Access | `MENU.ROSTER_ROLES` (แยก เพราะแก้สิทธิ์คนอื่นได้) | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | MD · Department | `MENU.MASTER_DATA_DEPARTMENT` | ✅ | ✅ | ✅ |
 | MD · Department AMO145 | `MENU.MASTER_DATA_DEPARTMENT_AMO145` | ✅ | ✅ | ✅ |
@@ -199,10 +199,10 @@
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
 |---|---|---|---|
 | Flight Roster: Add Flight / Edit Flight | `P/roster/flight-roster/page.tsx` | FLIGHT_ROSTER canCreate / canEdit · แถว LOCKED ซ่อน Edit Flight | ✅ |
-| Manpower Settings: ทุก input / Add / Delete / Save / Reset | `P/roster/manpower/planning/SettingsTab.tsx` (`<fieldset disabled>`) | MANPOWER_ANALYSIS canEdit | ✅ |
+| Manpower Settings (หน้าเดิม `?live=1`): ทุก input / Add / Delete / Save / Reset | `P/roster/manpower/planning/SettingsTab.tsx` (`<fieldset disabled>`) | MANPOWER_ANALYSIS canEdit | ✅ |
 | Manpower Scheduling: Auto Generate / Reset all / คลิกเปลี่ยนกะ | `P/roster/manpower/scheduling/page.tsx` | MANPOWER_ANALYSIS canEdit | ✅ |
 | Roster Platform (ทุกหน้าใหม่): ค้นหารวม Ctrl K · เลือกสถานี · สลับ LT / UTC | `components/roster/RosterPageShell.tsx` | สิทธิ์เข้าหน้า · อ่านอย่างเดียว (LT / UTC บันทึกค่าส่วนตัวผ่าน `/roster/me/preferences`) | ✅ |
-| Roster Platform: ปุ่มที่เขียนข้อมูล | หน้าใหม่แต่ละหน้า (ขั้น 1–7) | menuCode ของหน้า (canCreate / canEdit / …) **และ** บทบาท × สถานี ผ่าน `useRosterAccess().can(code)` ตามภาคผนวก A ของ `documents/roster-platform/api-spec/06-reports-and-settings.md` | 🟡 ขั้น 1–4 เสร็จ (แถวด้านล่าง) · ขั้น 5–7 ยังไม่ทำ |
+| Roster Platform: ปุ่มที่เขียนข้อมูล | หน้าใหม่แต่ละหน้า (ขั้น 1–7) | menuCode ของหน้า (canCreate / canEdit / …) **และ** บทบาท × สถานี ผ่าน `useRosterAccess().can(code)` ตามภาคผนวก A ของ `documents/roster-platform/api-spec/06-reports-and-settings.md` | ✅ ขั้น 1–7 เสร็จ (แถวด้านล่าง) |
 | Flight Roster (New): Add flight | `P/roster/flights/views/day/DayView.tsx` | FLIGHT_ROSTER canCreate + บทบาท (`FLIGHT_ADD_PLANNING` หรือ `ASSIGNMENT_EDIT`) | ✅ |
 | Flight Roster (New) ตาราง: เปลี่ยนคน / Swap / Edit / Attach THF | `P/roster/flights/views/table/TableView.tsx` | FLIGHT_ROSTER canEdit + บทบาท × สถานี | ✅ |
 | Flight Roster (New) แผงรายละเอียด: Add / Change / Remove person, Edit, Attach THF, Review type change | `P/roster/flights/_shared/FlightDetailPanel.tsx` | FLIGHT_ROSTER canEdit + `permissions` จาก server | ✅ |
@@ -227,9 +227,26 @@
 | Settings · Manning: Add / Edit / Send / Review · Approve / Reject | `P/roster/settings/_shared/ManningPage.tsx` | ROSTER_SETTINGS canCreate (Add) / canEdit + `MANNING_EDIT` · อนุมัติ `MANNING_APPROVE` และ `canApprove` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
 | Settings · Holidays: ช่วงห้ามลา Add / Edit / Delete · Fairness | `P/roster/settings/_shared/HolidaysPage.tsx` | ROSTER_SETTINGS canCreate / canEdit / canDelete + `HOLIDAY_SETTING_EDIT` | ✅ (❓ backend ต้องเช็คซ้ำ) |
 | Settings · Stations: Save / Copy · New station · ขั้นตอนเปิดสถานี · Activate | `P/roster/settings/_shared/StationsPage.tsx` | ROSTER_SETTINGS canEdit + `STATION_PROFILE_EDIT` · New station canCreate + `COUNTRY_EDIT` · ขั้นตอน canEdit + `canEditStep` / `canApproveStep` จาก server · Request template canCreate · Activate canEdit + `STATION_ACTIVATE` และ `canActivate` | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Settings · Countries: Add country / New station / Edit · กลุ่มการจ้าง Add / Edit | `P/roster/settings/_shared/CountriesPage.tsx` | ROSTER_SETTINGS canCreate / canEdit + `COUNTRY_EDIT` · กลุ่มการจ้างและการผูกชุดกฎแรงงาน `EMPLOYMENT_GROUP_EDIT` | ✅ (❓ backend ต้องเช็คซ้ำ) |
 | Settings · Data sync: Check again · Tell owner / Add note | `P/roster/settings/_shared/DataSyncPage.tsx` | ROSTER_SETTINGS canEdit · Tell / Note + `DATA_ISSUE_NOTIFY` | ✅ (❓ backend ต้องเช็คซ้ำ) |
 | Settings · Notifications: Save · By hand | `P/roster/settings/_shared/NotificationsPage.tsx` | ROSTER_SETTINGS canEdit + `NOTIFICATION_SETTING_EDIT` · By hand `NOTIFICATION_MANUAL_RECORD` | ✅ (❓ backend ต้องเช็คซ้ำ) |
 | Roles & Access: Give / Edit / Remove · Approve / Reject | `P/roster/settings/_shared/RolesPage.tsx` | ROSTER_ROLES canCreate / canEdit / canDelete + `ROLE_ASSIGN` · อนุมัติ canEdit + `ROLE_APPROVE` และ `canApprove` จาก server (ขอเองอนุมัติเองไม่ได้) | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Certifying Staff / Mech Staff / Qualification Tracking / Staff Profile: Notify, Remind, Ask, Propose / Send list to QA (ส่งข้อความถึงเจ้าของข้อมูล) | `P/roster/staff/_shared/common.tsx` (`useCanNotify`) | ROSTER_QUALIFICATIONS canEdit + บทบาท `PLANNER` / `STATION_MANAGER` / `SHIFT_LEAD` ที่สถานี · Remind, Send list to QA และอบรมที่ชนกะ เฉพาะ `PLANNER` / `STATION_MANAGER` | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Qualification Tracking › Recency: Send to auto-roster / Remove | `P/roster/qualifications/_shared/TrackingBoard.tsx` | ROSTER_QUALIFICATIONS canEdit + บทบาท `PLANNER` | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Certifying Staff: Export Excel · List for customer (Excel / PDF) | `P/roster/certifying-staff/_shared/` | CERTIFYING_STAFF canExport · รายชื่อให้ลูกค้าต้องมีบทบาท `PLANNER` หรือ `QA` ด้วย | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Certifying Staff / Mech Staff: Columns (ค่าส่วนตัว) · Staff Profile: Check authorization (อ่านอย่างเดียว) | `P/roster/staff/_shared/ColumnPicker.tsx`, `ProfileView.tsx` | สิทธิ์เข้าหน้า · ข้อมูลส่วนบุคคลซ่อนตามที่ server ส่งมา | ✅ |
+| Roster › Reports: Export, Send on a schedule, แก้ / ลบ Saved report | `P/roster/reports/_shared/common.tsx`, `SaveDialogs.tsx` | ROSTER_REPORTS canExport (หน้า Audit Log ใช้ ROSTER_AUDIT_LOG canExport) · แก้ / ลบได้เฉพาะของตัวเอง | ✅ |
+| Roster › Reports: OT รายคนรายเดือน (`/roster/reports/ot?view=people`) | `P/roster/reports/_shared/OtReport.tsx` | ROSTER_REPORTS canView + `REPORT_PERSONAL_VIEW` ที่สถานี | ✅ |
+| Roster › Reports: Export for HR (รอบเงินเดือน) | `P/roster/reports/_shared/OtReport.tsx` | ROSTER_REPORTS canExport + `REPORT_PERSONAL_VIEW` + บทบาท HR / PLANNER / STATION_MANAGER | ✅ |
+| Roster › Reports: รายการเหตุการณ์ Fatigue | `P/roster/reports/_shared/Reports.tsx` | ROSTER_REPORTS canView + บทบาท PLANNER / STATION_MANAGER / QA / HR | ✅ |
+| Roster › Audit Log: แท็บหมวด | `P/roster/reports/_shared/AuditLog.tsx` | ROSTER_AUDIT_LOG canView + `AUDIT_VIEW.categories` | ✅ |
+| Roster › Audit Log: ค้นว่าใครดูแลเครื่อง | `P/roster/reports/_shared/AuditLog.tsx` | ROSTER_AUDIT_LOG canView + บทบาท PLANNER / STATION_MANAGER / QA / COMPLIANCE | ✅ |
+| Roster › Auto-roster: New run | `P/roster/auto-roster/_shared/AutoRoster.tsx` | ROSTER_AUTO_ROSTER canCreate + `ROSTER_EDIT` ที่สถานี | ✅ |
+| Roster › Auto-roster: ตรวจข้อมูล, น้ำหนัก, คำนวณ / หยุด, Save as draft | `P/roster/auto-roster/_shared/AutoRoster.tsx` | ROSTER_AUTO_ROSTER canEdit + `ROSTER_EDIT` ที่สถานี + ตารางเป็น Draft | ✅ |
+| Roster › Manpower Planning: New draft, New scenario, คัดลอก Assumptions ไปปีใหม่ | `P/roster/manpower/planning/_shared/ManpowerBoard.tsx`, `ScenariosTab.tsx`, `AssumptionsTab.tsx` | MANPOWER_ANALYSIS canCreate + flag จาก server (บทบาท × สถานี); New scenario ใช้สิทธิ์เมนูอย่างเดียว | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Roster › Manpower Planning: Recalculate, Submit / Approve / Reject, แก้แผนและย้ายคน, Scenario, Assumptions | `P/roster/manpower/planning/_shared/ManpowerBoard.tsx`, `PlanTab.tsx`, `CellPanel.tsx`, `ScenariosTab.tsx`, `AssumptionsTab.tsx` | MANPOWER_ANALYSIS canEdit + flag จาก server (บทบาท × สถานี) | ✅ (❓ backend ต้องเช็คซ้ำ) |
+| Roster › Manpower Planning: ลบรายการในแผน, ลบ / Archive scenario · Export | `P/roster/manpower/planning/_shared/CellPanel.tsx`, `ScenariosTab.tsx`, `PlanTab.tsx` | MANPOWER_ANALYSIS canDelete · canExport | ✅ |
+| Roster › Manpower Planning › Import Production Plan (`/roster/manpower/planning/production-plan`): Upload, Confirm | `P/roster/manpower/planning/_shared/ImportPlan.tsx` | MANPOWER_ANALYSIS canCreate + `canImport` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
 
 ### 3.9 Master Data
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
@@ -381,3 +398,6 @@
 | 2026-12-07 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 2: หน้า Work Schedule (`/roster/schedule`) และ Draft & Publish (`/roster/publish`) | ปุ่มเขียนข้อมูลเช็คสิทธิ์เมนู **และ** สิทธิ์จาก server / บทบาท × สถานี (§3.8) · ไม่มี menuCode หรือ route ใหม่ · ต้องรัน SQL ของขั้น 0 ก่อนจึงเข้าได้ |
 | 2026-12-07 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 3: หน้า Requests & Events (`/roster/requests`) และ My Work (`/roster/my-work`) · เพิ่มเมนูใหม่ 16 ตัวใน **staging** ผ่านหน้า Permission Menu (49 → 65) | ปุ่มเขียนข้อมูลตาม §3.8 · ไม่มี menuCode หรือ route ใหม่ในโค้ด · staging: เมนูเดิมไม่ย้าย, sortOrder ที่หน้าเว็บตั้งให้คือ 806–813 ไม่ตรงกับ 810–872 ใน MENUS_DB.json, role `admin` ได้สิทธิ์ครบทุกปุ่มทุกเมนู (View, Create, Edit, Delete, Export) · role อื่นยังไม่ได้สิทธิ์ · production: รัน `documents/roster-platform/sql/01-roster-platform-menus.sql` (รันซ้ำได้) แล้วตั้งสิทธิ์ในหน้า Role |
 | 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 4: หน้า Settings 9 หน้า (`/roster/settings/*`) และ Roles & Access (`/roster/settings/roles`) | ปุ่มเขียนข้อมูลเช็คสิทธิ์เมนู **และ** บทบาท × สถานี / สิทธิ์จาก server (§3.8) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB |
+| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 5: หน้า Certifying Staff และ Mech Staff แบบใหม่, Qualification Tracking (`/roster/qualifications`), Staff Profile (`/roster/staff/[staffId]`) | ปุ่มตาม §3.8 · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · Certifying / Mech Staff ที่ใช้งานจริงยังเป็นหน้าเดิม จนกว่าจะตั้ง `NEXT_PUBLIC_ROSTER_STAFF=1` (หรือ `NEXT_PUBLIC_ROSTER_MOCK=1`) · เติม `?live=1` เพื่อดูหน้าเดิม |
+| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 6: รายงาน 5 หน้า, OT รายคนรายเดือน และ Audit Log (`/roster/reports/*`) | ปุ่มตาม §3.8 · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB |
+| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 7: Auto-roster, Settings › Countries, Manpower Planning แบบใหม่ และหน้า Import Production Plan (`/roster/manpower/planning/production-plan`) | ปุ่มตาม §3.8 · ไม่มี menuCode ใหม่ ไม่ต้องแก้ DB · หน้า Import ใช้ `MENU.MANPOWER_ANALYSIS` ผ่าน route prefix เดิม · Manpower Planning ที่ใช้งานจริงยังเป็นหน้าเดิม จนกว่าจะตั้ง `NEXT_PUBLIC_ROSTER_MANPOWER=1` (หรือ `NEXT_PUBLIC_ROSTER_MOCK=1`) · เติม `?live=1` เพื่อดูหน้าเดิม |

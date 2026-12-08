@@ -66,3 +66,14 @@ describe("stations and roles mock", () => {
     expect((await call("POST", "/roster/role-assignments", { userId: sso.userId, role: "QA", stationCodes: ["BKK"], isActing: true, validFrom: "2027-01-01", validTo: null })).code).toBe("VALIDATION_FAILED");
   });
 });
+
+describe("countries mock", () => {
+  it("adds a country once and only saves the latest version", async () => {
+    const body = { code: "SG", name: "Singapore", timezone: "Asia/Singapore", regulator: "CAAS", privacyLaw: "PDPA", laborRuleSetId: null };
+    expect((await call("POST", "/roster/countries", body)).status).toBe(200);
+    expect((await call("POST", "/roster/countries", body)).code).toBe("VALIDATION_FAILED");
+    expect((await call("PUT", "/roster/countries/SG", { ...body, rowVersion: 0 })).code).toBe("VERSION_CONFLICT");
+    const th = (await call<T.Country[]>("POST", "/roster/countries/search", {})).data.find((c) => c.code === "TH")!;
+    expect(th.laborRuleSet?.summary).toEqual({ normalDailyMin: 480, normalWeeklyMin: 2880, otCap7dMin: 2160 });
+  });
+});

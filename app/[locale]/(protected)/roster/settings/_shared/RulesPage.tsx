@@ -16,10 +16,10 @@ import { QueryState, fieldClass } from "../../flights/_shared/AssignBits";
 import { CancelButton, Card, Field, Modal, Notice, Segmented, useDryRun } from "../../schedule/_shared/common";
 import { ApproveReject, ConfirmModal, DataTable, EditButton, NumberInput, Tag, fullDay, useCodeLabel, useErrorText, useSave, useSettingsPerm, useUnsaved, type Tone } from "./common";
 
-const ACTION_TONE: Record<RuleAction, Tone> = { BLOCK: "red", APPROVAL_REQUIRED: "amber", WARN: "blue", CALCULATE: "grey" };
+export const ACTION_TONE: Record<RuleAction, Tone> = { BLOCK: "red", APPROVAL_REQUIRED: "amber", WARN: "blue", CALCULATE: "grey" };
 
 /** "≤ 72h · in 7 days" from the rule's numbers */
-function useParamText(templates: RuleTemplate[]) {
+export function useParamText(templates: RuleTemplate[]) {
   const t = useTranslations("RosterPlatform.settings.rules");
   return (template: string, params: Params, empty = t("required")) => {
     const schema = templates.find((x) => x.code === template)?.paramsSchema ?? [];
