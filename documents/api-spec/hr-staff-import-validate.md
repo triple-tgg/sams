@@ -16,10 +16,11 @@
       "fullNameTh": "string",
       "fullNameEn": "string",
       "joined": "string",
-      "positionId": 0,
-      "isDepartmentAmo145": true,
-      "staffDepartmentPositionAmo145Id": 0,
+      "staffDepartmentMappingId": 0,
       "stationId": 0,
+      "staffNationalTypeId": 0,
+      "staffJobGradeId": 0,
+      "staffCareerTrackId": 0,
       "idCardNo": "string",
       "nationality": "string",
       "dateOfBirth": "string",
@@ -50,7 +51,9 @@
 }
 ```
 
-- `positionId`, `staffDepartmentPositionAmo145Id`, `stationId`, `categoryId`, `aircraftLicenseId` — frontend แปลงจากชื่อในไฟล์เทียบกับ master · หาไม่เจอ: id = `0` (station = `null`) และขึ้น warning
+- **2026-12-14:** `positionId`, `isDepartmentAmo145`, `staffDepartmentPositionAmo145Id` ถูกแทนด้วย **`staffDepartmentMappingId`** และเพิ่ม `staffNationalTypeId`, `staffJobGradeId`, `staffCareerTrackId`
+- คอลัมน์ Company Position ใน template เป็น `POS-001 | ชื่อตำแหน่ง | Level` · frontend รับได้ทั้งข้อความเต็ม, Position ID หรือชื่อตำแหน่งที่ไม่ซ้ำ (`findPositionMapping`) · ชื่อที่ซ้ำหลาย mapping ต้องเลือกเอง · ค่า ID Type / Job Grade / Career Track ที่ไม่อยู่ใน master จะกดปุ่ม Validate / Import ไม่ได้
+- `staffDepartmentMappingId`, `stationId`, `categoryId`, `aircraftLicenseId` — frontend แปลงจากชื่อในไฟล์เทียบกับ master · หาไม่เจอ: id = `0` (station = `null`) และขึ้น warning
 - **`titleId`** (2026-11-15, เดิม `title` string) — frontend แปลงจากคอลัมน์ Title (หรือ Title TH ถ้าว่าง) ด้วย `resolveStaffTitleId` เทียบกับ master คำนำหน้าชื่อ (`useStaffTitles` → `GET /master/titles/listdata`) · หาไม่เจอ = `0` + warning · **backend ตรวจ titleId**: `0` หรือ id ที่ไม่มี → row error "ไม่พบข้อมูลในระบบ TitleId : N" · master จาก `GET /master/titles/listdata` (Mr., Mrs., Miss, Ms., Dr.)
 - `stationId` ว่างในไฟล์ → ใช้ BKK · ถ้าหา station ไม่เจอส่ง `null` (API รับได้ — ทดสอบบน staging 2026-11-15)
 - `education.startYear` / `endYear` เป็น string (ต่างจาก staff upsert ที่เป็น number)

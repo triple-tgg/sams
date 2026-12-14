@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isAllowedTRSubTypes } from '@/lib/utils/aircraftCheckRules'
 import { dateTimeUtils } from '@/lib/dayjs'
 import dayjs from 'dayjs';
 import { convertDateToBackend } from '@/lib/utils/formatPicker';
@@ -68,15 +69,15 @@ export const servicesFormSchema = z.object({
         }
         seen.add(type)
 
-        // TR-Transit needs exactly one sub type
+        // TR-Transit needs one sub type, or an allowed pair
         if (/^tr/i.test(type)) {
-          const subTypeCount = check.maintenanceSubTypes?.length ?? 0
-          if (subTypeCount !== 1) {
+          const subTypes = check.maintenanceSubTypes ?? []
+          if (!isAllowedTRSubTypes(subTypes)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              message: subTypeCount === 0
+              message: subTypes.length === 0
                 ? "Select a sub type for TR-Transit Check"
-                : "Select only one sub type",
+                : "Only Marshalling can be combined, with Assistance or Full Handling",
               path: [index, "maintenanceSubTypes"],
             })
           }

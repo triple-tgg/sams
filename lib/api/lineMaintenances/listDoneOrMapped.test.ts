@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapDoneOrMappedToFlightItem, type DoneOrMappedItem } from "./listDoneOrMapped";
+import { buildListDoneOrMappedRequest, mapDoneOrMappedToFlightItem, type DoneOrMappedItem } from "./listDoneOrMapped";
 
 const item = (unlockRequestedAt: string | null, revisionRequestedAt: string | null = null) =>
     ({
@@ -25,5 +25,18 @@ describe("mapDoneOrMappedToFlightItem timestamps", () => {
         const flight = mapDoneOrMappedToFlightItem(item(null));
         expect(flight.unlockRequestedAt).toBeNull();
         expect(flight.revisionRequestedAt).toBeNull();
+    });
+});
+
+describe("buildListDoneOrMappedRequest", () => {
+    const dates = { dateStart: "2026-12-01", dateEnd: "2026-12-11" };
+
+    it("sends every selected mapping status", () => {
+        const request = buildListDoneOrMappedRequest({ ...dates, mappingStatusList: ["NONE", "REVISED"] }, 1, 50);
+        expect(request.mappingStatus).toEqual(["NONE", "REVISED"]);
+    });
+
+    it("sends an empty list when no mapping status is selected", () => {
+        expect(buildListDoneOrMappedRequest(dates, 1, 50).mappingStatus).toEqual([]);
     });
 });

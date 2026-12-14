@@ -78,6 +78,10 @@ function mapApiToStaffData(api: StaffByIdData, trainingApi?: TrainingDashboardRe
         jobNote: api.jobTitle || '',
         staffType: api.staffstypeObj?.code || api.staffstypeObj?.name || ({ 1: 'MECH', 2: 'CS', 3: 'Operational Staff', 4: 'Back Office' } as Record<number, string>)[api.staffstypeObj?.id ?? 0] || '',
         staffTypeId: api.staffstypeObj?.id,
+        mappingId: api.staffDepartmentMappingId || null,
+        nationalTypeId: api.staffNationalTypeId || null,
+        jobGradeId: api.staffJobGradeId || null,
+        careerTrackId: api.staffCareerTrackId || null,
         ratings: [],
         training: (trainingApi?.records || []).map(t => ({
             course: t.courseName || '-',

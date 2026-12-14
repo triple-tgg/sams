@@ -60,25 +60,16 @@
 | HR · Document Verification | `MENU.HR_DOCUMENT_VERIFICATION` | ✅ | ✅ | ✅ |
 | HR · Workload | `MENU.HR_WORKLOAD` | ✅ | ⚪ | ✅ |
 | Roster · Flight Roster | `MENU.FLIGHT_ROSTER` | ✅ | ✅ | ✅ |
-| Roster · Certifying Staff / Mech Staff / A/C Type Summary | `MENU.CERTIFYING_STAFF` / `MECH_STAFF` / `AIRCRAFT_TYPE_SUMMARY` | ✅ | ✅ (A/C Type Summary ⚪) | ✅ |
+| Roster · Certifying Staff / Mech Staff / A/C Type Summary | `MENU.CERTIFYING_STAFF` / `MECH_STAFF` / `AIRCRAFT_TYPE_SUMMARY` | ✅ | ⚪ | ✅ |
 | Roster · Manpower Planning | `MENU.MANPOWER_ANALYSIS` | ✅ | ✅ | ✅ |
 | Roster · Manpower Scheduling | `MENU.MANPOWER_ANALYSIS` | ✅ | ✅ | ✅ |
-| Roster · Today | `MENU.ROSTER_TODAY` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · My Work | `MENU.ROSTER_MY_WORK` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Flight Roster (New) `/roster/flights` | `MENU.FLIGHT_ROSTER` (code เดิม) | ✅ | ✅ | ✅ |
-| Roster · Work Schedule | `MENU.ROSTER_SCHEDULE` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Auto-roster | `MENU.ROSTER_AUTO_ROSTER` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Draft & Publish | `MENU.ROSTER_PUBLISH` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Requests & Events | `MENU.ROSTER_REQUESTS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Qualification Tracking | `MENU.ROSTER_QUALIFICATIONS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Staff Profile `/roster/staff/[id]` | `CERTIFYING_STAFF` หรือ `MECH_STAFF` หรือ `ROSTER_QUALIFICATIONS` (`anyOf`) | ✅ | ✅ | ✅ |
-| Roster · Reports (Coverage, OT, Fairness, Fatigue, Qualifications) | `MENU.ROSTER_REPORTS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Audit Log | `MENU.ROSTER_AUDIT_LOG` (แยก เพราะมีข้อมูลส่วนบุคคล) | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Settings (10 หน้า) | `MENU.ROSTER_SETTINGS` | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
-| Roster · Roles & Access | `MENU.ROSTER_ROLES` (แยก เพราะแก้สิทธิ์คนอื่นได้) | ✅ | ✅ | 🟡 staging มีแล้ว · production รอ SQL |
 | MD · Department | `MENU.MASTER_DATA_DEPARTMENT` | ✅ | ✅ | ✅ |
 | MD · Department AMO145 | `MENU.MASTER_DATA_DEPARTMENT_AMO145` | ✅ | ✅ | ✅ |
 | MD · Manager Mapping | `MENU.MASTER_DATA_MANAGER_MAPPING` | ✅ | ✅ | ✅ |
+| MD · Organization › Staff Unit (`/master-data/staff-unit`) | `MENU.MASTER_DATA_STAFF_UNIT` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
+| MD · Organization › Position Level (`/master-data/position-level`) | `MENU.MASTER_DATA_POSITION_LEVEL` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
+| MD · Organization › Position Level AMO145 (`/master-data/position-level-amo145`) | `MENU.MASTER_DATA_POSITION_LEVEL_AMO145` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
+| MD · Organization › Department Mapping (`/master-data/staff-department-mapping`) | `MENU.MASTER_DATA_STAFF_DEPARTMENT_MAPPING` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
 | MD · Aircraft Engine | `MENU.MASTER_DATA_AIRCRAFT_ENGINE` | ✅ | ✅ | ✅ |
 | MD · Customer Airline | `MENU.MASTER_DATA_CUSTOMER_AIRLINE` | ✅ | ✅ | ✅ |
 | MD · Authority | `MENU.MASTER_DATA_AUTHORITY` | ✅ | ✅ | ✅ |
@@ -87,8 +78,11 @@
 | MD · Role / Set Permission | `MENU.MASTER_DATA_ROLE` | ✅ | ✅ | ✅ |
 | MD · Role › Permission Menu (`/master-data/permission-menu`) | `MENU.MASTER_DATA_ROLE` (ใช้ code เดียวกับหน้า Role — ไม่ต้องเพิ่มแถว DB) | ✅ | ✅ | ✅ |
 | MD · Training › Venues | `MENU.MASTER_DATA_TRAINING_VENUE` (DB ต้องเพิ่มแถว — ดู MENUS_DB.json id 48–49) | ✅ | ✅ | ✅ |
+| MD · HR › Career Track (`/master-data/career-track`) | `MENU.MASTER_DATA_CAREER_TRACK` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
+| MD · HR › Job Grade (`/master-data/job-grade`) | `MENU.MASTER_DATA_JOB_GRADE` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
+| MD · HR › National Type (`/master-data/national-type`) | `MENU.MASTER_DATA_NATIONAL_TYPE` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
 
-**ตัวเลขรวม (38 แถว):** ✅ 38 · ⚪ 0 · 🟡 0 · ❌ 0 — code ทุกตัวมีใน DB แล้ว ไม่มี fallback
+**ตัวเลขรวม (45 แถว):** ✅ 45 · ⚪ 0 · 🟡 0 · ❌ 0 — Department Mapping และกลุ่ม HR เพิ่มใน DB staging แล้ว, production ยังไม่ได้เพิ่ม · ไม่มี fallback
 
 ---
 
@@ -122,14 +116,18 @@
 ### 3.3 Invoice — `INVOICE`
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
 |---|---|---|---|
-| Export (Pre-Invoice) / Print (Draft) | `P/invoice/page.tsx` | canExport | ✅ |
+| Export (Pre-Invoice) | `P/invoice/page.tsx` | canExport | ✅ |
+| แท็บ Draft-Invoice (เปิดหน้าต่าง Draft Invoice Preview) | `P/invoice/page.tsx`, `components/PrintPreviewModal.tsx` | canView (สิทธิ์เข้าหน้า) · อ่านอย่างเดียว | ✅ |
+| Draft Invoice Preview › Print | `components/PrintPreviewModal.tsx` | canExport | ✅ |
 | Create Invoice (bulk + row) | `components/ThfDocumentTable.tsx` | canCreate | ✅ |
+| Create Invoice All (แสดงเมื่อติ๊ก Select all · เรียก `POST /lineMaintenances/mapping-contracts-create-all` ด้วยเงื่อนไขค้นหาเดียวกับรายการ รวม Mapping Status) | `components/ThfDocumentTable.tsx`, `lib/api/contract/mappingContractsV2.ts` | canCreate | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
 | Create Invoice › หน้าต่าง Select Engineer / Mechanic (Set all, เลือกต่อ THF, Skip this THF / Invoice this THF, Cancel, Create Invoice → บันทึก role ลง THF แล้ว mapping) | `components/SelectServiceTypeRoleModal.tsx`, `lib/api/contract/useCreateInvoice.ts` | canCreate (เปิดได้จากปุ่ม Create Invoice เท่านั้น) | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
 | Review Unlock (badge + row menu) → Approve / Reject | ThfDocumentTable.tsx | canEdit | ✅ |
 | Request Revision | ThfDocumentTable.tsx | canEdit | ✅ |
 | Lock THF (row menu, แถว MAPPED) → Confirm | ThfDocumentTable.tsx, `LockThfModal.tsx` | canEdit | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
 | Pre-Invoice: เมนูแถว › Preview THF (เปิดหน้าต่าง Preview เดียวกับ Flight List / THF Document) | PreInvoiceTable.tsx, `P/flight/list/components/PreviewThfModal.tsx` | `MENU.THF` canView (ซ่อนเมนูถ้าไม่มีสิทธิ์) · อ่านอย่างเดียว | ✅ |
-| Pre-Invoice: เมนูแถว › Audit (ดูข้อมูล THF / สัญญา / ราคา รวมปุ่มกรองหมวดราคา, Latest 5 / All, Close) | `components/PreInvoiceTable.tsx`, `PreInvoiceAuditModal.tsx` | canView (สิทธิ์เข้าหน้า) · อ่านอย่างเดียว | ✅ |
+| Pre-Invoice: เมนูแถว › Audit (ดูข้อมูล THF / สัญญา / ราคา / Overwrite Log รวมปุ่มกรองหมวดราคา, Latest 5 / All, Close) | `components/PreInvoiceTable.tsx`, `PreInvoiceAuditModal.tsx`, `PreInvoiceOverwriteLogTab.tsx` | canView (สิทธิ์เข้าหน้า) · อ่านอย่างเดียว | ✅ |
+| Pre-Invoice: เมนูแถว › Edit Price → Save (แก้เฉพาะราคา · แถว LOCKED แสดงแบบกดไม่ได้) | PreInvoiceTable.tsx, `EditPreInvoicePriceModal.tsx`, `lib/api/contract/preInvoiceUpdate.ts` | canEdit | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
 | Pre-Invoice: เมนูแถว › Lock THF (แถว MAPPED) → Confirm · แถว LOCKED แสดงแบบกดไม่ได้ | PreInvoiceTable.tsx, `LockThfModal.tsx` | canEdit | ✅ (❓ backend ต้องเช็คสิทธิ์ซ้ำ) |
 | Pre-Invoice: ปุ่มไอคอน Columns ข้างปุ่ม Export (เปิด/ปิดคอลัมน์, Show all / Hide all) | `P/invoice/page.tsx`, `components/PreInvoiceColumns.tsx` | canView (สิทธิ์เข้าหน้า) · เปลี่ยนแค่การแสดงผลในเบราว์เซอร์นี้ ไม่เรียก API | ✅ |
 | `PreInvoiceModal.tsx` | — | ไม่มีที่ใช้งาน | ⚪ |
@@ -199,54 +197,8 @@
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
 |---|---|---|---|
 | Flight Roster: Add Flight / Edit Flight | `P/roster/flight-roster/page.tsx` | FLIGHT_ROSTER canCreate / canEdit · แถว LOCKED ซ่อน Edit Flight | ✅ |
-| Manpower Settings (หน้าเดิม `?live=1`): ทุก input / Add / Delete / Save / Reset | `P/roster/manpower/planning/SettingsTab.tsx` (`<fieldset disabled>`) | MANPOWER_ANALYSIS canEdit | ✅ |
+| Manpower Settings: ทุก input / Add / Delete / Save / Reset | `P/roster/manpower/planning/SettingsTab.tsx` (`<fieldset disabled>`) | MANPOWER_ANALYSIS canEdit | ✅ |
 | Manpower Scheduling: Auto Generate / Reset all / คลิกเปลี่ยนกะ | `P/roster/manpower/scheduling/page.tsx` | MANPOWER_ANALYSIS canEdit | ✅ |
-| Roster Platform (ทุกหน้าใหม่): ค้นหารวม Ctrl K · เลือกสถานี · สลับ LT / UTC | `components/roster/RosterPageShell.tsx` | สิทธิ์เข้าหน้า · อ่านอย่างเดียว (LT / UTC บันทึกค่าส่วนตัวผ่าน `/roster/me/preferences`) | ✅ |
-| Roster Platform: ปุ่มที่เขียนข้อมูล | หน้าใหม่แต่ละหน้า (ขั้น 1–7) | menuCode ของหน้า (canCreate / canEdit / …) **และ** บทบาท × สถานี ผ่าน `useRosterAccess().can(code)` ตามภาคผนวก A ของ `documents/roster-platform/api-spec/06-reports-and-settings.md` | ✅ ขั้น 1–7 เสร็จ (แถวด้านล่าง) |
-| Flight Roster (New): Add flight | `P/roster/flights/views/day/DayView.tsx` | FLIGHT_ROSTER canCreate + บทบาท (`FLIGHT_ADD_PLANNING` หรือ `ASSIGNMENT_EDIT`) | ✅ |
-| Flight Roster (New) ตาราง: เปลี่ยนคน / Swap / Edit / Attach THF | `P/roster/flights/views/table/TableView.tsx` | FLIGHT_ROSTER canEdit + บทบาท × สถานี | ✅ |
-| Flight Roster (New) แผงรายละเอียด: Add / Change / Remove person, Edit, Attach THF, Review type change | `P/roster/flights/_shared/FlightDetailPanel.tsx` | FLIGHT_ROSTER canEdit + `permissions` จาก server | ✅ |
-| Flight Roster (New) Confirm: ยืนยัน / เปลี่ยนคน | `P/roster/flights/views/confirm/ConfirmView.tsx` | FLIGHT_ROSTER canEdit + บทบาท (ยืนยัน: `ASSIGNMENT_CONFIRM` หรือ SHIFT_LEAD) | ✅ |
-| Flight Roster (New): Export | `P/roster/flights/_shared/useExport.ts` | FLIGHT_ROSTER canExport | ✅ |
-| Flight Roster (New) Presentation: แชร์ | `P/roster/flights/views/presentation/PresentationView.tsx` | สิทธิ์เข้าหน้า + บทบาท PLANNER / STATION_MANAGER / EXECUTIVE | ✅ |
-| Today: Attach THF / Review / View proposal | `P/roster/today/ActionList.tsx` | FLIGHT_ROSTER canEdit + `allowed` จาก server | ✅ |
-| Today: Copy LINE message (บันทึกว่าแจ้งแล้ว) | `P/roster/today/ActionList.tsx` | ROSTER_TODAY canEdit + `allowed` จาก server | ✅ |
-| Work Schedule: เปลี่ยนกะ / สลับ (เมนูหรือลาก) / หาคนแทน / Training / Lock / Multi-select / Apply suggestion | `P/roster/schedule/_shared/CellMenu.tsx`, `ScheduleBoard.tsx`, `DayPanel.tsx` | ROSTER_SCHEDULE canEdit + `editable` / `editMode` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Work Schedule: Import CSV | `P/roster/schedule/_shared/FileDialogs.tsx` | ROSTER_SCHEDULE canEdit + รอบเป็น DRAFT และ `editMode` = DIRECT | ✅ |
-| Work Schedule: Rotate ไปสถานีอื่น / เปลี่ยนวันจบ / ยกเลิก | `P/roster/schedule/_shared/StaffDialogs.tsx` | ROSTER_SCHEDULE canEdit + บทบาท `ROSTER_EDIT` ที่สถานีต้นสังกัด | ✅ |
-| Work Schedule: Export · แบบ HR data | `P/roster/schedule/_shared/FileDialogs.tsx` | ROSTER_SCHEDULE canExport · HR data ต้องมี `canExportHr` จาก server ด้วย | ✅ |
-| Work Schedule: Saved views (มุมมองส่วนตัว) · ดูประวัติ | `P/roster/schedule/_shared/Toolbar.tsx`, `EditDialogs.tsx` | สิทธิ์เข้าหน้า | ✅ |
-| Draft & Publish: Create period | `P/roster/publish/_shared/PublishBoard.tsx` | ROSTER_PUBLISH canCreate + บทบาท `ROSTER_EDIT` ที่สถานี | ✅ |
-| Draft & Publish: Submit / Approve / Reject / Publish / Use this version / Revert / Remind / Human OS Send, Pull | `P/roster/publish/_shared/PeriodView.tsx`, `AfterPublish.tsx` | ROSTER_PUBLISH canEdit + `myPermissions` จาก server (คนส่งอนุมัติเองไม่ได้) | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Requests & Events: ปุ่มสร้าง (Swap / Open shift / OT / AOG / Roster change) | `P/roster/requests/_shared/RequestsBoard.tsx`, `CreateDialogs.tsx` | ROSTER_REQUESTS canCreate + บทบาท `PLANNER` / `STATION_MANAGER` / `SHIFT_LEAD` · Roster change เฉพาะ `SHIFT_LEAD` | ✅ |
-| Requests & Events: Approve / Reject / Assign / Call / Close / ยืนยัน OT จริง และปุ่มอื่นในรายละเอียด | `P/roster/requests/_shared/RequestDetail.tsx`, `OtBody.tsx`, `OpenShiftBody.tsx`, `CalloutBody.tsx`, `LeaveBody.tsx` | ROSTER_REQUESTS canEdit + `myActions` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| My Work: รับทราบ / ตอบเรียกด่วน / ขอสลับ / สมัคร Open shift / ยกเลิกคำขอ / ปฏิทิน | `P/roster/my-work/_shared/MyWorkView.tsx`, `MySheets.tsx` | สิทธิ์เข้าหน้า (ROSTER_MY_WORK canView) เพราะทำได้เฉพาะงานของตัวเอง · คำขอใช้ `myActions` จาก server | ✅ (❓ backend ต้องจำกัดข้อมูลให้เป็นของผู้ใช้เอง) |
-| Settings · Rules: Add / Edit / Send / Retire · Approve / Reject · น้ำหนัก | `P/roster/settings/_shared/RulesPage.tsx` | ROSTER_SETTINGS canCreate (Add) / canEdit + `RULE_PROPOSE` และ `canPropose` / `canApprove` จาก server · น้ำหนัก `SOFT_WEIGHT_EDIT` (ค่าบริษัทต้องมีสิทธิ์ทุกสถานี) | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Shifts: กะ รูปแบบหมุนเวียน ข้อยกเว้น Copy | `P/roster/settings/_shared/ShiftsPage.tsx` | ROSTER_SETTINGS canCreate / canEdit / canDelete + `SHIFT_SETUP_EDIT` · HR อนุมัติกะ `SHIFT_CODE_APPROVE` · อนุมัติข้อยกเว้น canEdit + `canApprove` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Teams: ย้ายคน / Save / Auto-draft | `P/roster/settings/_shared/TeamsPage.tsx` | ROSTER_SETTINGS canEdit + `TEAM_EDIT` · Auto-draft ต้องมี canCreate ด้วย | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Manning: Add / Edit / Send / Review · Approve / Reject | `P/roster/settings/_shared/ManningPage.tsx` | ROSTER_SETTINGS canCreate (Add) / canEdit + `MANNING_EDIT` · อนุมัติ `MANNING_APPROVE` และ `canApprove` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Holidays: ช่วงห้ามลา Add / Edit / Delete · Fairness | `P/roster/settings/_shared/HolidaysPage.tsx` | ROSTER_SETTINGS canCreate / canEdit / canDelete + `HOLIDAY_SETTING_EDIT` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Stations: Save / Copy · New station · ขั้นตอนเปิดสถานี · Activate | `P/roster/settings/_shared/StationsPage.tsx` | ROSTER_SETTINGS canEdit + `STATION_PROFILE_EDIT` · New station canCreate + `COUNTRY_EDIT` · ขั้นตอน canEdit + `canEditStep` / `canApproveStep` จาก server · Request template canCreate · Activate canEdit + `STATION_ACTIVATE` และ `canActivate` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Countries: Add country / New station / Edit · กลุ่มการจ้าง Add / Edit | `P/roster/settings/_shared/CountriesPage.tsx` | ROSTER_SETTINGS canCreate / canEdit + `COUNTRY_EDIT` · กลุ่มการจ้างและการผูกชุดกฎแรงงาน `EMPLOYMENT_GROUP_EDIT` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Data sync: Check again · Tell owner / Add note | `P/roster/settings/_shared/DataSyncPage.tsx` | ROSTER_SETTINGS canEdit · Tell / Note + `DATA_ISSUE_NOTIFY` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Settings · Notifications: Save · By hand | `P/roster/settings/_shared/NotificationsPage.tsx` | ROSTER_SETTINGS canEdit + `NOTIFICATION_SETTING_EDIT` · By hand `NOTIFICATION_MANUAL_RECORD` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Roles & Access: Give / Edit / Remove · Approve / Reject | `P/roster/settings/_shared/RolesPage.tsx` | ROSTER_ROLES canCreate / canEdit / canDelete + `ROLE_ASSIGN` · อนุมัติ canEdit + `ROLE_APPROVE` และ `canApprove` จาก server (ขอเองอนุมัติเองไม่ได้) | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Certifying Staff / Mech Staff / Qualification Tracking / Staff Profile: Notify, Remind, Ask, Propose / Send list to QA (ส่งข้อความถึงเจ้าของข้อมูล) | `P/roster/staff/_shared/common.tsx` (`useCanNotify`) | ROSTER_QUALIFICATIONS canEdit + บทบาท `PLANNER` / `STATION_MANAGER` / `SHIFT_LEAD` ที่สถานี · Remind, Send list to QA และอบรมที่ชนกะ เฉพาะ `PLANNER` / `STATION_MANAGER` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Qualification Tracking › Recency: Send to auto-roster / Remove | `P/roster/qualifications/_shared/TrackingBoard.tsx` | ROSTER_QUALIFICATIONS canEdit + บทบาท `PLANNER` | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Certifying Staff: Export Excel · List for customer (Excel / PDF) | `P/roster/certifying-staff/_shared/` | CERTIFYING_STAFF canExport · รายชื่อให้ลูกค้าต้องมีบทบาท `PLANNER` หรือ `QA` ด้วย | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Certifying Staff / Mech Staff: Columns (ค่าส่วนตัว) · Staff Profile: Check authorization (อ่านอย่างเดียว) | `P/roster/staff/_shared/ColumnPicker.tsx`, `ProfileView.tsx` | สิทธิ์เข้าหน้า · ข้อมูลส่วนบุคคลซ่อนตามที่ server ส่งมา | ✅ |
-| Roster › Reports: Export, Send on a schedule, แก้ / ลบ Saved report | `P/roster/reports/_shared/common.tsx`, `SaveDialogs.tsx` | ROSTER_REPORTS canExport (หน้า Audit Log ใช้ ROSTER_AUDIT_LOG canExport) · แก้ / ลบได้เฉพาะของตัวเอง | ✅ |
-| Roster › Reports: OT รายคนรายเดือน (`/roster/reports/ot?view=people`) | `P/roster/reports/_shared/OtReport.tsx` | ROSTER_REPORTS canView + `REPORT_PERSONAL_VIEW` ที่สถานี | ✅ |
-| Roster › Reports: Export for HR (รอบเงินเดือน) | `P/roster/reports/_shared/OtReport.tsx` | ROSTER_REPORTS canExport + `REPORT_PERSONAL_VIEW` + บทบาท HR / PLANNER / STATION_MANAGER | ✅ |
-| Roster › Reports: รายการเหตุการณ์ Fatigue | `P/roster/reports/_shared/Reports.tsx` | ROSTER_REPORTS canView + บทบาท PLANNER / STATION_MANAGER / QA / HR | ✅ |
-| Roster › Audit Log: แท็บหมวด | `P/roster/reports/_shared/AuditLog.tsx` | ROSTER_AUDIT_LOG canView + `AUDIT_VIEW.categories` | ✅ |
-| Roster › Audit Log: ค้นว่าใครดูแลเครื่อง | `P/roster/reports/_shared/AuditLog.tsx` | ROSTER_AUDIT_LOG canView + บทบาท PLANNER / STATION_MANAGER / QA / COMPLIANCE | ✅ |
-| Roster › Auto-roster: New run | `P/roster/auto-roster/_shared/AutoRoster.tsx` | ROSTER_AUTO_ROSTER canCreate + `ROSTER_EDIT` ที่สถานี | ✅ |
-| Roster › Auto-roster: ตรวจข้อมูล, น้ำหนัก, คำนวณ / หยุด, Save as draft | `P/roster/auto-roster/_shared/AutoRoster.tsx` | ROSTER_AUTO_ROSTER canEdit + `ROSTER_EDIT` ที่สถานี + ตารางเป็น Draft | ✅ |
-| Roster › Manpower Planning: New draft, New scenario, คัดลอก Assumptions ไปปีใหม่ | `P/roster/manpower/planning/_shared/ManpowerBoard.tsx`, `ScenariosTab.tsx`, `AssumptionsTab.tsx` | MANPOWER_ANALYSIS canCreate + flag จาก server (บทบาท × สถานี); New scenario ใช้สิทธิ์เมนูอย่างเดียว | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Roster › Manpower Planning: Recalculate, Submit / Approve / Reject, แก้แผนและย้ายคน, Scenario, Assumptions | `P/roster/manpower/planning/_shared/ManpowerBoard.tsx`, `PlanTab.tsx`, `CellPanel.tsx`, `ScenariosTab.tsx`, `AssumptionsTab.tsx` | MANPOWER_ANALYSIS canEdit + flag จาก server (บทบาท × สถานี) | ✅ (❓ backend ต้องเช็คซ้ำ) |
-| Roster › Manpower Planning: ลบรายการในแผน, ลบ / Archive scenario · Export | `P/roster/manpower/planning/_shared/CellPanel.tsx`, `ScenariosTab.tsx`, `PlanTab.tsx` | MANPOWER_ANALYSIS canDelete · canExport | ✅ |
-| Roster › Manpower Planning › Import Production Plan (`/roster/manpower/planning/production-plan`): Upload, Confirm | `P/roster/manpower/planning/_shared/ImportPlan.tsx` | MANPOWER_ANALYSIS canCreate + `canImport` จาก server | ✅ (❓ backend ต้องเช็คซ้ำ) |
 
 ### 3.9 Master Data
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
@@ -255,6 +207,10 @@
 | Department AMO145: เหมือนข้างบน | `P/master-data/department-amo145/**` | MASTER_DATA_DEPARTMENT_AMO145 | ✅ |
 | Manager Mapping: Assign / Change | `P/master-data/manager-mapping/page.tsx` | canCreate หรือ canEdit | ✅ |
 | Manager Mapping: Remove | manager-mapping/page.tsx | canDelete | ✅ |
+| Staff Unit / Position Level / Position Level AMO145: Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/_components/CodeNameMasterPage.tsx` (หน้าที่ใช้ร่วมกัน รับ `menuCode` จาก page.tsx ของแต่ละเมนู) | MASTER_DATA_STAFF_UNIT / MASTER_DATA_POSITION_LEVEL / MASTER_DATA_POSITION_LEVEL_AMO145 canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
+| Career Track / Job Grade / National Type: Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/_components/CodeNameMasterPage.tsx` (หน้าที่ใช้ร่วมกัน) | MASTER_DATA_CAREER_TRACK / MASTER_DATA_JOB_GRADE / MASTER_DATA_NATIONAL_TYPE canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
+| Department Mapping: Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/staff-department-mapping/page.tsx` | MASTER_DATA_STAFF_DEPARTMENT_MAPPING canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
+| Department Mapping › Organization Chart: Export PDF | `P/master-data/staff-department-mapping/components/OrgChartDialog.tsx` | MASTER_DATA_STAFF_DEPARTMENT_MAPPING canExport (handler เช็คซ้ำ) | ✅ |
 | Aircraft Engine: ทุกแท็บ | `P/master-data/aircraft-engine/components/*` | MASTER_DATA_AIRCRAFT_ENGINE | ✅ |
 | Customer Airline / Station / User Login: Add / Edit / Delete | page.tsx ของแต่ละเมนู | code ของเมนูนั้น | ✅ |
 | Authority: Add / Edit / Delete | `P/master-data/customer-airline/authority/page.tsx` | MASTER_DATA_AUTHORITY | ✅ |
@@ -393,11 +349,17 @@
 | 2026-12-04 | Claude (ตามคำขอ sattaya prata) | Invoice › Pre-Invoice: เพิ่มปุ่มไอคอน Columns (ข้างปุ่ม Export มี tooltip) เปิด/ปิดคอลัมน์ที่แสดง (Total และ Action แสดงเสมอ) จำค่าไว้ใน localStorage ของเบราว์เซอร์ · เพิ่มคอลัมน์ THF Number, STA(Local), STD(Local) | ไม่ต้องมีสิทธิ์เพิ่ม (ใช้สิทธิ์เข้าหน้า `MENU.INVOICE` canView) เพราะเปลี่ยนแค่การแสดงผล ไม่เรียก API · ไม่มีเมนู, menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar |
 | 2026-12-04 | Claude (ตามคำขอ sattaya prata) | Invoice › Pre-Invoice: เพิ่มเมนูแถว Preview THF (ใช้ `PreviewThfModal` เดิม เปิดจาก `lineMaintenanceObj.flightInfosId`) | ใช้ `MENU.THF` canView เหมือน Preview THF ใน Flight List · ซ่อนเมนูถ้าไม่มีสิทธิ์หรือแถวไม่มี flightInfosId · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar |
 | 2026-12-06 | Claude (ตามคำขอ sattaya prata) | Contract: เพิ่มเมนูแถว View Log และหน้า Contract Log (`/contract/log`) แสดงประวัติการแก้ไขจาก `POST /contract/contractLogList` จับคู่ log `old` / `new` เป็นการบันทึก 1 ครั้ง แสดงค่าก่อน / หลังของสัญญาและ rate | ใช้สิทธิ์เข้าหน้า `MENU.CONTRACT` canView (route `/contract` เป็น prefix ครอบหน้าใหม่) · อ่านอย่างเดียว ไม่มี menuCode หรือ sidebar ใหม่ ไม่ต้องแก้ DB · ❓ backend ต้องเช็คสิทธิ์ของ `contractLogList` เอง |
-| 2026-12-07 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 0 (branch `feat/roster-platform`): โครงเมนู Roster ใหม่ 7 กลุ่ม, route และหน้า placeholder ของทุกหน้าใหม่ | menuCode ใหม่ 11 ตัว (`ROSTER_TODAY`, `ROSTER_MY_WORK`, `ROSTER_SCHEDULE`, `ROSTER_AUTO_ROSTER`, `ROSTER_PUBLISH`, `ROSTER_REQUESTS`, `ROSTER_QUALIFICATIONS`, `ROSTER_REPORTS`, `ROSTER_AUDIT_LOG`, `ROSTER_SETTINGS`, `ROSTER_ROLES`) + กลุ่ม 5 ตัว (`ROSTER_OVERVIEW`, `ROSTER_OPERATIONS`, `ROSTER_STAFF`, `ROSTER_REPORTING`, `ROSTER_SETUP` · ห้ามเช็คตรง) · route map ครบทุก route ใหม่ · route เพิ่มตัวเลือก `anyOf` (หน้าโปรไฟล์เปิดได้จาก 3 เมนู) + test · `FLIGHT_ROSTER`, `CERTIFYING_STAFF`, `MECH_STAFF`, `AIRCRAFT_TYPE_SUMMARY` ย้าย `parentId` ไปกลุ่มใหม่ เลข sortOrder เดิม · **ต้อง INSERT / UPDATE DB** ตาม `documents/roster-platform/sql/01-roster-platform-menus.sql` (อ้างอิง menuCode) แล้ว Save หน้า Role · ⚠️ เพราะเลขเดิม 801–805 ไม่เปลี่ยน sidebar จะเรียงกลุ่ม Roster → Staff → Manpower ก่อน Overview |
-| 2026-12-07 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 1: หน้า Flight Roster (New) และ Today | ปุ่มเขียนข้อมูลเช็คสิทธิ์เมนู **และ** บทบาท × สถานี (§3.8) · ไม่มี menuCode หรือ route ใหม่ · Today ยังต้องรัน SQL ของขั้น 0 ก่อนจึงเข้าได้ |
-| 2026-12-07 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 2: หน้า Work Schedule (`/roster/schedule`) และ Draft & Publish (`/roster/publish`) | ปุ่มเขียนข้อมูลเช็คสิทธิ์เมนู **และ** สิทธิ์จาก server / บทบาท × สถานี (§3.8) · ไม่มี menuCode หรือ route ใหม่ · ต้องรัน SQL ของขั้น 0 ก่อนจึงเข้าได้ |
-| 2026-12-07 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 3: หน้า Requests & Events (`/roster/requests`) และ My Work (`/roster/my-work`) · เพิ่มเมนูใหม่ 16 ตัวใน **staging** ผ่านหน้า Permission Menu (49 → 65) | ปุ่มเขียนข้อมูลตาม §3.8 · ไม่มี menuCode หรือ route ใหม่ในโค้ด · staging: เมนูเดิมไม่ย้าย, sortOrder ที่หน้าเว็บตั้งให้คือ 806–813 ไม่ตรงกับ 810–872 ใน MENUS_DB.json, role `admin` ได้สิทธิ์ครบทุกปุ่มทุกเมนู (View, Create, Edit, Delete, Export) · role อื่นยังไม่ได้สิทธิ์ · production: รัน `documents/roster-platform/sql/01-roster-platform-menus.sql` (รันซ้ำได้) แล้วตั้งสิทธิ์ในหน้า Role |
-| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 4: หน้า Settings 9 หน้า (`/roster/settings/*`) และ Roles & Access (`/roster/settings/roles`) | ปุ่มเขียนข้อมูลเช็คสิทธิ์เมนู **และ** บทบาท × สถานี / สิทธิ์จาก server (§3.8) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB |
-| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 5: หน้า Certifying Staff และ Mech Staff แบบใหม่, Qualification Tracking (`/roster/qualifications`), Staff Profile (`/roster/staff/[staffId]`) | ปุ่มตาม §3.8 · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB · Certifying / Mech Staff ที่ใช้งานจริงยังเป็นหน้าเดิม จนกว่าจะตั้ง `NEXT_PUBLIC_ROSTER_STAFF=1` (หรือ `NEXT_PUBLIC_ROSTER_MOCK=1`) · เติม `?live=1` เพื่อดูหน้าเดิม |
-| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 6: รายงาน 5 หน้า, OT รายคนรายเดือน และ Audit Log (`/roster/reports/*`) | ปุ่มตาม §3.8 · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB |
-| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Roster Platform ขั้น 7: Auto-roster, Settings › Countries, Manpower Planning แบบใหม่ และหน้า Import Production Plan (`/roster/manpower/planning/production-plan`) | ปุ่มตาม §3.8 · ไม่มี menuCode ใหม่ ไม่ต้องแก้ DB · หน้า Import ใช้ `MENU.MANPOWER_ANALYSIS` ผ่าน route prefix เดิม · Manpower Planning ที่ใช้งานจริงยังเป็นหน้าเดิม จนกว่าจะตั้ง `NEXT_PUBLIC_ROSTER_MANPOWER=1` (หรือ `NEXT_PUBLIC_ROSTER_MOCK=1`) · เติม `?live=1` เพื่อดูหน้าเดิม |
+| 2026-12-08 | Claude (ตามคำขอ sattaya prata) | Invoice › Draft-Invoice: กดแท็บแล้วเปิดหน้าต่าง Draft Invoice Preview แทนตาราง · ย้ายปุ่ม Print เข้าไปในหน้าต่าง · เอาคอลัมน์ Retention Fee ออก | สิทธิ์เหมือนเดิม (ดู = สิทธิ์เข้าหน้า, Print = `MENU.INVOICE` canExport) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar |
+| 2026-12-10 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document: เมื่อติ๊ก Select all เพิ่มปุ่ม Create Invoice All (จำนวนทั้งหมดของผลค้นหา) เรียก `mapping-contracts-create-all` · ปุ่มเดิมแสดงจำนวนที่เลือก Create Invoice (n) | ใช้ `MENU.INVOICE` canCreate เดิม · ไม่มีเมนู, menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar · ❓ backend ต้องเช็คสิทธิ์และข้าม THF ที่ LOCKED / ถูกส่งกลับแก้ไขเอง |
+| 2026-12-11 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document: เพิ่ม filter Mapping Status (เลือกได้หลายค่า จาก `GET /master/MappingStatuses`) ใช้กับรายการและ Create Invoice All | สิทธิ์เหมือนเดิม (ดู = สิทธิ์เข้าหน้า, Create Invoice All = `MENU.INVOICE` canCreate) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar |
+| 2026-12-11 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document › Create Invoice All: ตรวจทุกหน้าของผลค้นหาก่อน ถ้ามี THF ที่ LOCKED จะไม่สร้าง Invoice และแจ้งให้ filter Status ใหม่ | สิทธิ์เหมือนเดิม (`MENU.INVOICE` canCreate) · ไม่มีเมนู ปุ่ม, menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar · ❓ backend ต้องปฏิเสธ THF ที่ LOCKED เองด้วย |
+| 2026-12-11 | Claude (ตามคำขอ sattaya prata) | Invoice › THF Document › Create Invoice All: ซ่อนปุ่มและแสดงแถบแจ้งให้ filter Status ใหม่ เมื่อผลค้นหามี THF ที่ LOCKED | สิทธิ์เหมือนเดิม (`MENU.INVOICE` canCreate) · ไม่มีเมนู ปุ่ม, menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar |
+| 2026-12-11 | Claude (ตามคำขอ sattaya prata) | Invoice › Pre-Invoice: เพิ่มเมนูแถว Edit Price แก้ได้เฉพาะราคา อ่านจาก `GET /contract/pre-invoice/byid/{id}` บันทึกด้วย `POST /contract/pre-invoice/update` | ใช้ `MENU.INVOICE` canEdit · THF ที่ LOCKED แก้ไม่ได้ (เช็กสถานะล่าสุดก่อนบันทึก) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar · ❓ backend ต้องเช็คสิทธิ์และปฏิเสธ THF ที่ LOCKED เอง |
+| 2026-12-11 | Claude (ตามคำขอ sattaya prata) | Invoice › Pre-Invoice › Audit: เพิ่มแท็บ Overwrite Log แสดงค่าก่อน / หลังการแก้ไขแต่ละครั้งจาก `GET /contract/pre-invoice/log/byid/{preInvoiceId}` | สิทธิ์เหมือนเดิม (สิทธิ์เข้าหน้า, อ่านอย่างเดียว) · ไม่มี menuCode หรือ route ใหม่ ไม่ต้องแก้ DB หรือ sidebar · ❓ backend ต้องเช็คสิทธิ์ของ log เอง |
+| 2026-12-12 | Claude (ตามคำขอ sattaya prata) | Master Data › Organization: เพิ่มเมนู Staff Unit, Position Level, Position Level (AMO145) ใช้ API `/master/staffUnits`, `/master/staffDepartmentPositionLevels`, `/master/staffDepartmentPositionLevelAmo145s` (listdata / byid / upsert / delete) | menuCode ใหม่ 3 ตัวใน `MENU` + sidebar `permCode` + route map (`position-level-amo145` อยู่ก่อน `position-level`) + ปุ่มทุกปุ่มใช้ code ของเมนูตัวเอง · ต้อง INSERT ลงตาราง `menus` 3 แถว (MENUS_DB.json id 50–52, parentId 35, sortOrder 914–916) และตั้งสิทธิ์ใน Role ก่อน ผู้ใช้จึงจะเห็นเมนู · test permission 41/41 ผ่าน · ยังไม่ได้ทดสอบบน browser · ❓ backend ต้องเช็คสิทธิ์เอง |
+| 2026-12-14 | Claude (ตามคำขอ sattaya prata) | เพิ่มแถว `menus` ของ Staff Unit, Position Level, Position Level (AMO145) ใน DB staging ผ่านหน้า Permission Menu และให้สิทธิ์ครบ 5 ช่องกับ role admin | ใต้ Organization, sortOrder 914–916 · สิทธิ์เมนูอื่นของ admin ไม่เปลี่ยน · เปิดทั้ง 3 หน้าบน browser โหลดข้อมูลได้ · role อื่นและ production ยังไม่ได้ทำ |
+| 2026-12-14 | Claude (ตามคำขอ sattaya prata) | Master Data: เพิ่มกลุ่ม HR (Career Track, Job Grade, National Type ใช้ API `/master/staffCareerTracks`, `/master/staffJobGrades`, `/master/staffNationalTypes`) และ Organization › Department Mapping (`/staffs/department-mappings`) | menuCode ใหม่ 4 ตัวใน `MENU` + sidebar `permCode` + route map + ปุ่มทุกปุ่มใช้ code ของเมนูตัวเอง · ต้องเพิ่มแถว `menus` 5 แถว (MENUS_DB.json id 53–57, รวมแถวกลุ่ม `MASTER_HR`) และตั้งสิทธิ์ใน Role ก่อน ผู้ใช้จึงจะเห็นเมนู · ยังไม่ได้ทดสอบบน browser · ❓ backend ต้องเช็คสิทธิ์เอง |
+| 2026-12-14 | Claude (ตามคำขอ sattaya prata) | เพิ่มแถว `menus` ของ Department Mapping, กลุ่ม HR, Career Track, Job Grade, National Type ใน DB staging ผ่านหน้า Permission Menu และให้สิทธิ์ครบ 5 ช่องกับ role admin | Department Mapping sortOrder 917 · กลุ่ม HR ใน staging ได้ 951–954 ที่ระบบกำหนดให้เอง (MENUS_DB.json วางไว้ 960–963) · สิทธิ์เมนูอื่นของ admin ไม่เปลี่ยน · ทดสอบ Add / Edit / Delete ทั้ง 4 หน้าบน browser ผ่าน และลบแถวทดสอบออกหมดแล้ว · role อื่นและ production ยังไม่ได้ทำ |
+| 2026-12-14 | Claude (ตามคำขอ sattaya prata) | ให้สิทธิ์ Staff Unit, Position Level, Position Level (AMO145), Department Mapping, Career Track, Job Grade, National Type กับ role อื่นใน staging ตามสิทธิ์เดิมของกลุ่ม Organization | Human Resource ครบ 5 ช่อง · Artificial Intelligence เฉพาะ canView · อีก 8 role ไม่เปลี่ยน · reload แล้วค่าถูกบันทึก · ยังไม่ได้ทดสอบด้วยบัญชีของ role เหล่านี้ · production ยังไม่ได้ทำ |
+| 2026-12-14 | Claude (ตามคำขอ sattaya prata) | Department Mapping: เพิ่มปุ่ม Organization Chart เปิดดูผังองค์กร (แท็บ Company และ AMO145) | ดูอย่างเดียว ใช้ข้อมูลที่หน้าโหลดอยู่แล้ว ไม่เรียก API ใหม่ · ใช้ canView ของ Department Mapping เดิม ไม่มี menuCode, แถว `menus` หรือ route ใหม่ · กดตำแหน่งในผังเปิด dialog View เดิม |
+| 2026-12-14 | Claude (ตามคำขอ sattaya prata) | Department Mapping › Organization Chart: เพิ่มปุ่ม Export PDF | ใช้ canExport ของ Department Mapping เดิม ไม่มี menuCode, แถว `menus` หรือ route ใหม่ · สร้างไฟล์ใน browser ไม่เรียก API ใหม่ · staging: admin และ Human Resource มี canExport แล้ว · Artificial Intelligence มีเฉพาะ canView จึงไม่เห็นปุ่ม |

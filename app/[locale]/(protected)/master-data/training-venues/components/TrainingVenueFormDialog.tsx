@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Loader2, MapPin } from "lucide-react";
 import type { TrainingVenueItem } from "@/lib/api/master/training-venues";
+import { utcToLocalDayjs } from "@/lib/utils/flightDatetime";
 
 export type VenueFormValues = {
   code: string;
@@ -38,16 +39,9 @@ const CODE_MAX = 20;
 const NAME_MAX = 200;
 const DESCRIPTION_MAX = 500;
 
+/** The API sends UTC without an offset, so convert it to local time for display */
 export const formatDateTime = (value?: string | null) =>
-  value
-    ? new Date(value).toLocaleString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "-";
+  utcToLocalDayjs(value)?.format("DD MMM YYYY, HH:mm") ?? "-";
 
 const TrainingVenueFormDialog = ({
   mode,

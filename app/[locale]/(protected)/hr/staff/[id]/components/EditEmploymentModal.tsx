@@ -3,32 +3,30 @@
 import { useState, useEffect, useMemo } from 'react'
 import { X, Briefcase } from 'lucide-react'
 import { StaffData } from '../types'
-import { useStaffDepartments, useStaffDepartmentPositions } from '@/lib/api/master/organization.hooks'
-import { useStaffDepartmentAmo145s, useStaffDepartmentPositionAmo145s } from '@/lib/api/master/organization-amo145.hooks'
+import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
+import { careerTrackApi, jobGradeApi } from '@/lib/api/master/code-name-master'
+import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
+import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
+import { PositionMappingDetails } from '../../components/PositionMappingDetails'
 import { useStaffsTypesAll } from '@/lib/api/hooks/useStaffsTypes'
 import { useStations } from '@/lib/api/hooks/useStations'
 
-interface EmploymentFormData {
+export interface EmploymentFormData {
     empId: string
-    position: string
-    department: string
+    mappingId: number | null
+    jobGrade: string
+    careerTrack: string
     startDate: string
     endWorkingDate: string
     jobNote: string
     staffType: string
     station: string
-    isDepartmentAmo145: boolean
-    amoDepartment: string
-    amoPosition: string
 }
 
 interface EditEmploymentModalProps {
     isOpen: boolean
     onClose: () => void
     staff: StaffData
-    /** Current Part-145 AMO assignment (from byid). */
-    isDepartmentAmo145?: boolean
-    amoPositionId?: number | null
     onSave: (data: EmploymentFormData) => void
 }
 
@@ -87,12 +85,10 @@ function FormSelect({ label, name, value, onChange, options, disabled }: {
     )
 }
 
-export function EditEmploymentModal({ isOpen, onClose, staff, isDepartmentAmo145 = false, amoPositionId, onSave }: EditEmploymentModalProps) {
-    // Fetch departments & positions from API
-    const { data: deptData } = useStaffDepartments()
-    const { data: posData } = useStaffDepartmentPositions()
-    const { data: amoDeptData } = useStaffDepartmentAmo145s()
-    const { data: amoPosData } = useStaffDepartmentPositionAmo145s()
+export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmploymentModalProps) {
+    const { options: mappingOptions, isLoading: mappingsLoading } = usePositionMappingOptions()
+    const { data: jobGradeData } = useCodeNameMasterList(jobGradeApi)
+    const { data: careerTrackData } = useCodeNameMasterList(careerTrackApi)
     const { staffTypes: staffTypesList } = useStaffsTypesAll()
     const { data: stationsData } = useStations()
 
@@ -100,132 +96,49 @@ export function EditEmploymentModal({ isOpen, onClose, staff, isDepartmentAmo145
         return (stationsData?.responseData || []).filter(s => !s.isdelete)
     }, [stationsData])
 
-    const departments = useMemo(() => {
-        return (deptData?.responseData || []).filter(d => !d.isdelete)
-    }, [deptData])
-
-    const allPositions = useMemo(() => {
-        return (posData?.responseData || []).filter(p => !p.isdelete)
-    }, [posData])
-
-    const amoDepartments = useMemo(() => {
-        return (amoDeptData?.responseData || []).filter(d => !d.isdelete)
-    }, [amoDeptData])
-
-    const allAmoPositions = useMemo(() => {
-        return (amoPosData?.responseData || []).filter(p => !p.isdelete)
-    }, [amoPosData])
-
-    const [amoSubmitAttempted, setAmoSubmitAttempted] = useState(false)
-
     const [form, setForm] = useState<EmploymentFormData>({
         empId: '',
-        position: '',
-        department: '',
+        mappingId: null,
+        jobGrade: '',
+        careerTrack: '',
         startDate: '',
         endWorkingDate: '',
         jobNote: '',
         staffType: '',
         station: '',
-        isDepartmentAmo145: false,
-        amoDepartment: '',
-        amoPosition: '',
     })
 
     // Initialize form when modal opens
     useEffect(() => {
-        const matchedAmoPosition = amoPositionId ? allAmoPositions.find(p => p.id === amoPositionId) : undefined
-        const amoInit = {
-            isDepartmentAmo145: !!isDepartmentAmo145,
-            amoPosition: isDepartmentAmo145 && amoPositionId ? amoPositionId.toString() : '',
-            amoDepartment: isDepartmentAmo145 && matchedAmoPosition?.staffDepartmentAmo145Id
-                ? matchedAmoPosition.staffDepartmentAmo145Id.toString()
-                : '',
-        }
-        if (isOpen) setAmoSubmitAttempted(false)
-
+        if (!isOpen) return
         const matchedStaffType = staffTypesList.find(
             st => (staff.staffTypeId && st.id === staff.staffTypeId) ||
                   (staff.staffType && (st.code?.toLowerCase() === staff.staffType.toLowerCase() || st.name?.toLowerCase() === staff.staffType.toLowerCase()))
         )
-        const initialStaffType = matchedStaffType ? matchedStaffType.id.toString() : (staff.staffTypeId ? staff.staffTypeId.toString() : (staff.staffType ?? ''))
+        setForm({
+            empId: staff.empId,
+            mappingId: staff.mappingId ?? null,
+            jobGrade: staff.jobGradeId ? staff.jobGradeId.toString() : '',
+            careerTrack: staff.careerTrackId ? staff.careerTrackId.toString() : '',
+            startDate: staff.startDate ?? '',
+            endWorkingDate: staff.endDate ?? '',
+            jobNote: staff.jobNote ?? '',
+            staffType: matchedStaffType ? matchedStaffType.id.toString() : (staff.staffTypeId ? staff.staffTypeId.toString() : (staff.staffType ?? '')),
+            station: staff.stationId ? staff.stationId.toString() : '',
+        })
+    }, [isOpen, staff, staffTypesList])
 
-        if (isOpen && departments.length > 0 && allPositions.length > 0) {
-            // Find the current position's staffDepartmentId to resolve the department
-            const currentPositionName = staff.position
-            const matchedPosition = allPositions.find(p => p.name === currentPositionName)
-            const currentDeptId = matchedPosition?.staffDepartmentId?.toString() || ''
+    const selectedMapping = mappingOptions.find(o => o.id === form.mappingId) ?? null
 
-            setForm({
-                empId: staff.empId,
-                position: matchedPosition?.id.toString() || '',
-                department: currentDeptId,
-                startDate: staff.startDate ?? '',
-                endWorkingDate: staff.endDate ?? '',
-                jobNote: staff.jobNote ?? '',
-                staffType: initialStaffType,
-                station: staff.stationId ? staff.stationId.toString() : '',
-                ...amoInit,
-            })
-        } else if (isOpen) {
-            setForm({
-                empId: staff.empId,
-                position: '',
-                department: '',
-                startDate: staff.startDate ?? '',
-                endWorkingDate: staff.endDate ?? '',
-                jobNote: staff.jobNote ?? '',
-                staffType: initialStaffType,
-                station: staff.stationId ? staff.stationId.toString() : '',
-                ...amoInit,
-            })
-        }
-    }, [isOpen, staff, departments, allPositions, staffTypesList, isDepartmentAmo145, amoPositionId, allAmoPositions])
+    const jobGradeOptions = useMemo(() => [
+        { value: '', label: '-- Select Job Grade --' },
+        ...(jobGradeData?.responseData ?? []).filter(g => !g.isdelete).map(g => ({ value: g.id.toString(), label: g.name || g.code })),
+    ], [jobGradeData])
 
-    const filteredAmoPositions = useMemo(() => {
-        if (!form.amoDepartment) return allAmoPositions
-        return allAmoPositions.filter(p => p.staffDepartmentAmo145Id === Number(form.amoDepartment))
-    }, [allAmoPositions, form.amoDepartment])
-
-    const amoDepartmentOptions = useMemo(() => [
-        { value: '', label: '-- Select Department --' },
-        ...amoDepartments.map(d => ({ value: d.id.toString(), label: d.name })),
-    ], [amoDepartments])
-
-    const amoPositionOptions = useMemo(() => [
-        { value: '', label: '-- Select Position --' },
-        ...filteredAmoPositions.map(p => ({ value: p.id.toString(), label: p.name })),
-    ], [filteredAmoPositions])
-
-    const amoError = form.isDepartmentAmo145 && !form.amoPosition
-        ? 'Please select an AMO Position'
-        : null
-
-    const handleAmoToggle = (checked: boolean) => {
-        setForm(prev => ({
-            ...prev,
-            isDepartmentAmo145: checked,
-            amoDepartment: checked ? prev.amoDepartment : '',
-            amoPosition: checked ? prev.amoPosition : '',
-        }))
-    }
-
-    // Filter positions based on selected department
-    const filteredPositions = useMemo(() => {
-        if (!form.department) return allPositions
-        return allPositions.filter(p => p.staffDepartmentId === Number(form.department))
-    }, [allPositions, form.department])
-
-    // Build select options
-    const departmentOptions = useMemo(() => [
-        { value: '', label: '-- Select Department --' },
-        ...departments.map(d => ({ value: d.id.toString(), label: d.name })),
-    ], [departments])
-
-    const positionOptions = useMemo(() => [
-        { value: '', label: '-- Select Position --' },
-        ...filteredPositions.map(p => ({ value: p.id.toString(), label: p.name })),
-    ], [filteredPositions])
+    const careerTrackOptions = useMemo(() => [
+        { value: '', label: '-- Select Career Track --' },
+        ...(careerTrackData?.responseData ?? []).filter(c => !c.isdelete).map(c => ({ value: c.id.toString(), label: c.name || c.code })),
+    ], [careerTrackData])
 
     const staffTypeOptions = useMemo(() => [
         { value: '', label: '-- Select Staff Type --' },
@@ -245,52 +158,11 @@ export function EditEmploymentModal({ isOpen, onClose, staff, isDepartmentAmo145
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target
-
-        if (name === 'department') {
-            // When department changes, reset position if current position doesn't belong to new department
-            setForm(prev => {
-                const currentPositionBelongs = allPositions.some(
-                    p => p.id.toString() === prev.position && p.staffDepartmentId === Number(value)
-                )
-                return {
-                    ...prev,
-                    department: value,
-                    position: currentPositionBelongs ? prev.position : '',
-                }
-            })
-        } else if (name === 'amoDepartment') {
-            setForm(prev => {
-                const currentPositionBelongs = allAmoPositions.some(
-                    p => p.id.toString() === prev.amoPosition && p.staffDepartmentAmo145Id === Number(value)
-                )
-                return { ...prev, amoDepartment: value, amoPosition: currentPositionBelongs ? prev.amoPosition : '' }
-            })
-        } else if (name === 'amoPosition') {
-            const selected = allAmoPositions.find(p => p.id.toString() === value)
-            setForm(prev => ({
-                ...prev,
-                amoPosition: value,
-                amoDepartment: selected?.staffDepartmentAmo145Id ? selected.staffDepartmentAmo145Id.toString() : prev.amoDepartment,
-            }))
-        } else if (name === 'position') {
-            // When position is selected, auto-fill department from position's staffDepartmentId
-            const selectedPosition = allPositions.find(p => p.id.toString() === value)
-            setForm(prev => ({
-                ...prev,
-                position: value,
-                department: selectedPosition ? selectedPosition.staffDepartmentId.toString() : prev.department,
-            }))
-        } else {
-            setForm(prev => ({ ...prev, [name]: value }))
-        }
+        setForm(prev => ({ ...prev, [name]: value }))
     }
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
-        if (amoError) {
-            setAmoSubmitAttempted(true)
-            return
-        }
         onSave(form)
         onClose()
     }
@@ -341,20 +213,32 @@ export function EditEmploymentModal({ isOpen, onClose, staff, isDepartmentAmo145
                             onChange={handleChange}
                             options={staffTypeOptions}
                         />
-                        {/* Row 2: Department → Position */}
+                        {/* Row 2: Position (from Department Mapping) and what it sets */}
+                        <div className="col-span-2 max-sm:col-span-1 flex flex-col gap-1.5">
+                            <label htmlFor="mappingId" className="text-xs font-semibold text-slate-500 tracking-wide">Position</label>
+                            <OptionCombobox
+                                id="mappingId"
+                                value={form.mappingId}
+                                options={mappingOptions}
+                                placeholder="-- Select Position --"
+                                isLoading={mappingsLoading}
+                                onChange={mappingId => setForm(prev => ({ ...prev, mappingId }))}
+                            />
+                            <PositionMappingDetails option={selectedMapping} />
+                        </div>
                         <FormSelect
-                            label="Department"
-                            name="department"
-                            value={form.department}
+                            label="Job Grade"
+                            name="jobGrade"
+                            value={form.jobGrade}
                             onChange={handleChange}
-                            options={departmentOptions}
+                            options={jobGradeOptions}
                         />
                         <FormSelect
-                            label="Position"
-                            name="position"
-                            value={form.position}
+                            label="Career Track"
+                            name="careerTrack"
+                            value={form.careerTrack}
                             onChange={handleChange}
-                            options={positionOptions}
+                            options={careerTrackOptions}
                         />
                         {/* Row 3: Start Date → End Working Date */}
                         <FormField
@@ -386,40 +270,6 @@ export function EditEmploymentModal({ isOpen, onClose, staff, isDepartmentAmo145
                             onChange={handleChange}
                             placeholder="e.g. Senior Aircraft Mechanic"
                         />
-
-                        {/* Part-145 AMO */}
-                        <div className="col-span-2 max-sm:col-span-1 pt-3 border-t border-slate-100">
-                            <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                                <input
-                                    type="checkbox"
-                                    checked={form.isDepartmentAmo145}
-                                    onChange={e => handleAmoToggle(e.target.checked)}
-                                    className="h-4 w-4 rounded border-slate-300 cursor-pointer"
-                                />
-                                <span className="text-sm font-medium text-slate-700">Part-145 Approved Maintenance Organization (AMO)</span>
-                            </label>
-                        </div>
-                        {form.isDepartmentAmo145 && (
-                            <>
-                                <FormSelect
-                                    label="AMO Department"
-                                    name="amoDepartment"
-                                    value={form.amoDepartment}
-                                    onChange={handleChange}
-                                    options={amoDepartmentOptions}
-                                />
-                                <FormSelect
-                                    label="AMO Position"
-                                    name="amoPosition"
-                                    value={form.amoPosition}
-                                    onChange={handleChange}
-                                    options={amoPositionOptions}
-                                />
-                                {amoSubmitAttempted && amoError && (
-                                    <p className="col-span-2 max-sm:col-span-1 -mt-2 text-xs text-red-500">{amoError}</p>
-                                )}
-                            </>
-                        )}
                     </div>
 
                     {/* Footer */}

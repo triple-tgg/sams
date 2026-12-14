@@ -4,8 +4,12 @@ import { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, User, Phone, Briefcase, Save, UserPlus, Camera, Trash2, ChevronDown, GraduationCap, Plus, Loader2, FileText, Upload, X, CheckCircle2, Shield, Award, Pencil, Plane } from 'lucide-react'
 import { useUpsertStaff, useUploadStaffFile } from '@/lib/api/hooks/useQAStaffManagement'
-import { useStaffDepartments, useStaffDepartmentPositions } from '@/lib/api/master/organization.hooks'
-import { useStaffDepartmentAmo145s, useStaffDepartmentPositionAmo145s } from '@/lib/api/master/organization-amo145.hooks'
+import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
+import { careerTrackApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master'
+import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
+import { mappingRefName } from '@/lib/api/master/staff-department-mapping'
+import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
+import { PositionMappingDetails } from '../components/PositionMappingDetails'
 import { useCombinations } from '@/lib/api/master/aircraft-engine/aircraftEngine.hooks'
 import { UpsertStaffRequest } from '@/lib/api/qa/staff-management'
 import { toast } from 'sonner'
@@ -36,6 +40,8 @@ interface StaffForm {
     titleName: string
     dob: string
     placeOfBirth: string
+    /** National type id (Thai ID / Passport) */
+    idType: string
     idCard: string
     nationality: string
     // Contact
@@ -44,8 +50,10 @@ interface StaffForm {
     address: string
     // Employment
     empId: string
+    /** Department Mapping id, as a string; sets position, department, level and AMO 145 */
     position: string
-    department: string
+    jobGrade: string
+    careerTrack: string
     staffType: string
     station: string
     jobTitle: string
@@ -98,6 +106,7 @@ const INITIAL_FORM: StaffForm = {
     titleName: '',
     dob: '',
     placeOfBirth: '',
+    idType: '',
     idCard: '',
     nationality: 'Thai',
     phone: '',
@@ -105,7 +114,8 @@ const INITIAL_FORM: StaffForm = {
     address: '',
     empId: '',
     position: '',
-    department: '',
+    jobGrade: '',
+    careerTrack: '',
     staffType: '',
     station: '',
     jobTitle: '',
@@ -134,7 +144,6 @@ const VALIDATION_RULES: Record<string, { validate: (v: string) => string | null 
     email: { validate: (v) => !v.trim() ? 'Email is required' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? 'Invalid email format' : null },
     empId: { validate: (v) => !v.trim() ? 'Employee ID is required' : null },
     position: { validate: (v) => !v ? 'Position is required' : null },
-    department: { validate: (v) => !v ? 'Department is required' : null },
     startDate: { validate: (v) => !v ? 'Start Date is required' : null },
 }
 
@@ -209,7 +218,7 @@ function SectionCard({
 // ── Required fields for completion tracking ──
 const REQUIRED_FIELDS: (keyof StaffForm)[] = [
     'name', 'nameEn', 'titleName', 'dob', 'idCard', 'nationality',
-    'phone', 'email', 'empId', 'position', 'department', 'startDate'
+    'phone', 'email', 'empId', 'position', 'startDate'
 ]
 
 // ── Main Page ──
@@ -226,11 +235,6 @@ export default function NewStaffPage() {
     const [touched, setTouched] = useState<Record<string, boolean>>({})
     const [submitAttempted, setSubmitAttempted] = useState(false)
     const [documents, setDocuments] = useState<DocumentUpload[]>([])
-
-    // ── Part-145 AMO assignment ──
-    const [isPart145, setIsPart145] = useState(false)
-    const [amoDepartment, setAmoDepartment] = useState('')
-    const [amoPosition, setAmoPosition] = useState('')
 
     // Fetch document types from API and initialize documents
     const { data: docTypesResp } = useStaffDocumentTypes()
@@ -264,11 +268,15 @@ export default function NewStaffPage() {
     const upsertMutation = useUpsertStaff()
     const uploadMutation = useUploadStaffFile()
 
-    // ── Fetch departments & positions from API ──
-    const { data: deptData } = useStaffDepartments()
-    const { data: posData } = useStaffDepartmentPositions()
-    const { data: amoDeptData } = useStaffDepartmentAmo145s()
-    const { data: amoPosData } = useStaffDepartmentPositionAmo145s()
+    // ── Positions come from Department Mapping ──
+    const { options: mappingOptions, isLoading: mappingsLoading } = usePositionMappingOptions()
+    const selectedMapping = mappingOptions.find(o => o.id.toString() === form.position) ?? null
+    const { data: nationalTypeData } = useCodeNameMasterList(nationalTypeApi)
+    const { data: jobGradeData } = useCodeNameMasterList(jobGradeApi)
+    const { data: careerTrackData } = useCodeNameMasterList(careerTrackApi)
+    const idTypes = (nationalTypeData?.responseData ?? []).filter(r => !r.isdelete)
+    const jobGrades = (jobGradeData?.responseData ?? []).filter(r => !r.isdelete)
+    const careerTracks = (careerTrackData?.responseData ?? []).filter(r => !r.isdelete)
     const { staffTypes: staffTypesList } = useStaffsTypesAll()
     const { data: stationsData } = useStations()
     const stations = useMemo(() => (stationsData?.responseData || []).filter(s => !s.isdelete), [stationsData])
@@ -294,79 +302,8 @@ export default function NewStaffPage() {
         return groups
     }, [combinations, licenseSearch])
 
-    const departments = useMemo(() => {
-        return (deptData?.responseData || []).filter(d => !d.isdelete)
-    }, [deptData])
-
-    const allPositions = useMemo(() => {
-        return (posData?.responseData || []).filter(p => !p.isdelete)
-    }, [posData])
-
-    // Filter positions based on selected department
-    const filteredPositions = useMemo(() => {
-        if (!form.department) return allPositions
-        return allPositions.filter(p => p.staffDepartmentId === Number(form.department))
-    }, [allPositions, form.department])
-
-    const amoDepartments = useMemo(() => {
-        return (amoDeptData?.responseData || []).filter(d => !d.isdelete)
-    }, [amoDeptData])
-
-    const allAmoPositions = useMemo(() => {
-        return (amoPosData?.responseData || []).filter(p => !p.isdelete)
-    }, [amoPosData])
-
-    const filteredAmoPositions = useMemo(() => {
-        if (!amoDepartment) return allAmoPositions
-        return allAmoPositions.filter(p => p.staffDepartmentAmo145Id === Number(amoDepartment))
-    }, [allAmoPositions, amoDepartment])
-
-    const updateAmoDepartment = (value: string) => {
-        setAmoDepartment(value)
-        const currentPositionBelongs = allAmoPositions.some(
-            p => p.id.toString() === amoPosition && p.staffDepartmentAmo145Id === Number(value)
-        )
-        if (!currentPositionBelongs) setAmoPosition('')
-    }
-
-    const updateAmoPosition = (value: string) => {
-        setAmoPosition(value)
-        const selected = allAmoPositions.find(p => p.id.toString() === value)
-        if (selected?.staffDepartmentAmo145Id) setAmoDepartment(selected.staffDepartmentAmo145Id.toString())
-    }
-
-    const togglePart145 = (checked: boolean) => {
-        setIsPart145(checked)
-        if (!checked) {
-            setAmoDepartment('')
-            setAmoPosition('')
-        }
-    }
-
     const update = (field: keyof StaffForm, value: string) => {
-        if (field === 'department') {
-            // When department changes, reset position if it doesn't belong to the new department
-            setForm(prev => {
-                const currentPositionBelongs = allPositions.some(
-                    p => p.id.toString() === prev.position && p.staffDepartmentId === Number(value)
-                )
-                return {
-                    ...prev,
-                    department: value,
-                    position: currentPositionBelongs ? prev.position : '',
-                }
-            })
-        } else if (field === 'position') {
-            // When position is selected, auto-fill department
-            const selectedPosition = allPositions.find(p => p.id.toString() === value)
-            setForm(prev => ({
-                ...prev,
-                position: value,
-                department: selectedPosition ? selectedPosition.staffDepartmentId.toString() : prev.department,
-            }))
-        } else {
-            setForm(prev => ({ ...prev, [field]: value }))
-        }
+        setForm(prev => ({ ...prev, [field]: value }))
     }
 
     const touch = useCallback((field: string) => {
@@ -381,20 +318,12 @@ export default function NewStaffPage() {
         return rule.validate(form[field])
     }, [form, touched, submitAttempted])
 
-    const amoDepartmentError = isPart145 && !amoDepartment ? 'AMO Department is required' : null
-    const amoPositionError = isPart145 && !amoPosition ? 'AMO Position is required' : null
-    const getAmoError = (field: 'amoDepartment' | 'amoPosition') => {
-        if (!submitAttempted && !touched[field]) return null
-        return field === 'amoDepartment' ? amoDepartmentError : amoPositionError
-    }
-
     const hasErrors = useMemo(() => {
-        if (amoDepartmentError || amoPositionError) return true
         return Object.keys(VALIDATION_RULES).some(field => {
             const rule = VALIDATION_RULES[field]
             return rule.validate(form[field as keyof StaffForm]) !== null
         })
-    }, [form, amoDepartmentError, amoPositionError])
+    }, [form])
 
     const inputCls = useCallback((field: keyof StaffForm) => {
         return getError(field) ? inputError : inputNormal
@@ -524,13 +453,10 @@ export default function NewStaffPage() {
 
     // ── Build API request body ──
     const buildRequestBody = (): UpsertStaffRequest => {
-        // Position/department are now stored as IDs
-        const positionId = form.position ? Number(form.position) : 0
         const selectedStaffTypeId = Number(form.staffType)
         const staffstypeid = !isNaN(selectedStaffTypeId) && selectedStaffTypeId > 0
             ? selectedStaffTypeId
             : (staffTypesList.find(s => s.code === form.staffType || s.name === form.staffType)?.id ?? 1)
-        const positionName = allPositions.find(p => p.id === positionId)?.name || ''
 
         return {
             staffId: 0, // new staff
@@ -547,12 +473,13 @@ export default function NewStaffPage() {
             employeeId: form.empId || '',
             startDate: form.startDate || '',
             endWorkingDate: null,
-            staffDepartmentPositionId: positionId,
-            isDepartmentAmo145: isPart145,
-            staffDepartmentPositionAmo145Id: isPart145 && amoPosition ? Number(amoPosition) : 0,
+            staffDepartmentMappingId: Number(form.position) || null,
+            staffNationalTypeId: Number(form.idType) || null,
+            staffJobGradeId: Number(form.jobGrade) || null,
+            staffCareerTrackId: Number(form.careerTrack) || null,
             stationId: form.station ? Number(form.station) : null,
             staffstypeid,
-            jobTitle: form.jobTitle || positionName || '',
+            jobTitle: form.jobTitle || selectedMapping?.positionName || '',
             profileImagePath: profileImagePath,
             educations: educations.map((edu, idx) => ({
                 id: idx,
@@ -713,8 +640,14 @@ export default function NewStaffPage() {
                                     <Field label="Nationality" required error={getError('nationality')}>
                                         <input type="text" value={form.nationality} onChange={e => update('nationality', e.target.value)} onBlur={() => touch('nationality')} placeholder="e.g. Thai" className={inputCls('nationality')} />
                                     </Field>
+                                    <Field label="ID Type">
+                                        <select value={form.idType} onChange={e => update('idType', e.target.value)} className={selectNormal}>
+                                            <option value="">Select ID Type</option>
+                                            {idTypes.map(t => <option key={t.id} value={t.id.toString()}>{t.name || t.code}</option>)}
+                                        </select>
+                                    </Field>
                                     <div className="col-span-2">
-                                        <Field label="ID Card No." required error={getError('idCard')}>
+                                        <Field label="Thai ID / Passport No." required error={getError('idCard')}>
                                             <input type="text" value={form.idCard} onChange={e => update('idCard', e.target.value)} onBlur={() => touch('idCard')} placeholder="x-xxxx-xxxxx-xx-x" className={inputCls('idCard')} />
                                         </Field>
                                     </div>
@@ -765,16 +698,28 @@ export default function NewStaffPage() {
                                     <Field label="Start Date" required error={getError('startDate')}>
                                         <input type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)} onBlur={() => touch('startDate')} className={inputCls('startDate')} />
                                     </Field>
-                                    <Field label="Department" required error={getError('department')}>
-                                        <select value={form.department} onChange={e => update('department', e.target.value)} onBlur={() => touch('department')} className={selCls('department')}>
-                                            <option value="">Select Department</option>
-                                            {departments.map(d => <option key={d.id} value={d.id.toString()}>{d.name}</option>)}
+                                    <div className="col-span-2 space-y-2">
+                                        <Field label="Position" required error={getError('position')}>
+                                            <OptionCombobox
+                                                value={form.position ? Number(form.position) : null}
+                                                options={mappingOptions}
+                                                placeholder="Select Position"
+                                                isLoading={mappingsLoading}
+                                                onChange={id => update('position', id ? id.toString() : '')}
+                                            />
+                                        </Field>
+                                        <PositionMappingDetails option={selectedMapping} />
+                                    </div>
+                                    <Field label="Job Grade">
+                                        <select value={form.jobGrade} onChange={e => update('jobGrade', e.target.value)} className={selectNormal}>
+                                            <option value="">Select Job Grade</option>
+                                            {jobGrades.map(g => <option key={g.id} value={g.id.toString()}>{g.name || g.code}</option>)}
                                         </select>
                                     </Field>
-                                    <Field label="Position" required error={getError('position')}>
-                                        <select value={form.position} onChange={e => update('position', e.target.value)} onBlur={() => touch('position')} className={selCls('position')}>
-                                            <option value="">Select Position</option>
-                                            {filteredPositions.map(p => <option key={p.id} value={p.id.toString()}>{p.name}</option>)}
+                                    <Field label="Career Track">
+                                        <select value={form.careerTrack} onChange={e => update('careerTrack', e.target.value)} className={selectNormal}>
+                                            <option value="">Select Career Track</option>
+                                            {careerTracks.map(c => <option key={c.id} value={c.id.toString()}>{c.name || c.code}</option>)}
                                         </select>
                                     </Field>
                                     <Field label="Staff Type">
@@ -796,36 +741,6 @@ export default function NewStaffPage() {
                                     <Field label="Job Note">
                                         <input type="text" value={form.jobTitle} onChange={e => update('jobTitle', e.target.value)} placeholder="e.g. Senior Aircraft Mechanic" className={inputNormal} />
                                     </Field>
-                                </div>
-
-                                {/* Part-145 AMO */}
-                                <div className="mt-5 pt-4 border-t border-slate-100">
-                                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
-                                        <input
-                                            type="checkbox"
-                                            checked={isPart145}
-                                            onChange={e => togglePart145(e.target.checked)}
-                                            className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-400 cursor-pointer"
-                                        />
-                                        <span className="text-sm font-medium text-slate-700">Part-145 Approved Maintenance Organization (AMO)</span>
-                                    </label>
-
-                                    {isPart145 && (
-                                        <div className="grid grid-cols-2 gap-x-5 gap-y-4 mt-4">
-                                            <Field label="AMO Department" required error={getAmoError('amoDepartment')}>
-                                                <select value={amoDepartment} onChange={e => updateAmoDepartment(e.target.value)} onBlur={() => touch('amoDepartment')} className={getAmoError('amoDepartment') ? selectError : selectNormal}>
-                                                    <option value="">Select Department</option>
-                                                    {amoDepartments.map(d => <option key={d.id} value={d.id.toString()}>{d.name}</option>)}
-                                                </select>
-                                            </Field>
-                                            <Field label="AMO Position" required error={getAmoError('amoPosition')}>
-                                                <select value={amoPosition} onChange={e => updateAmoPosition(e.target.value)} onBlur={() => touch('amoPosition')} className={getAmoError('amoPosition') ? selectError : selectNormal}>
-                                                    <option value="">Select Position</option>
-                                                    {filteredAmoPositions.map(p => <option key={p.id} value={p.id.toString()}>{p.name}</option>)}
-                                                </select>
-                                            </Field>
-                                        </div>
-                                    )}
                                 </div>
                             </SectionCard>
 
@@ -1325,8 +1240,8 @@ export default function NewStaffPage() {
                                 <div className="space-y-3">
                                     {[
                                         { label: 'Employee ID', value: form.empId },
-                                        { label: 'Department', value: departments.find(d => d.id.toString() === form.department)?.name || '' },
-                                        { label: 'Position', value: allPositions.find(p => p.id.toString() === form.position)?.name || '' },
+                                        { label: 'Department', value: mappingRefName(selectedMapping?.mapping.staffDepartmentObj) },
+                                        { label: 'Position', value: selectedMapping?.positionName || '' },
                                         { label: 'Phone', value: form.phone },
                                         { label: 'Email', value: form.email },
                                     ].map(item => (

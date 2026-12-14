@@ -32,7 +32,18 @@ import {
     upsertLogbookRecord,
     UpsertLogbookRecordRequest,
     UpsertLogbookRecordResponse,
+    isAmo145Staff,
+    resolveStaffAmo145,
+    StaffAmo145Info,
+    StaffByIdData,
 } from "@/lib/api/qa/staff-management";
+import { useStaffDepartmentMappingById } from "@/lib/api/master/staff-department-mapping.hooks";
+
+/** AMO 145 details of one staff member; loads the Department Mapping only when GET byid left them out. */
+export const useStaffAmo145 = (staff?: StaffByIdData | null): StaffAmo145Info => {
+    const { data } = useStaffDepartmentMappingById(staff?.staffDepartmentMappingId ?? 0, !isAmo145Staff(staff));
+    return resolveStaffAmo145(staff, data?.responseData);
+};
 
 /**
  * Hook for QA staff management paginated list
@@ -70,7 +81,6 @@ export const useQAStaffList = (
             params.stationId,
             params.staffstypeId,
             params.isActive,
-            params.isDepartmentAmo145,
             params.staffDepartmentPositionAmo145IdList,
         ],
         queryFn: () => getQAStaffList(params),

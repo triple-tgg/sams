@@ -11,6 +11,8 @@ import type { PreInvoiceItem } from "@/lib/api/contract/invoiceApi";
 import type { ThfStatusSource } from "@/lib/utils/thfStatus";
 import { formatAuditStamp, formatAuditValue, type AuditValue } from "@/lib/utils/preInvoiceAudit";
 import { formatUtcToLocalDisplay } from "@/lib/utils/flightDatetime";
+import { getPreInvoiceId } from "@/lib/api/contract/preInvoiceUpdate";
+import { PreInvoiceOverwriteLogTab } from "./PreInvoiceOverwriteLogTab";
 import { PreInvoicePricingTab } from "./PreInvoicePricingTab";
 
 interface PreInvoiceAuditModalProps {
@@ -70,6 +72,7 @@ export function PreInvoiceAuditModal({ open, onOpenChange, invoice, thfStatus }:
                         <TabsTrigger value="thf">THF</TabsTrigger>
                         <TabsTrigger value="contract">Contract &amp; Mapping</TabsTrigger>
                         <TabsTrigger value="pricing">Pricing</TabsTrigger>
+                        <TabsTrigger value="overwrite-log">Overwrite Log</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="thf" className="min-h-0 space-y-3 overflow-auto">
@@ -169,6 +172,13 @@ export function PreInvoiceAuditModal({ open, onOpenChange, invoice, thfStatus }:
                         <PreInvoicePricingTab
                             contractPricing={invoice.contractPricingObj}
                             pricingLogs={invoice.preInvoicePricingLogList}
+                            currency={contract?.currencyType || invoice.currencyType}
+                        />
+                    </TabsContent>
+
+                    <TabsContent value="overwrite-log" className="min-h-0 overflow-auto">
+                        <PreInvoiceOverwriteLogTab
+                            preInvoiceId={getPreInvoiceId(invoice)}
                             currency={contract?.currencyType || invoice.currencyType}
                         />
                     </TabsContent>

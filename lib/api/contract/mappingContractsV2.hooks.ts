@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getContractOverlapWarnings, mapContractsV2, type MappingContractsV2Request } from "./mappingContractsV2";
+import {
+    getContractOverlapWarnings,
+    mapContractsCreateAll,
+    mapContractsV2,
+    type MappingContractsV2Request,
+} from "./mappingContractsV2";
+import type { ListDoneOrMappedRequest } from "@/lib/api/lineMaintenances/listDoneOrMapped";
 import { getApiErrorMessage } from "@/lib/api/apiErrorMessage";
 import { toast } from "sonner";
 
@@ -31,6 +37,15 @@ export function isRequestTimeout(error: any): boolean {
  * so callers can keep their buttons disabled and avoid a duplicate submission.
  */
 export function useMapContractsV2() {
+    return useMapContracts((data: MappingContractsV2Request) => mapContractsV2(data));
+}
+
+/** Create Invoice All (POST /lineMaintenances/mapping-contracts-create-all), same feedback as useMapContractsV2. */
+export function useMapContractsCreateAll() {
+    return useMapContracts((data: ListDoneOrMappedRequest) => mapContractsCreateAll(data));
+}
+
+function useMapContracts<TRequest>(request: (data: TRequest) => Promise<any>) {
     const qc = useQueryClient();
     const [awaitingServer, setAwaitingServer] = useState(false);
     const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -66,7 +81,7 @@ export function useMapContractsV2() {
     };
 
     const mutation = useMutation({
-        mutationFn: (data: MappingContractsV2Request) => mapContractsV2(data),
+        mutationFn: request,
         onSuccess: (result) => {
             refreshLists();
             toast.success("Invoice generated successfully.");

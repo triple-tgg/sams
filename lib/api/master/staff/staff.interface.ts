@@ -17,8 +17,14 @@ export interface StaffItem {
     code: string;
     name: string;
     staffstypeObj: StaffTypeObj;
+    fullNameEn: string | null;
     isActive: boolean;
-    title: string;
+    titleId: number | null;
+    stationId: number | null;
+    staffDepartmentMappingId: number | null;
+    staffNationalTypeId: number | null;
+    staffCareerTrackId: number | null;
+    staffJobGradeId: number | null;
     jobTitle: string | null;
     email: string | null;
     createddate: string;
@@ -33,9 +39,10 @@ export interface StaffListRequest {
     perPage: number;
     code?: string;
     name?: string;
-    title?: string;
+    titleId?: number;
     jobTitle?: string;
     email?: string;
+    stationId?: number;
 }
 
 export interface StaffListResponse {
@@ -61,9 +68,13 @@ export interface StaffUpsertRequest {
     code: string;
     name: string;
     staffstypeid: number;
-    userName: string;
+    stationId: number | null;
+    staffDepartmentMappingId: number | null;
+    staffNationalTypeId: number | null;
+    staffCareerTrackId: number | null;
+    staffJobGradeId: number | null;
     isAcive: boolean; // Note: API uses "isAcive" (typo)
-    title: string;
+    titleId: number;
     jobTitle: string;
     email: string;
 }

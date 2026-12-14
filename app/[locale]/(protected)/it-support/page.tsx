@@ -24,10 +24,6 @@ import { getLocaleFromPathname } from '@/lib/auth/resolveAuthRedirect'
 import { IT_SUPPORT, hasAnyItSupportChannel } from '@/config/support'
 import { useUserById } from '@/lib/api/hooks/useUserOperations'
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
-import {
-    useStaffDepartmentAmo145s,
-    useStaffDepartmentPositionAmo145s,
-} from '@/lib/api/master/organization-amo145.hooks'
 
 /**
  * Department / position (regular and AMO 145) of the signed-in user, from the staff record
@@ -57,21 +53,12 @@ function useMyOrganization(userId: number) {
     )
     const staff = staffRes?.responseData?.find((s) => s.employeeId === employeeId) ?? null
 
-    const { data: amoDeptRes } = useStaffDepartmentAmo145s()
-    const { data: amoPosRes } = useStaffDepartmentPositionAmo145s()
-    const amoPosition = staff?.isDepartmentAmo145 && staff.staffDepartmentPositionAmo145Id
-        ? amoPosRes?.responseData?.find((p) => p.id === staff.staffDepartmentPositionAmo145Id) ?? null
-        : null
-    const amoDepartment = amoPosition?.staffDepartmentAmo145Id
-        ? amoDeptRes?.responseData?.find((d) => d.id === amoPosition.staffDepartmentAmo145Id) ?? null
-        : null
-
     return {
         loading: !!employeeId && staffLoading,
         department: staff?.departmentObj?.name || '',
         position: staff?.positionObj?.name || '',
-        amoDepartment: amoDepartment?.name || '',
-        amoPosition: amoPosition?.name || '',
+        amoDepartment: staff?.staffDepartmentAmo145Obj?.name || '',
+        amoPosition: staff?.staffDepartmentPositionAmo145Obj?.name || '',
     }
 }
 

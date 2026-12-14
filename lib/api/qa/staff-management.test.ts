@@ -9,6 +9,9 @@ vi.mock("@/lib/axios.config", () => ({ default: axiosMock }));
 
 import {
     buildStaffUpsertRequest,
+    getQAStaffList,
+    isAmo145Staff,
+    resolveStaffAmo145,
     formatEducationYears,
     uploadStaffFile,
     upsertStaff,
@@ -142,5 +145,79 @@ describe("staff education years", () => {
             { id: 1, degree: "Bachelor", institution: "KMITL", fieldOfStudy: "Aero", startYear: 2017, endYear: 2021 },
             { id: 2, degree: "Master", institution: "CU", fieldOfStudy: "", startYear: 0, endYear: 2023 },
         ]);
+    });
+});
+
+describe("staff department mapping fields", () => {
+    it("keeps the mapping and HR master ids when another field is edited", () => {
+        const payload = buildStaffUpsertRequest(
+            makeStaff({ staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3 }),
+            { phone: "02" },
+        );
+        expect(payload).toMatchObject({
+            phone: "02", staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3,
+        });
+        for (const removed of ["staffDepartmentPositionId", "isDepartmentAmo145", "staffDepartmentPositionAmo145Id"]) {
+            expect(payload).not.toHaveProperty(removed);
+        }
+    });
+
+    it("sends null, not 0, for ids that are not set", () => {
+        expect(buildStaffUpsertRequest(makeStaff())).toMatchObject({
+            staffDepartmentMappingId: null, staffNationalTypeId: null, staffCareerTrackId: null, staffJobGradeId: null,
+        });
+    });
+
+    it("does not send the removed AMO 145 flag in the list filter", async () => {
+        axiosMock.post.mockReset().mockResolvedValueOnce({ data: {} });
+        await getQAStaffList({
+            name: "", employeeId: "", departmentId: 0, staffstypeId: [], isActive: true, sortBy: "", sortDirection: "",
+            page: 1, perPage: 10, staffDepartmentPositionAmo145IdList: [3, 0],
+        });
+        const body = axiosMock.post.mock.calls[0][1];
+        expect(body.staffDepartmentPositionAmo145IdList).toEqual([3]);
+        expect(body).not.toHaveProperty("isDepartmentAmo145");
+    });
+
+    it("reads AMO 145 from the joined objects", () => {
+        expect(isAmo145Staff(null)).toBe(false);
+        expect(isAmo145Staff(makeStaff({ staffDepartmentPositionAmo145Obj: null }))).toBe(false);
+        expect(isAmo145Staff(makeStaff({ staffDepartmentPositionAmo145Obj: { id: 1 } as never }))).toBe(true);
+    });
+
+    describe("resolveStaffAmo145", () => {
+        const none = { staffDepartmentPositionAmo145Obj: null, staffDepartmentAmo145Obj: null };
+        const mapping = {
+            id: 12,
+            isAmo145: true,
+            staffDepartmentAmo145Obj: { id: 1, code: "MNT", name: "Maintenance" },
+            staffDepartmentPositionAmo145Obj: { id: 6, code: "DE", name: "Duty Engineer" },
+        } as never;
+
+        it("uses the objects from the staff API when they are there", () => {
+            const staff = makeStaff({
+                staffDepartmentMappingId: 12,
+                staffDepartmentAmo145Obj: { name: "Quality" } as never,
+                staffDepartmentPositionAmo145Obj: { name: "Auditor" } as never,
+            });
+            expect(resolveStaffAmo145(staff, mapping)).toEqual({ isAmo145: true, department: "Quality", position: "Auditor" });
+        });
+
+        it("falls back to the mapping when byid sends null", () => {
+            const staff = makeStaff({ ...none, staffDepartmentMappingId: 12 });
+            expect(resolveStaffAmo145(staff, mapping)).toEqual({ isAmo145: true, department: "Maintenance", position: "Duty Engineer" });
+        });
+
+        it("is not known until the right mapping is loaded", () => {
+            const staff = makeStaff({ ...none, staffDepartmentMappingId: 12 });
+            expect(resolveStaffAmo145(staff).isAmo145).toBeNull();
+            expect(resolveStaffAmo145(staff, { id: 13, isAmo145: true } as never).isAmo145).toBeNull();
+        });
+
+        it("is No without a mapping, or when the mapping is not AMO 145", () => {
+            expect(resolveStaffAmo145(makeStaff({ ...none, staffDepartmentMappingId: null })).isAmo145).toBe(false);
+            const staff = makeStaff({ ...none, staffDepartmentMappingId: 12 });
+            expect(resolveStaffAmo145(staff, { id: 12, isAmo145: false } as never).isAmo145).toBe(false);
+        });
     });
 });

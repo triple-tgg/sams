@@ -12,16 +12,24 @@
 
 ```json
 {
+  "keyword": "",
   "name": "",
   "employeeId": "",
-  "positionId": 0,
+  "staffDepartmentPositionId": 0,
+  "staffDepartmentMappingId": 0,
+  "staffDepartmentPositionAmo145IdList": [0],
   "departmentId": 0,
-  "staffstypeId": 0,
+  "stationId": 0,
+  "staffstypeId": [0],
   "isActive": true,
+  "sortBy": "",
+  "sortDirection": "",
   "page": 1,
   "perPage": 20
 }
 ```
+
+> **2026-12-14:** เพิ่ม `staffDepartmentMappingId` · ไม่มี filter `isDepartmentAmo145` แล้ว — หน้า Work Experience Records ส่ง id ตำแหน่ง AMO145 ทั้งหมดใน `staffDepartmentPositionAmo145IdList` เมื่อไม่ได้เลือก filter
 
 ### Example Response (JSON)
 
@@ -46,8 +54,9 @@
 | `endWorkingDate` | ISO date-time | ไม่มี `endDate` แล้ว |
 | `placeOfBirth`, `nationality`, `idCardNo`, `phone`, `email`, `address`, `employeeId` | string | |
 | `isUser`, `userId` | boolean, number | บัญชี login ที่ผูกกับพนักงาน |
+| `staffDepartmentMappingId` | number / null | id ของ Department Mapping (Position ID) · ตำแหน่ง แผนก และ AMO145 ทั้งหมดมาจาก mapping นี้ |
+| `staffNationalTypeId`, `staffCareerTrackId`, `staffJobGradeId` | number / null | ID Type (1 Thai ID, 2 Passport), Career Track, Job Grade |
 | `positionObj` | object | มี `staffDepartmentId` |
-| `isDepartmentAmo145`, `staffDepartmentPositionAmo145Id` | boolean, number | |
 | `staffDepartmentPositionAmo145Obj` | object | มี `staffDepartmentAmo145Id` |
 | `staffDepartmentAmo145Obj`, `departmentObj`, `staffstypeObj`, `stationObj` | object | `{id, code, name, description, isdelete, audit}` |
 | `stationId`, `jobTitle`, `profileImagePath`, `isActive` | | |
@@ -59,6 +68,8 @@
 | `staffStationTransferList[]` | | `stationId` + **`stationObj`** + audit |
 
 ทุก item ใน list มี `id`, `staffId`, `isdelete`, `createddate`, `createdby`, `updateddate`, `updatedby` · frontend กรอง `isdelete: true` ออกก่อนแสดงผล
+
+> **2026-12-14 (ปัญหาฝั่ง backend):** `byid` ส่ง `staffDepartmentPositionAmo145Obj` และ `staffDepartmentAmo145Obj` เป็น `null` แม้ mapping เป็น AMO145 (`listdata` ส่งค่าถูกต้อง) · frontend ใช้ `useStaffAmo145` ดึงจาก `GET /staffs/department-mappings/byid/{id}` แทนเมื่อเป็น `null`
 
 > **2026-11-15:** sync type กับ response ล่าสุด — `staffStationTransferList[].stationObj` (Roster ใช้ `stationObj.code` ก่อน แล้วจึง fallback ไป master station), `aircraftEngineObj.similarTechnology`, ลบ `endDate` ที่ไม่มีใน response
 
@@ -89,9 +100,10 @@
   "employeeId": "string",
   "startDate": "string",
   "endWorkingDate": "string",
-  "staffDepartmentPositionId": 0,
-  "isDepartmentAmo145": true,
-  "staffDepartmentPositionAmo145Id": 0,
+  "staffDepartmentMappingId": 0,
+  "staffNationalTypeId": 0,
+  "staffCareerTrackId": 0,
+  "staffJobGradeId": 0,
   "stationId": 0,
   "staffstypeid": 0,
   "jobTitle": "string",
@@ -156,6 +168,8 @@
 ```
 
 ### หมายเหตุ
+
+- **2026-12-14:** `staffDepartmentPositionId`, `isDepartmentAmo145`, `staffDepartmentPositionAmo145Id` ถูกแทนด้วย **`staffDepartmentMappingId`** และเพิ่ม `staffNationalTypeId`, `staffCareerTrackId`, `staffJobGradeId` · ส่ง `null` เมื่อไม่ได้เลือก · `byid` ไม่มี `isDepartmentAmo145` แล้ว ให้ใช้ `isAmo145Staff` (listdata) หรือ `useStaffAmo145` (byid) · `migration/import-staff(-validate)` `staffInfo` ใช้ field ชุดเดียวกัน
 
 - **2026-11-15:** `title` (string) เปลี่ยนเป็น **`titleId`** (number, id ของ master คำนำหน้าชื่อ) · `buildStaffUpsertRequest` ส่ง `titleId` เดิมของพนักงาน (`titleId` หรือ `titleObj.id`) เมื่อแก้ส่วนอื่น
 

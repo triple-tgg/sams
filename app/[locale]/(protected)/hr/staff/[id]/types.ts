@@ -124,6 +124,11 @@ export interface StaffData {
     jobNote?: string
     staffType?: string
     staffTypeId?: number
+    /** Department Mapping row that sets position, department and AMO 145 */
+    mappingId?: number | null
+    nationalTypeId?: number | null
+    jobGradeId?: number | null
+    careerTrackId?: number | null
 }
 
 export type TabName = 'Profile' | 'Training' | 'Experience' | 'Logbook Records' | 'User Account'

@@ -41,7 +41,7 @@ describe("lockMappedThf", () => {
         await lockMappedThf(thf);
         expect(axiosMock.post.mock.calls[0]).toEqual([
             "/lineMaintenances/list-done-or-mapped",
-            expect.objectContaining({ thhNumber: "THF-2", airline: "", station: "", acType: "", startDate: expect.stringMatching(/^(1999|2000)-/), endDate: expect.stringMatching(/^2099-/) }),
+            expect.objectContaining({ thfNumber: "THF-2", airline: "", station: "", acType: "", mappingStatus: [], startDate: expect.stringMatching(/^(1999|2000)-/), endDate: expect.stringMatching(/^2099-/) }),
         ]);
     });
 

@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
-import type { QAStaffItem } from '@/lib/api/qa/staff-management'
+import { isAmo145Staff, type QAStaffItem } from '@/lib/api/qa/staff-management'
 import { useStaffDepartments, useStaffDepartmentPositions } from '@/lib/api/master/organization.hooks'
 import { useStaffsTypesAll } from '@/lib/api/hooks/useStaffsTypes'
 import { PermissionActionGuard } from '@/components/partials/auth/PermissionActionGuard'
@@ -705,7 +705,7 @@ export default function HRStaffListPage() {
                                                             <div>
                                                                 <div className="font-medium text-sm flex items-center gap-2">
                                                                     <span>{staff.fullNameEn || (`${staffTitleText(staff) ? `${staffTitleText(staff)} ` : ''}${staff.name}`)}</span>
-                                                                    {staff.isDepartmentAmo145 && (
+                                                                    {isAmo145Staff(staff) && (
                                                                         <span
                                                                             className="hr-position-tag shrink-0"
                                                                             title="Part-145 Approved Maintenance Organization (AMO)"
@@ -751,18 +751,18 @@ export default function HRStaffListPage() {
 
                                                     {/* Position */}
                                                     <TableCell className="text-sm max-w-[200px]">
-                                                        {staff.jobTitle || staff.positionObj?.name ? (
+                                                        {staff.positionObj?.name || staff.jobTitle ? (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
                                                                     <span className="block truncate cursor-default">
-                                                                        {staff.jobTitle || staff.positionObj?.name}
+                                                                        {staff.positionObj?.name || staff.jobTitle}
                                                                     </span>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent
                                                                     side="top"
                                                                     className="z-[9999] max-w-sm text-xs font-normal bg-slate-900 text-slate-50 dark:bg-slate-800 dark:text-slate-100 shadow-md px-2.5 py-1.5 rounded"
                                                                 >
-                                                                    {staff.jobTitle || staff.positionObj?.name}
+                                                                    {staff.positionObj?.name || staff.jobTitle}
                                                                 </TooltipContent>
                                                             </Tooltip>
                                                         ) : (

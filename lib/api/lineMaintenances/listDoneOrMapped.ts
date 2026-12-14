@@ -14,9 +14,9 @@ import type {
 export interface ListDoneOrMappedRequest {
     airline: string;     // airline code – "" = all
     station: string;     // station code – "" = all
-    thhNumber: string;   // THF number (API spells it "thhNumber") – "" = all
-    thfNumber?: string;  // also pass thfNumber in case backend expects it
+    thfNumber: string;   // THF number – "" = all
     acType: string;      // aircraft type code – "" = all
+    mappingStatus: string[]; // mapping status codes – [] = all
     startDate: string;   // "YYYY-MM-DD"
     endDate: string;     // "YYYY-MM-DD"
     page: number;
@@ -137,15 +137,16 @@ export const buildListDoneOrMappedRequest = (
         stationCodeList?: string[];
         airCraftTypeCodeList?: string[];
         thfNumber?: string;
+        mappingStatusList?: string[];
     },
     page: number,
     perPage: number
 ): ListDoneOrMappedRequest => ({
     airline: filters.airlineCode ?? "",
     station: filters.stationCodeList?.[0] ?? "",
-    thhNumber: filters.thfNumber ?? "",
     thfNumber: filters.thfNumber ?? "",
     acType: filters.airCraftTypeCodeList?.[0] ?? "",
+    mappingStatus: filters.mappingStatusList ?? [],
     startDate: filters.dateStart
         ? dayjs(filters.dateStart).startOf("day").utc().format()
         : filters.dateStart,

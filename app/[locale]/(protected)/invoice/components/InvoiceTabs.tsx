@@ -23,6 +23,8 @@ export const InvoiceTabs = ({
         <Tabs
             value={activeTab}
             onValueChange={(value) => onTabChange(value as InvoiceTabType)}
+            // Draft-Invoice opens a modal: with automatic activation, returning focus to it on close would open it again
+            activationMode="manual"
             className="w-full"
         >
             <TabsList className="bg-transparent border-b border-default-200 rounded-none p-0 gap-0 flex flex-nowrap w-full justify-start overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden">

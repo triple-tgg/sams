@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { toPositionMappingOptions, type StaffDepartmentMapping } from "@/lib/api/master/staff-department-mapping";
 import {
+    findMasterOption,
     normalizePersonName,
     collectStaffInfoNames,
     buildStaffNameReference,
@@ -22,11 +24,23 @@ import {
     type ImportStaffLookups,
 } from "./importStaff";
 
+/** Department Mapping row, as the API sends it */
+const mapping = (id: number, positionId: string, position: string | null, level: string | null) => ({
+    id,
+    positionId,
+    isAmo145: false,
+    staffDepartmentPositionObj: position ? { id, code: null, name: position } : null,
+    staffDepartmentPositionLevelObj: level ? { id, code: null, name: level } : null,
+}) as StaffDepartmentMapping;
+
 const LOOKUPS: ImportStaffLookups = {
-    positions: [
-        { id: 7, code: "LAE", name: "Licensed Aircraft Engineer" },
-        { id: 8, code: "MECH", name: "Mechanic" },
-    ],
+    positions: toPositionMappingOptions([
+        mapping(7, "POS-007", "Licensed Aircraft Engineer", "Specialist"),
+        mapping(8, "POS-008", "Mechanic", "Specialist"),
+        mapping(10, "POS-010", "Duty Engineer", "Assistant Manager"),
+        mapping(12, "POS-012", "Duty Engineer", "Senior Specialist"),
+        mapping(80, "POS-080", null, null),
+    ]),
     aircraftLicenses: [
         { id: 21, code: "TB9", name: "SOCATA TB-9" },
         { id: 22, code: "B777", name: "Boeing 777" },
@@ -114,7 +128,7 @@ describe("buildLookupIndex [code]-[name]", () => {
 });
 
 describe("buildImportStaffPayload", () => {
-    it("maps the staff info sheet, resolving the position to an id", () => {
+    it("maps the staff info sheet, resolving the position to a Department Mapping", () => {
         const sheets = [
             sheet(
                 "Staff Info",
@@ -133,7 +147,7 @@ describe("buildImportStaffPayload", () => {
             fullNameTh: "นายเดชา",
             fullNameEn: "Mr. Decha",
             joined: "01/04/1991",
-            positionId: 8,
+            staffDepartmentMappingId: 8,
             idCardNo: "3240300021758",
             dateOfBirth: "26/06/1964",
             phone: "081-934-8507",
@@ -141,22 +155,53 @@ describe("buildImportStaffPayload", () => {
         expect(warnings).toEqual([]);
     });
 
-    it("warns and sends 0 when the position is not in the master", () => {
-        const sheets = [
-            sheet("Staff Info", ["Employee ID", "Position"], [["0068", "Chief Wizard"]]),
-        ];
-        const { payload, warnings } = buildImportStaffPayload(sheets, LOOKUPS);
-        expect(payload.staffInfo[0].positionId).toBe(0);
-        expect(warnings[0]).toContain("Chief Wizard");
+    it("reads the current template's headers", () => {
+        const sheets = [sheet("Staff Info",
+            ["Employee ID", "Company Position", "Station ID", "ID Type", "Thai ID / Passport No.", "Job Grade", "Career Track"],
+            [["0068", "POS-012 | Duty Engineer | Senior Specialist", "HKT", "Passport", "AA123", "1.1", "Specialist"]])];
+        const { payload, warnings } = buildImportStaffPayload(sheets, {
+            ...LOOKUPS,
+            stations: [{ id: 1, code: "BKK", name: "Suvarnabhumi" }, { id: 2, code: "HKT", name: "Phuket" }],
+            nationalTypes: [{ id: 1, code: "Thai ID", name: "Thai ID" }, { id: 2, code: "Passport", name: "Passport" }],
+            jobGrades: [{ id: 11, code: "6.1", name: "6.1" }, { id: 1, code: "1.1", name: "1.1" }],
+            careerTracks: [{ id: 2, code: "SPECIALIST", name: "Specialist" }],
+        });
+        expect(payload.staffInfo[0]).toMatchObject({
+            staffDepartmentMappingId: 12, stationId: 2, staffNationalTypeId: 2, idCardNo: "AA123",
+            staffJobGradeId: 1, staffCareerTrackId: 2,
+        });
+        expect(payload.staffInfo[0]).not.toHaveProperty("positionId");
+        expect(warnings).toEqual([]);
     });
 
-    it("reads the AMO 145 position from the exported Position145 column", () => {
-        const sheets = [sheet("Staff Info", ["Employee ID", "AMO145", "Position145"], [["0012", "true", "Engineering Manager"]])];
-        const { payload } = buildImportStaffPayload(sheets, {
-            ...LOOKUPS,
-            positionsAmo145: [{ id: 7, code: "EM", name: "Engineering Manager" }],
-        });
-        expect(payload.staffInfo[0]).toMatchObject({ isDepartmentAmo145: true, staffDepartmentPositionAmo145Id: 7 });
+    it.each([
+        ["POS-010", 10],
+        ["pos-080 |  | ", 80],
+        ["Mechanic", 8],
+        ["Duty Engineer", null], // two mappings share the title, so it must not be guessed
+        ["Chief Wizard", null],
+    ])("resolves Company Position %j to mapping %j", (text, id) => {
+        const { payload, warnings } = buildImportStaffPayload([sheet("Staff Info", ["Employee ID", "Company Position"], [["0068", text]])], LOOKUPS);
+        expect(payload.staffInfo[0].staffDepartmentMappingId).toBe(id);
+        expect(warnings).toHaveLength(id === null ? 1 : 0);
+    });
+
+    it("sends null for blank ID Type / Job Grade / Career Track, and warns when one is unknown", () => {
+        const headers = ["Employee ID", "ID Type", "Job Grade", "Career Track"];
+        const { payload, warnings } = buildImportStaffPayload(
+            [sheet("Staff Info", headers, [["0068", "", "-", ""], ["0069", "", "99", ""], ["", "", "", ""]])],
+            { ...LOOKUPS, jobGrades: [{ id: 1, code: "1.1", name: "1.1" }] }
+        );
+        expect(payload.staffInfo).toHaveLength(2);
+        expect(payload.staffInfo[0]).toMatchObject({ staffNationalTypeId: null, staffJobGradeId: null, staffCareerTrackId: null });
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain('"99"');
+    });
+
+    it("never reads a job grade as an id or drops its dot", () => {
+        const grades = [{ id: 11, code: "6.1", name: "6.1" }, { id: 1, code: "1.1", name: "1.1" }];
+        expect(findMasterOption(" 1.1 ", grades)?.id).toBe(1);
+        expect(findMasterOption("11", grades)).toBeNull();
     });
 
     describe("title", () => {
@@ -224,41 +269,6 @@ describe("buildImportStaffPayload", () => {
             const sheets = [sheet("Staff Info", ["Employee ID", "Station"], [["", "BKK"]])];
             const { payload } = buildImportStaffPayload(sheets, withStations);
             expect(payload.staffInfo).toHaveLength(0);
-        });
-    });
-
-    describe("AMO 145", () => {
-        const AMO_LOOKUPS = {
-            ...LOOKUPS,
-            positionsAmo145: [{ id: 31, code: "QA-INS", name: "QA Inspector" }],
-        };
-
-        it("resolves the AMO 145 position and sets the flag", () => {
-            const sheets = [
-                sheet("Staff Info", ["Employee ID", "AMO 145", "AMO 145 Position"], [["0068", "Yes", "QA Inspector"]]),
-            ];
-            const { payload, warnings } = buildImportStaffPayload(sheets, AMO_LOOKUPS);
-            expect(payload.staffInfo[0]).toMatchObject({ isDepartmentAmo145: true, staffDepartmentPositionAmo145Id: 31 });
-            expect(warnings).toEqual([]);
-        });
-
-        it("implies the flag from a resolved AMO 145 position", () => {
-            const sheets = [sheet("Staff Info", ["Employee ID", "Position AMO145"], [["0068", "QA-INS"]])];
-            const { payload } = buildImportStaffPayload(sheets, AMO_LOOKUPS);
-            expect(payload.staffInfo[0]).toMatchObject({ isDepartmentAmo145: true, staffDepartmentPositionAmo145Id: 31 });
-        });
-
-        it("sends false / 0 when the sheet has no AMO 145 columns", () => {
-            const sheets = [sheet("Staff Info", ["Employee ID"], [["0068"]])];
-            const { payload } = buildImportStaffPayload(sheets, AMO_LOOKUPS);
-            expect(payload.staffInfo[0]).toMatchObject({ isDepartmentAmo145: false, staffDepartmentPositionAmo145Id: 0 });
-        });
-
-        it("warns when the AMO 145 position is not in the master", () => {
-            const sheets = [sheet("Staff Info", ["Employee ID", "AMO 145 Position"], [["0068", "Wizard"]])];
-            const { payload, warnings } = buildImportStaffPayload(sheets, AMO_LOOKUPS);
-            expect(payload.staffInfo[0].staffDepartmentPositionAmo145Id).toBe(0);
-            expect(warnings[0]).toContain("Wizard");
         });
     });
 

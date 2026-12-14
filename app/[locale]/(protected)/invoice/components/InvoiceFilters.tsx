@@ -28,6 +28,9 @@ import { cn } from "@/lib/utils";
 import { Calendar, ChevronDown, Check, Search, X, Filter } from "lucide-react";
 import { useAirlineOptions } from "@/lib/api/hooks/useAirlines";
 import { useStationsOptions } from "@/lib/api/hooks/useStations";
+import { useMappingStatuses } from "@/lib/api/hooks/useMappingStatuses";
+import { THF_STATUS_LABELS } from "@/lib/utils/thfStatus";
+import type { ThfMappingStatus } from "@/lib/api/flight/filghtlist.interface";
 import { useAircraftTypes } from "@/lib/api/hooks/useAircraftTypes";
 import { CURRENCY_OPTIONS, CurrencyType } from "@/lib/constants/currency";
 
@@ -46,6 +49,10 @@ interface InvoiceFiltersProps {
     thfNumber?: string;
     onThfNumberChange?: (value: string) => void;
     showThfNumber?: boolean;
+    /** Mapping status codes; [] = all. */
+    selectedMappingStatuses?: string[];
+    onMappingStatusesChange?: (value: string[]) => void;
+    showMappingStatus?: boolean;
     selectedCurrency?: string;
     onCurrencyChange?: (value: string) => void;
     showCurrencyFilter?: boolean;
@@ -71,6 +78,9 @@ export const InvoiceFilters = ({
     thfNumber = "",
     onThfNumberChange,
     showThfNumber = false,
+    selectedMappingStatuses = [],
+    onMappingStatusesChange,
+    showMappingStatus = false,
     selectedCurrency = CurrencyType.USD,
     onCurrencyChange,
     showCurrencyFilter = false,
@@ -81,6 +91,20 @@ export const InvoiceFilters = ({
     const { options: airlineOptions, isLoading: isLoadingAirlines } = useAirlineOptions();
     const { options: stationOptions, isLoading: isLoadingStations } = useStationsOptions();
     const { options: aircraftTypeOptions, isLoading: isLoadingAircraftTypes } = useAircraftTypes();
+
+    const { data: mappingStatuses, isLoading: isLoadingMappingStatuses } = useMappingStatuses();
+    const mappingStatusOptions = useMemo(
+        () =>
+            (mappingStatuses ?? [])
+                .filter((status) => !status.isdelete)
+                .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+                .map((status) => ({
+                    value: status.code,
+                    // Same names as STATUS SUMMARY; the master's own name is only for a status we don't know
+                    label: THF_STATUS_LABELS[status.code?.toUpperCase() as ThfMappingStatus] ?? (status.name || status.code),
+                })),
+        [mappingStatuses]
+    );
 
     const [isDesktopFilterOpen, setIsDesktopFilterOpen] = useState(false);
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -181,6 +205,65 @@ export const InvoiceFilters = ({
                                 >
                                     <Check className={cn("mr-2 h-4 w-4", selectedAirline === airline.value ? "opacity-100" : "opacity-0")} />
                                     {airline.label}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    );
+
+    const toggleMappingStatus = (code: string) =>
+        onMappingStatusesChange?.(
+            selectedMappingStatuses.includes(code)
+                ? selectedMappingStatuses.filter((c) => c !== code)
+                : [...selectedMappingStatuses, code]
+        );
+
+    const mappingStatusLabel =
+        selectedMappingStatuses.length === 0
+            ? isLoadingMappingStatuses
+                ? "Loading..."
+                : "All Status"
+            : selectedMappingStatuses.length === 1
+                ? mappingStatusOptions.find((o) => o.value === selectedMappingStatuses[0])?.label ?? selectedMappingStatuses[0]
+                : `${selectedMappingStatuses.length} selected`;
+
+    // Multi-select: the list stays open while statuses are ticked
+    const renderMappingStatusFilter = (widthClass = "w-44") => (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button
+                    variant="outline"
+                    aria-label={`Status: ${mappingStatusLabel}`}
+                    className={cn(
+                        `${widthClass} justify-between h-9 bg-white hover:bg-transparent border-slate-300 hover:text-gray-700 text-left font-normal`,
+                        !widthClass.includes("w-full") && "shrink-0"
+                    )}
+                    disabled={isLoadingMappingStatuses}
+                >
+                    <span className="text-sm truncate">{mappingStatusLabel}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 opacity-50 text-slate-500 ml-1" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[220px] p-0" align="start">
+                <Command>
+                    <CommandList>
+                        <CommandEmpty>No status found.</CommandEmpty>
+                        <CommandGroup>
+                            <CommandItem value="__ALL__" onSelect={() => onMappingStatusesChange?.([])}>
+                                <Check className={cn("mr-2 h-4 w-4", selectedMappingStatuses.length === 0 ? "opacity-100" : "opacity-0")} />
+                                All Status
+                            </CommandItem>
+                            {mappingStatusOptions.map((status) => (
+                                <CommandItem
+                                    key={status.value}
+                                    value={status.value}
+                                    onSelect={() => toggleMappingStatus(status.value)}
+                                >
+                                    <Check className={cn("mr-2 h-4 w-4", selectedMappingStatuses.includes(status.value) ? "opacity-100" : "opacity-0")} />
+                                    {status.label}
                                 </CommandItem>
                             ))}
                         </CommandGroup>
@@ -411,6 +494,14 @@ export const InvoiceFilters = ({
                         {renderAirlineFilter("w-40")}
                     </div>
 
+                    {/* Mapping Status (only for THF DOCUMENT tab) */}
+                    {showMappingStatus && (
+                        <div className="flex flex-col gap-1">
+                            <label className="text-xs font-medium text-muted-foreground">Status</label>
+                            {renderMappingStatusFilter("w-44")}
+                        </div>
+                    )}
+
                     {/* Currency Filter (only on invoice tabs) */}
                     {isInvoiceTab && (
                         <div className="flex flex-col gap-1">
@@ -592,6 +683,13 @@ export const InvoiceFilters = ({
                             <div />
                         )}
                     </>
+                )}
+
+                {showMappingStatus && (
+                    <div className="col-span-2 flex flex-col gap-1">
+                        <label className="text-xs font-medium text-muted-foreground">Status</label>
+                        {renderMappingStatusFilter("w-full")}
+                    </div>
                 )}
 
                 {/* Row 2: Date Range (2 Columns) */}

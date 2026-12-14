@@ -86,7 +86,13 @@ import {
     sectionForSheet,
     isMasterDataSheet,
     isBlankHeaderColumn,
-    AMO145_POSITION_COLUMNS,
+    CAREER_TRACK_COLUMNS,
+    ID_TYPE_COLUMNS,
+    JOB_GRADE_COLUMNS,
+    POSITION_COLUMNS,
+    STATION_COLUMNS,
+    findMasterOption,
+    type MasterOption,
     DEFAULT_IMPORT_STATION,
     type ImportStaffRequest,
     type ImportStaffResult,
@@ -96,8 +102,10 @@ import {
     type ImportPayloadSources,
     type ResolvedValidationRowError,
 } from '@/lib/api/migration/importStaff';
-import { useStaffDepartmentPositions } from '@/lib/api/master/organization.hooks';
-import { useStaffDepartmentPositionAmo145s } from '@/lib/api/master/organization-amo145.hooks';
+import { findPositionMapping } from '@/lib/api/master/staff-department-mapping';
+import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks';
+import { careerTrackApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master';
+import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks';
 import { useStations } from '@/lib/api/hooks/useStations';
 import { useAircraftTypeLicenses } from '@/lib/api/master/aircraft-type-licenses.hooks';
 import { useAmelCategories } from '@/lib/api/master/amel-categories.hooks';
@@ -492,8 +500,10 @@ export function StaffExcelImportModal({
     const [issuesExpanded, setIssuesExpanded] = useState(false);
 
     // Master data lookups
-    const { data: positionsResp } = useStaffDepartmentPositions();
-    const { data: positionsAmo145Resp } = useStaffDepartmentPositionAmo145s();
+    const { options: positionsList } = usePositionMappingOptions();
+    const { data: nationalTypesResp } = useCodeNameMasterList(nationalTypeApi);
+    const { data: jobGradesResp } = useCodeNameMasterList(jobGradeApi);
+    const { data: careerTracksResp } = useCodeNameMasterList(careerTrackApi);
     const { data: stationsResp } = useStations();
     const { data: aircraftLicenses } = useAircraftTypeLicenses();
     const { data: combinationsData = [] } = useCombinations();
@@ -543,15 +553,43 @@ export function StaffExcelImportModal({
         });
     }, []);
 
-    const positionsList = useMemo(() => {
-        const list = positionsResp?.responseData ?? [];
-        return list.filter((p) => !p.isdelete);
-    }, [positionsResp]);
+    const nationalTypesList = useMemo(
+        () => (nationalTypesResp?.responseData ?? []).filter((r) => !r.isdelete),
+        [nationalTypesResp]
+    );
+    const jobGradesList = useMemo(
+        () => (jobGradesResp?.responseData ?? []).filter((r) => !r.isdelete),
+        [jobGradesResp]
+    );
+    const careerTracksList = useMemo(
+        () => (careerTracksResp?.responseData ?? []).filter((r) => !r.isdelete),
+        [careerTracksResp]
+    );
 
-    const positionsAmo145List = useMemo(() => {
-        const list = positionsAmo145Resp?.responseData ?? [];
-        return list.filter((p) => !p.isdelete);
-    }, [positionsAmo145Resp]);
+    /** The master list behind an optional Staff Info column (ID Type, Job Grade, Career Track); null for any other column. */
+    const optionalMasterFor = useCallback(
+        (normalizedHeader: string): { label: string; rows: MasterOption[] } | null => {
+            if (ID_TYPE_COLUMNS.includes(normalizedHeader)) return { label: 'ID Type', rows: nationalTypesList };
+            if (JOB_GRADE_COLUMNS.includes(normalizedHeader)) return { label: 'Job Grade', rows: jobGradesList };
+            if (CAREER_TRACK_COLUMNS.includes(normalizedHeader)) return { label: 'Career Track', rows: careerTracksList };
+            return null;
+        },
+        [nationalTypesList, jobGradesList, careerTracksList]
+    );
+
+    /** Staff Info columns on this row that hold a value missing from its master list. Position is required, the others may be blank. */
+    const getStaffInfoProblems = useCallback(
+        (sheet: ParsedSheet, row: ParsedStaffRow): string[] =>
+            sheet.headers.flatMap((header) => {
+                const key = normalizeKey(header);
+                const value = (row.data[header] ?? '').trim();
+                if (POSITION_COLUMNS.includes(key)) return findPositionMapping(value, positionsList) ? [] : ['Position'];
+                const master = optionalMasterFor(key);
+                if (!master || !value || value === '-') return [];
+                return findMasterOption(value, master.rows) ? [] : [master.label];
+            }),
+        [positionsList, optionalMasterFor]
+    );
 
     const stationsList = useMemo(() => {
         const list = stationsResp?.responseData ?? [];
@@ -1363,7 +1401,7 @@ export function StaffExcelImportModal({
         const newRowIndex = activeSheet.rows.length + 1;
         const emptyData: Record<string, string> = {};
         activeSheet.headers.forEach((h) => {
-            emptyData[h] = activeSheetSection === 'staffInfo' && normalizeKey(h) === 'station'
+            emptyData[h] = activeSheetSection === 'staffInfo' && STATION_COLUMNS.includes(normalizeKey(h))
                 ? DEFAULT_IMPORT_STATION
                 : '';
         });
@@ -1420,10 +1458,10 @@ export function StaffExcelImportModal({
         // Staff Info always gets a Station column; blanks default to BKK below.
         let stationHeader: string | null = null;
         if (section === 'staffInfo') {
-            stationHeader = headers.find((h) => normalizeKey(h) === 'station') ?? null;
+            stationHeader = headers.find((h) => STATION_COLUMNS.includes(normalizeKey(h))) ?? null;
             if (!stationHeader) {
                 stationHeader = 'Station';
-                const posIdx = headers.findIndex((h) => normalizeKey(h) === 'position');
+                const posIdx = headers.findIndex((h) => POSITION_COLUMNS.includes(normalizeKey(h)));
                 headers = posIdx >= 0
                     ? [...headers.slice(0, posIdx + 1), stationHeader, ...headers.slice(posIdx + 1)]
                     : [...headers, stationHeader];
@@ -1534,13 +1572,9 @@ export function StaffExcelImportModal({
             const badRows = new Set<number>();
 
             if (section === 'staffInfo') {
-                const posHeader = sheet.headers.find((h) => normalizeKey(h) === 'position');
-                if (posHeader) {
-                    sheet.rows.forEach((r) => {
-                        const val = r.data[posHeader];
-                        if (!val || !findMatchingOption(val, positionsList)) badRows.add(r.rowIndex);
-                    });
-                }
+                sheet.rows.forEach((r) => {
+                    if (getStaffInfoProblems(sheet, r).length > 0) badRows.add(r.rowIndex);
+                });
             }
 
             if (section === 'amelLicense') {
@@ -1580,7 +1614,7 @@ export function StaffExcelImportModal({
 
             return badRows;
         },
-        [positionsList, amelCategoriesList, coursesList, aircraftRowMappings]
+        [getStaffInfoProblems, amelCategoriesList, coursesList, aircraftRowMappings]
     );
 
     const getSheetErrors = useCallback(
@@ -1637,7 +1671,7 @@ export function StaffExcelImportModal({
      */
     const prepareImportPayload = useCallback((): { payload: ImportStaffRequest; sources: ImportPayloadSources } | null => {
         // Validate Position, Category, Course Code, and Aircraft License before submitting
-        const invalidPositionRows: string[] = [];
+        const invalidStaffInfo: string[] = [];
         const invalidCategoryRows: string[] = [];
         const invalidCourseRows: string[] = [];
         const invalidAircraftRows: string[] = [];
@@ -1645,15 +1679,10 @@ export function StaffExcelImportModal({
         sheets.forEach((sheet) => {
             const section = sectionForSheet(sheet.name);
             if (section === 'staffInfo') {
-                const posHeader = sheet.headers.find((h) => normalizeKey(h) === 'position');
-                if (posHeader) {
-                    sheet.rows.forEach((r) => {
-                        const val = r.data[posHeader];
-                        if (!val || !findMatchingOption(val, positionsList)) {
-                            invalidPositionRows.push(`Row ${r.rowIndex}: "${val || '(empty)'}"`);
-                        }
-                    });
-                }
+                sheet.rows.forEach((r) => {
+                    const problems = getStaffInfoProblems(sheet, r);
+                    if (problems.length > 0) invalidStaffInfo.push(`row ${r.rowIndex} (${problems.join(', ')})`);
+                });
             }
             if (section === 'amelLicense') {
                 const catHeader = sheet.headers.find((h) => normalizeKey(h) === 'category');
@@ -1722,9 +1751,10 @@ export function StaffExcelImportModal({
             return null;
         }
 
-        if (invalidPositionRows.length > 0) {
+        if (invalidStaffInfo.length > 0) {
+            const more = invalidStaffInfo.length > 5 ? ` and ${invalidStaffInfo.length - 5} more` : '';
             toast.error(
-                `Cannot import: ${invalidPositionRows.length} row(s) in Staff Info have invalid or unselected Position options. Please fix them before importing.`
+                `Cannot import: Staff Info has values that are missing or not in the master list: ${invalidStaffInfo.slice(0, 5).join(', ')}${more}. Please fix them before importing.`
             );
             return null;
         }
@@ -1752,7 +1782,9 @@ export function StaffExcelImportModal({
 
         const { payload, warnings, sources } = buildImportStaffPayload(sheets, {
             positions: positionsList,
-            positionsAmo145: positionsAmo145List,
+            nationalTypes: nationalTypesList,
+            jobGrades: jobGradesList,
+            careerTracks: careerTracksList,
             stations: stationsList,
             aircraftLicenses: aircraftLicenses ?? [],
             aircraftCombinations: combinationsList,
@@ -1772,7 +1804,7 @@ export function StaffExcelImportModal({
             return null;
         }
         return { payload, sources };
-    }, [sheets, positionsList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
+    }, [sheets, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
 
     // Any edit to the sheets makes the last validation stale.
     useEffect(() => {
@@ -2116,7 +2148,7 @@ export function StaffExcelImportModal({
                                 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
                                 const unmappedField =
                                     activeSheetSection === 'staffInfo'
-                                        ? 'Position'
+                                        ? 'Position, ID Type, Job Grade or Career Track'
                                         : activeSheetSection === 'amelLicense'
                                             ? 'Category'
                                             : activeSheetSection === 'aircraftLicense'
@@ -2310,11 +2342,10 @@ export function StaffExcelImportModal({
                                                                             normH === 'titleth' ||
                                                                             normH === 'titlethai');
                                                                     const isPositionCol =
-                                                                        section === 'staffInfo' && normH === 'position';
-                                                                    const isAmo145PositionCol =
-                                                                        section === 'staffInfo' && AMO145_POSITION_COLUMNS.includes(normH);
+                                                                        section === 'staffInfo' && POSITION_COLUMNS.includes(normH);
+                                                                    const optionalMaster = section === 'staffInfo' ? optionalMasterFor(normH) : null;
                                                                     const isStationCol =
-                                                                        section === 'staffInfo' && normH === 'station';
+                                                                        section === 'staffInfo' && STATION_COLUMNS.includes(normH);
                                                                     const isCategoryCol =
                                                                         section === 'amelLicense' && normH === 'category';
                                                                     const isCourseCodeCol =
@@ -2398,18 +2429,18 @@ export function StaffExcelImportModal({
                                                                         );
                                                                     }
 
-                                                                    // AMO 145 position: optional (not every staff member is in an AMO 145 department)
-                                                                    if (isAmo145PositionCol) {
+                                                                    // ID Type, Job Grade, Career Track: optional
+                                                                    if (optionalMaster) {
                                                                         const currentVal = (editingRowData[header] ?? '').trim();
                                                                         const isBlank = !currentVal || currentVal === '-';
-                                                                        const matchedAmo = isBlank ? null : findMatchingOption(currentVal, positionsAmo145List);
-                                                                        const isInvalid = !isBlank && !matchedAmo;
+                                                                        const matched = findMasterOption(currentVal, optionalMaster.rows);
+                                                                        const isInvalid = !isBlank && !matched;
 
                                                                         return (
                                                                             <td key={idx} className="text-xs px-2 py-1 border-b min-w-[180px]">
                                                                                 <select
-                                                                                    aria-label="Position 145"
-                                                                                    value={isBlank ? '' : matchedAmo ? matchedAmo.name : currentVal}
+                                                                                    aria-label={optionalMaster.label}
+                                                                                    value={isBlank ? '' : matched ? matched.name : currentVal}
                                                                                     onChange={(e) =>
                                                                                         setEditingRowData((prev) => ({
                                                                                             ...prev,
@@ -2429,7 +2460,7 @@ export function StaffExcelImportModal({
                                                                                             {currentVal} (Invalid - please select)
                                                                                         </option>
                                                                                     )}
-                                                                                    {positionsAmo145List.map((pos) => (
+                                                                                    {optionalMaster.rows.map((pos) => (
                                                                                         <option key={pos.id} value={pos.name}>
                                                                                             {pos.name}
                                                                                         </option>
@@ -2441,7 +2472,7 @@ export function StaffExcelImportModal({
 
                                                                     if (isPositionCol) {
                                                                         const currentVal = editingRowData[header] ?? '';
-                                                                        const matchedPos = findMatchingOption(
+                                                                        const matchedPos = findPositionMapping(
                                                                             currentVal,
                                                                             positionsList
                                                                         );
@@ -2460,7 +2491,7 @@ export function StaffExcelImportModal({
                                                                                 <select
                                                                                     value={
                                                                                         matchedPos
-                                                                                            ? matchedPos.name
+                                                                                            ? matchedPos.label
                                                                                             : currentVal
                                                                                     }
                                                                                     onChange={(e) =>
@@ -2486,10 +2517,9 @@ export function StaffExcelImportModal({
                                                                                         </option>
                                                                                     )}
                                                                                     {positionsList.map((pos) => (
-                                                                                        <option key={pos.id} value={pos.name}>
-                                                                                            {pos.name}
-                                                                                            {pos.code ? ` (${pos.code})` : ''}
-                                                                                        </option>
+                                                                                        <option key={pos.id} value={pos.label}>
+{pos.label}
+</option>
                                                                                     ))}
                                                                                 </select>
                                                                             </td>
@@ -2853,9 +2883,8 @@ export function StaffExcelImportModal({
                                                                 const rawVal = row.data[header];
                                                                 const normH = normalizeKey(header);
                                                                 const isPositionCol =
-                                                                    section === 'staffInfo' && normH === 'position';
-                                                                const isAmo145PositionCol =
-                                                                    section === 'staffInfo' && AMO145_POSITION_COLUMNS.includes(normH);
+                                                                    section === 'staffInfo' && POSITION_COLUMNS.includes(normH);
+                                                                const optionalMaster = section === 'staffInfo' ? optionalMasterFor(normH) : null;
                                                                 const isCategoryCol =
                                                                     section === 'amelLicense' && normH === 'category';
                                                                 const isCourseCodeCol =
@@ -2941,22 +2970,22 @@ export function StaffExcelImportModal({
                                                                     );
                                                                 }
 
-                                                                if (isAmo145PositionCol) {
+                                                                if (optionalMaster) {
                                                                     const val = (rawVal ?? '').trim();
                                                                     const isBlank = !val || val === '-';
-                                                                    const matchedAmo = isBlank ? null : findMatchingOption(val, positionsAmo145List);
+                                                                    const matched = findMasterOption(val, optionalMaster.rows);
                                                                     return (
                                                                         <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap max-w-[220px]">
                                                                             {isBlank ? (
                                                                                 <span className="text-muted-foreground">-</span>
-                                                                            ) : matchedAmo ? (
-                                                                                <span className="block max-w-[220px] truncate" title={matchedAmo.name}>
-                                                                                    {matchedAmo.name}
+                                                                            ) : matched ? (
+                                                                                <span className="block max-w-[220px] truncate" title={matched.name}>
+                                                                                    {matched.name}
                                                                                 </span>
                                                                             ) : (
                                                                                 <span
                                                                                     onClick={() => startEditRow(row)}
-                                                                                    title={`Invalid Position 145: "${val}" not found in the AMO 145 position master. Click to select.`}
+                                                                                    title={`Invalid ${optionalMaster.label}: "${val}" not found in master data. Click to select.`}
                                                                                     className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 transition-colors"
                                                                                 >
                                                                                     <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
@@ -2968,7 +2997,7 @@ export function StaffExcelImportModal({
                                                                 }
 
                                                                 if (isPositionCol) {
-                                                                    const matchedPos = findMatchingOption(
+                                                                    const matchedPos = findPositionMapping(
                                                                         rawVal,
                                                                         positionsList
                                                                     );
@@ -2997,7 +3026,7 @@ export function StaffExcelImportModal({
                                                                                         className="z-[9999] max-w-sm text-xs bg-slate-900 text-slate-50 dark:bg-slate-800 dark:text-slate-100 px-2.5 py-1.5 rounded shadow-md"
                                                                                     >
                                                                                         {rawVal
-                                                                                            ? `Invalid Position: "${rawVal}" not found in master data. Click to select a valid position.`
+                                                                                            ? `Invalid Position: "${rawVal}" does not match one Department Mapping. Click to select the right one.`
                                                                                             : 'Position is required. Click to select.'}
                                                                                     </TooltipContent>
                                                                                 </Tooltip>
@@ -3005,9 +3034,7 @@ export function StaffExcelImportModal({
                                                                         );
                                                                     }
 
-                                                                    const displayVal = matchedPos
-                                                                        ? `${matchedPos.name}${matchedPos.code ? ` (${matchedPos.code})` : ''}`
-                                                                        : rawVal;
+                                                                    const displayVal = matchedPos.label;
 
                                                                     return (
                                                                         <td

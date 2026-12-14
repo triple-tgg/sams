@@ -1,4 +1,5 @@
 import type { StaffDepartmentAmo145, StaffDepartmentPositionAmo145 } from "@/lib/api/master/organization-amo145";
+import { mappingRefName, type StaffDepartmentMapping } from "@/lib/api/master/staff-department-mapping";
 import type { StaffTitle } from "@/lib/api/master/staff-titles";
 import axiosConfig from "@/lib/axios.config";
 
@@ -65,9 +66,13 @@ export interface QAStaffItem {
     positionObj: PositionObj | null;
     departmentObj: DepartmentObj | null;
     staffstypeObj: StaffTypeObj | null;
-    /** Part-145 Approved Maintenance Organization (AMO) assignment. */
-    isDepartmentAmo145?: boolean | null;
-    staffDepartmentPositionAmo145Id?: number | null;
+    /** Department Mapping row (Position ID); positionObj, departmentObj and the AMO 145 objects come from it. */
+    staffDepartmentMappingId?: number | null;
+    staffDepartmentPositionAmo145Obj?: StaffDepartmentPositionAmo145 | null;
+    staffDepartmentAmo145Obj?: StaffDepartmentAmo145 | null;
+    staffNationalTypeId?: number | null;
+    staffCareerTrackId?: number | null;
+    staffJobGradeId?: number | null;
     jobTitle: string | null;
     profileImagePath: string | null;
     isActive: boolean;
@@ -80,6 +85,43 @@ export interface QAStaffItem {
     createdby: string;
     updateddate: string;
     updatedby: string;
+}
+
+/** True when the staff member's position is part of AMO 145 (Part-145). */
+export const isAmo145Staff = (
+    staff?: Pick<QAStaffItem, "staffDepartmentPositionAmo145Obj" | "staffDepartmentAmo145Obj"> | null
+): boolean => !!(staff?.staffDepartmentPositionAmo145Obj || staff?.staffDepartmentAmo145Obj);
+
+export interface StaffAmo145Info {
+    /** null = not known yet: the mapping is still loading or could not be loaded */
+    isAmo145: boolean | null;
+    department: string;
+    position: string;
+}
+
+/**
+ * AMO 145 details of a staff member. GET byid sends null AMO 145 objects even when the Department
+ * Mapping has them (listdata sends them), so the mapping row is used when they are missing.
+ */
+export function resolveStaffAmo145(
+    staff: Pick<StaffByIdData, "staffDepartmentMappingId" | "staffDepartmentPositionAmo145Obj" | "staffDepartmentAmo145Obj"> | null | undefined,
+    mapping?: StaffDepartmentMapping | null
+): StaffAmo145Info {
+    if (isAmo145Staff(staff)) {
+        return {
+            isAmo145: true,
+            department: staff?.staffDepartmentAmo145Obj?.name ?? "",
+            position: staff?.staffDepartmentPositionAmo145Obj?.name ?? "",
+        };
+    }
+    if (!staff?.staffDepartmentMappingId) return { isAmo145: false, department: "", position: "" };
+    if (mapping?.id !== staff.staffDepartmentMappingId) return { isAmo145: null, department: "", position: "" };
+    if (!mapping.isAmo145) return { isAmo145: false, department: "", position: "" };
+    return {
+        isAmo145: true,
+        department: mappingRefName(mapping.staffDepartmentAmo145Obj),
+        position: mappingRefName(mapping.staffDepartmentPositionAmo145Obj),
+    };
 }
 
 // ── Request / Response ──
@@ -102,11 +144,6 @@ export interface QAStaffListRequest {
      */
     staffstypeId: number | number[];
     isActive: boolean;
-    /**
-     * Limit to staff in AMO 145 departments (true) or non-AMO 145 (false).
-     * Leave undefined to not filter — the field is then omitted from the body.
-     */
-    isDepartmentAmo145?: boolean;
     /** AMO 145 position filter (empty / undefined = all). */
     staffDepartmentPositionAmo145IdList?: number[];
     sortBy: string;
@@ -136,7 +173,7 @@ const toStaffTypeIds = (value: number | number[] | undefined): number[] =>
  * POST /master/staff-management/listdata
  * Body: { keyword, name, employeeId, staffDepartmentPositionId, staffDepartmentPositionAmo145IdList: number[],
  *         departmentId, stationId,
- *         staffstypeId: number[], isActive, isDepartmentAmo145, sortBy, sortDirection, page, perPage }
+ *         staffstypeId: number[], isActive, sortBy, sortDirection, page, perPage }
  */
 export const getQAStaffList = async (
     params: QAStaffListRequest
@@ -152,7 +189,6 @@ export const getQAStaffList = async (
             stationId: params.stationId && params.stationId > 0 ? params.stationId : 0,
             staffstypeId: toStaffTypeIds(params.staffstypeId),
             isActive: params.isActive,
-            ...(params.isDepartmentAmo145 !== undefined && { isDepartmentAmo145: params.isDepartmentAmo145 }),
             sortBy: params.sortBy ?? "",
             sortDirection: params.sortDirection ?? "",
             page: params.page,
@@ -246,10 +282,11 @@ export interface UpsertStaffRequest {
     employeeId: string;
     startDate: string;
     endWorkingDate: string | null;
-    staffDepartmentPositionId: number;
-    /** Part-145 Approved Maintenance Organization (AMO) assignment. */
-    isDepartmentAmo145?: boolean;
-    staffDepartmentPositionAmo145Id?: number;
+    /** Department Mapping row: sets position, department, level and AMO 145 in one go. Null when not set. */
+    staffDepartmentMappingId: number | null;
+    staffNationalTypeId: number | null;
+    staffCareerTrackId: number | null;
+    staffJobGradeId: number | null;
     stationId: number | null;
     staffstypeid: number;
     jobTitle: string;
@@ -504,10 +541,12 @@ export interface StaffByIdData {
     /** ISO date-time, e.g. "2026-08-06T00:00:00". */
     endWorkingDate: string | null;
     positionObj: PositionObj | null;
-    /** Part-145 Approved Maintenance Organization (AMO) assignment. */
-    isDepartmentAmo145?: boolean | null;
-    staffDepartmentPositionAmo145Id?: number | null;
-    /** AMO 145 position / department objects (may be null even when the id is set). */
+    /** Department Mapping row (Position ID); positionObj, departmentObj and the AMO 145 objects come from it. */
+    staffDepartmentMappingId?: number | null;
+    staffNationalTypeId?: number | null;
+    staffCareerTrackId?: number | null;
+    staffJobGradeId?: number | null;
+    /** Null when the position is not part of AMO 145. */
     staffDepartmentPositionAmo145Obj?: StaffDepartmentPositionAmo145 | null;
     staffDepartmentAmo145Obj?: StaffDepartmentAmo145 | null;
     departmentObj: DepartmentObj | null;
@@ -558,9 +597,10 @@ export const buildStaffUpsertRequest = (
     employeeId: data.employeeId || "",
     startDate: data.startDate || "",
     endWorkingDate: data.endWorkingDate || null,
-    staffDepartmentPositionId: data.positionObj?.id || 0,
-    isDepartmentAmo145: !!data.isDepartmentAmo145,
-    staffDepartmentPositionAmo145Id: data.staffDepartmentPositionAmo145Id || 0,
+    staffDepartmentMappingId: data.staffDepartmentMappingId || null,
+    staffNationalTypeId: data.staffNationalTypeId || null,
+    staffCareerTrackId: data.staffCareerTrackId || null,
+    staffJobGradeId: data.staffJobGradeId || null,
     stationId: data.stationId ?? null,
     staffstypeid: data.staffstypeObj?.id || 0,
     jobTitle: data.jobTitle || "",

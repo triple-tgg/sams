@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form"
 import { Badge } from "@/components/ui/badge"
 import { ServicesFormInputs, transformAircraftCheckTypesToOptions, transformAircraftCheckSubTypesToOptions } from '../types'
+import { toggleTRSubType } from '@/lib/utils/aircraftCheckRules'
 import { getServiceDescription } from './serviceDescriptionConfig'
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import { SectionCollapseToggle, useSectionCollapse } from './SectionCollapse'
@@ -211,7 +212,7 @@ const AircraftChecksSection: React.FC<{
                     return (
                       <FormItem className="space-y-1">
                         <FormLabel className="text-xs text-muted-foreground">
-                          Sub Types{isSubTypesDisabled ? '' : ' * (select one)'}
+                          Sub Types{isSubTypesDisabled ? '' : ' * (select one, or Marshalling with Assistance / Full Handling)'}
                         </FormLabel>
                         <div className="flex flex-wrap gap-2">
                           {subTypeOptions.map((option) => {
@@ -235,8 +236,7 @@ const AircraftChecksSection: React.FC<{
                                   checked={field.value?.includes(option.value)}
                                   onCheckedChange={(checked) => {
                                     if (isSubTypesDisabled) return
-                                    // Single-select: one sub type per check
-                                    field.onChange(checked ? [option.value] : [])
+                                    field.onChange(toggleTRSubType(field.value || [], option.value, checked === true))
                                     form.trigger(`aircraftChecks.${index}.maintenanceSubTypes`)
                                   }}
                                 />

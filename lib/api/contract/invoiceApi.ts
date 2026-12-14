@@ -15,6 +15,8 @@ export interface PreInvoiceRequest {
 
 export interface InvoiceRequest extends Omit<PreInvoiceRequest, "currencyType"> {
     thfNumber?: string;
+    /** Mapping status codes; only the THF DOCUMENT list uses them. */
+    mappingStatusList?: string[];
     currencyType?: string;
 }
 

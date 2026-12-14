@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
 import { useStaffDepartmentAmo145s, useStaffDepartmentPositionAmo145s } from '@/lib/api/master/organization-amo145.hooks'
-import { QAStaffItem } from '@/lib/api/qa/staff-management'
+import { isAmo145Staff, type QAStaffItem } from '@/lib/api/qa/staff-management'
 import { CertifyingStaffPreview } from './components/CertifyingStaffPreview'
 import { WorkExperiencePreview } from './components/WorkExperiencePreview'
 import { MaintenanceLogbookPreview } from './components/MaintenanceLogbookPreview'
@@ -47,23 +47,20 @@ export default function WorkExperienceRecordsPage() {
   const departments = useMemo(() => deptRes?.responseData || [], [deptRes])
   const positions = useMemo(() => posRes?.responseData || [], [posRes])
 
-  const departmentById = useMemo(() => new Map(departments.map(d => [d.id, d])), [departments])
-  const positionById = useMemo(() => new Map(positions.map(p => [p.id, p])), [positions])
-
   // Filter positions by selected department if needed, or show all
   const filteredPositions = useMemo(() => {
     if (departmentId === 'all') return positions
     return positions.filter(p => p.staffDepartmentAmo145Id === Number(departmentId))
   }, [positions, departmentId])
 
-  // AMO 145 position ids to filter by: the chosen position, or every position of the chosen department
+  // Staff Records only lists AMO 145 staff, and the API filters that by AMO 145 position only:
+  // the chosen position, else every position of the chosen department (or of all departments)
   const amo145PositionIds = useMemo(() => {
     if (positionId !== 'all') return [Number(positionId)]
-    if (departmentId !== 'all') return filteredPositions.map(p => p.id)
-    return []
-  }, [positionId, departmentId, filteredPositions])
-  // A department with no positions can never match — skip the request and show an empty list
-  const noMatchingPositions = departmentId !== 'all' && !posLoading && amo145PositionIds.length === 0
+    return filteredPositions.map(p => p.id)
+  }, [positionId, filteredPositions])
+  // No positions can never match, and an empty list means "no filter" to the API — skip the request
+  const noMatchingPositions = !posLoading && amo145PositionIds.length === 0
 
   const { data: listRes, isLoading, isFetching } = useQAStaffList({
     name: debouncedSearchTerm,
@@ -75,23 +72,13 @@ export default function WorkExperienceRecordsPage() {
     sortBy: '',
     sortDirection: '',
     isActive: true,
-    // Staff Records only lists staff in AMO 145 departments
-    isDepartmentAmo145: true,
     page,
     perPage
-  }, !noMatchingPositions && !(departmentId !== 'all' && posLoading))
+  }, !noMatchingPositions && !posLoading)
 
   const staffList = noMatchingPositions ? [] : listRes?.responseData || []
   const totalItems = noMatchingPositions ? 0 : listRes?.total || 0
   const totalPages = Math.ceil(totalItems / perPage)
-
-  const getAmoPosition = (staff: QAStaffItem) =>
-    staff.staffDepartmentPositionAmo145Id ? positionById.get(staff.staffDepartmentPositionAmo145Id) : undefined
-  const getAmoDepartment = (staff: QAStaffItem) => {
-    const deptId = getAmoPosition(staff)?.staffDepartmentAmo145Id
-    return deptId ? departmentById.get(deptId) : undefined
-  }
-
 
   // ── Filter helpers ──
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -277,7 +264,7 @@ export default function WorkExperienceRecordsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {isLoading ? (
+                    {isLoading || posLoading ? (
                       <tr>
                         <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
                           <div className="flex justify-center mb-2">
@@ -303,7 +290,7 @@ export default function WorkExperienceRecordsPage() {
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span className="font-semibold text-slate-800">{staffTitleText(staff)} {staff.name}</span>
-                                  {staff.isDepartmentAmo145 && (
+                                  {isAmo145Staff(staff) && (
                                     <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
                                       Part-145
                                     </span>
@@ -328,11 +315,11 @@ export default function WorkExperienceRecordsPage() {
                           </td>
                           <td className="px-6 py-2 whitespace-nowrap">
                             <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700">
-                              {getAmoDepartment(staff)?.name || '-'}
+                              {staff.staffDepartmentAmo145Obj?.name || '-'}
                             </span>
                           </td>
                           <td className="px-6 py-2 whitespace-nowrap text-slate-600">
-                            {getAmoPosition(staff)?.name || '-'}
+                            {staff.staffDepartmentPositionAmo145Obj?.name || '-'}
                           </td>
                           <td className="px-6 py-2 whitespace-nowrap flex justify-center">
                             <DropdownMenu>
@@ -366,7 +353,7 @@ export default function WorkExperienceRecordsPage() {
               </div>
 
               {/* Pagination */}
-              {!isLoading && (
+              {!isLoading && !posLoading && (
                 <Pagination
                   pageIndex={page - 1}
                   pageCount={totalPages}

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
     flexRender,
     getCoreRowModel,
@@ -29,13 +30,16 @@ import clsx from "clsx";
 import { routerPushNewTab } from "@/lib/utils/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateInvoice } from "@/lib/api/contract/useCreateInvoice";
+import { useMapContractsCreateAll } from "@/lib/api/contract/mappingContractsV2.hooks";
 import type { RoleSelectionTarget } from "@/lib/api/contract/serviceTypeRole";
 import { SelectServiceTypeRoleModal } from "./SelectServiceTypeRoleModal";
 import { RequestRevisionModal } from "./RequestRevisionModal";
 import { Button } from "@/components/ui/button";
 import { BadgeDollarSign, AlertCircle, RotateCcw, RefreshCw, Layers, LockKeyhole, Lock } from "lucide-react";
+import { findLockedThfs } from "@/lib/api/lineMaintenances/findLockedThfs";
+import { getApiErrorMessage } from "@/lib/api/apiErrorMessage";
 import { useThfStates } from "@/lib/api/hooks/useThfStates";
-import { getThfStatus } from "@/lib/utils/thfStatus";
+import { getThfStatus, THF_STATUS_LABELS } from "@/lib/utils/thfStatus";
 import { STICKY_TABLE_HEADER, STICKY_TABLE_WRAPPER } from "./stickyTable";
 import { formatUtcToLocalDisplay } from "@/lib/utils/flightDatetime";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -173,7 +177,10 @@ export const ThfDocumentTable = ({
     const cancelFlightMutation = useCancelFlightMutation();
     const createInvoice = useCreateInvoice({ onCreated: () => setRowSelection({}) });
 
-    const isPreInvoiceProcessing = createInvoice.isProcessing;
+    const createAll = useMapContractsCreateAll();
+    const [isCheckingAll, setIsCheckingAll] = useState(false);
+
+    const isPreInvoiceProcessing = createInvoice.isProcessing || createAll.isProcessing || isCheckingAll;
 
     // The hook ignores repeat calls while a request is running or the role dialog is open
     const handleCreatePreInvoice = useCallback((flights: FlightItem[]) => {
@@ -453,6 +460,45 @@ export const ThfDocumentTable = ({
         handleCreatePreInvoice(selectedRows.map((r) => r.original));
     };
 
+    // "Select all" ticks every selectable row on this page → offer Create Invoice for the whole search result
+    const selectableCount = table.getRowModel().rows.filter((r) => r.getCanSelect()).length;
+    const isAllSelected = selectableCount > 0 && selectedCount === selectableCount;
+
+    const handleCreateInvoiceAll = async () => {
+        if (isPreInvoiceProcessing || isFetching) return;
+
+        // A locked THF can't be invoiced, and it may be on a page that isn't shown
+        let resultTotal: number;
+        setIsCheckingAll(true);
+        try {
+            const check = await findLockedThfs(listRequest, lookups.thfStateCodeById);
+            if (check.locked.length) {
+                const shown = check.locked.slice(0, 5).join(", ");
+                toast.warning("Cannot create all invoices: the search result includes Locked THF.", {
+                    description: `Change the Status filter to exclude ${THF_STATUS_LABELS.LOCKED}, then search again. Found: ${shown}${check.locked.length > 5 ? ", ..." : ""}`,
+                    duration: Infinity,
+                    closeButton: true,
+                });
+                return;
+            }
+            resultTotal = check.total;
+        } catch (error) {
+            toast.error(getApiErrorMessage(error) ?? "Failed to check THF before creating the invoices.", {
+                duration: Infinity,
+                closeButton: true,
+            });
+            return;
+        } finally {
+            setIsCheckingAll(false);
+        }
+
+        createAll.mutate(
+            // The list request, widened to one page that holds every result
+            { ...listRequest, page: 1, perPage: resultTotal },
+            { onSuccess: () => setRowSelection({}) },
+        );
+    };
+
     // Calculate summary counts across currently displayed rows (must be before any early return)
     const summaryStats = useMemo(() => {
         let mapped = 0;
@@ -476,6 +522,21 @@ export const ThfDocumentTable = ({
 
         return { total: rows.length, mapped, none, revisionReq, revised, locked, pendingUnlock };
     }, [rows]);
+
+    // Create Invoice All is only offered when no result is locked, including the pages that aren't shown.
+    // The key starts with "thfDocumentList" so the check refreshes together with the list.
+    const lockedCheck = useQuery({
+        queryKey: ["thfDocumentList", "lockedCheck", { ...listRequest, page: 1 }, searchTrigger],
+        queryFn: () => findLockedThfs(listRequest, lookups.thfStateCodeById),
+        enabled: invoicePerm.canCreate && isAllSelected && !isFetching && pageCount > 1 && summaryStats.locked === 0,
+        staleTime: 0,
+        gcTime: 0,
+        retry: 1,
+        refetchOnWindowFocus: false,
+    });
+    const hasLockedResult = summaryStats.locked > 0 || (pageCount > 1 && Boolean(lockedCheck.data?.locked.length));
+    // If the check itself fails the button stays: pressing it checks again and reports the error
+    const canCreateAll = isAllSelected && !hasLockedResult && !lockedCheck.isFetching;
 
     if (!hasSearched) return null;
 
@@ -633,15 +694,29 @@ export const ThfDocumentTable = ({
                             <span className="text-xs font-medium text-slate-700">
                                 {selectedCount} selected
                             </span>
-                            <Button
-                                size="sm"
-                                className="h-8 text-xs flex-1 max-w-[170px]"
-                                disabled={isPreInvoiceProcessing}
-                                onClick={handleCreatePreInvoiceForSelection}
-                            >
-                                <BadgeDollarSign className="w-4 h-4 mr-1.5" />
-                                Create Invoice
-                            </Button>
+                            <div className="flex flex-wrap justify-end gap-2">
+                                <Button
+                                    size="sm"
+                                    className="h-8 text-xs"
+                                    disabled={isPreInvoiceProcessing}
+                                    onClick={handleCreatePreInvoiceForSelection}
+                                >
+                                    <BadgeDollarSign className="w-4 h-4 mr-1.5" />
+                                    Create Invoice ({selectedCount})
+                                </Button>
+                                {canCreateAll && (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 text-xs"
+                                        disabled={isPreInvoiceProcessing || isFetching}
+                                        onClick={handleCreateInvoiceAll}
+                                    >
+                                        <BadgeDollarSign className="w-4 h-4 mr-1.5" />
+                                        Create Invoice All
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                     )}
                 </div>
@@ -655,7 +730,7 @@ export const ThfDocumentTable = ({
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <span className="inline-flex items-center rounded-full bg-slate-200 border border-slate-400 px-2.5 py-0.5 font-medium text-slate-800 cursor-help">
-                                        None: {summaryStats.none}
+                                        {THF_STATUS_LABELS.NONE}: {summaryStats.none}
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
@@ -671,7 +746,7 @@ export const ThfDocumentTable = ({
                                 <TooltipTrigger asChild>
                                     <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2.5 py-0.5 font-medium text-red-700 cursor-help">
                                         <AlertCircle className="h-3 w-3 text-red-600" />
-                                        Revision Requested: {summaryStats.revisionReq}
+                                        {THF_STATUS_LABELS.REVISION_REQUESTED}: {summaryStats.revisionReq}
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
@@ -687,7 +762,7 @@ export const ThfDocumentTable = ({
                                 <TooltipTrigger asChild>
                                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-300 px-2.5 py-0.5 font-medium text-blue-700 cursor-help">
                                         <RotateCcw className="h-3 w-3 text-blue-600" />
-                                        Revised: {summaryStats.revised}
+                                        {THF_STATUS_LABELS.REVISED}: {summaryStats.revised}
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
@@ -702,7 +777,7 @@ export const ThfDocumentTable = ({
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <span className="inline-flex items-center rounded-full bg-primary/10 border border-primary/30 px-2.5 py-0.5 font-medium text-primary cursor-help">
-                                        Mapped: {summaryStats.mapped}
+                                        {THF_STATUS_LABELS.MAPPED}: {summaryStats.mapped}
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
@@ -718,7 +793,7 @@ export const ThfDocumentTable = ({
                                 <TooltipTrigger asChild>
                                     <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-300 px-2.5 py-0.5 font-medium text-slate-600 cursor-help">
                                         <Lock className="h-3 w-3 text-slate-500" />
-                                        Locked: {summaryStats.locked}
+                                        {THF_STATUS_LABELS.LOCKED}: {summaryStats.locked}
                                     </span>
                                 </TooltipTrigger>
                                 <TooltipContent className="max-w-xs text-xs">
@@ -759,12 +834,34 @@ export const ThfDocumentTable = ({
                                 onClick={handleCreatePreInvoiceForSelection}
                             >
                                 <BadgeDollarSign className="w-4 h-4 mr-1.5" />
-                                Create Invoice
+                                Create Invoice ({selectedCount})
                             </Button>
+                            {canCreateAll && (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 text-xs"
+                                    disabled={isPreInvoiceProcessing || isFetching}
+                                    onClick={handleCreateInvoiceAll}
+                                >
+                                    <BadgeDollarSign className="w-4 h-4 mr-1.5" />
+                                    Create Invoice All
+                                </Button>
+                            )}
                         </div>
                     )}
                 </div>
             </div>
+
+            {/* Create Invoice All is hidden while a result is locked: say why */}
+            {invoicePerm.canCreate && isAllSelected && hasLockedResult && (
+                <div role="status" className="mx-3 mt-3 p-3 bg-amber-50 border border-amber-300 rounded-lg flex items-center gap-2 text-xs text-amber-900">
+                    <Lock className="h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                        <strong>Create Invoice All is not available:</strong> the search result includes {THF_STATUS_LABELS.LOCKED} THF. Change the Status filter to exclude {THF_STATUS_LABELS.LOCKED}, then search again.
+                    </span>
+                </div>
+            )}
 
             {/* Pending Unlock Alert Banner */}
             {summaryStats.pendingUnlock > 0 && (
@@ -871,24 +968,24 @@ export const ThfDocumentTable = ({
             />
 
             {/* While the role dialog is open it shows its own saving state */}
-            {mounted && (createInvoice.isChecking || createInvoice.isMapping || (createInvoice.isSaving && !createInvoice.pendingSelection)) && typeof document !== "undefined" && createPortal(
+            {mounted && (isCheckingAll || createAll.isProcessing || createInvoice.isChecking || createInvoice.isMapping || (createInvoice.isSaving && !createInvoice.pendingSelection)) && typeof document !== "undefined" && createPortal(
                 <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
                     <div className="bg-white dark:bg-slate-900 rounded-xl p-6 shadow-2xl flex flex-col items-center gap-3 border border-slate-200 dark:border-slate-800 min-w-[300px] max-w-sm mx-4">
                         <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                         <div className="text-center">
                             <p className="font-semibold text-slate-800 dark:text-slate-100 text-sm">
-                                {createInvoice.isAwaitingServer
+                                {createInvoice.isAwaitingServer || createAll.isAwaitingServer
                                     ? "Invoice is still processing..."
-                                    : createInvoice.isMapping
+                                    : createInvoice.isMapping || createAll.isProcessing
                                       ? "Creating Invoice..."
                                       : "Checking THF..."}
                             </p>
                             <p className="text-xs text-muted-foreground mt-1">
-                                {createInvoice.isAwaitingServer
+                                {createInvoice.isAwaitingServer || createAll.isAwaitingServer
                                     ? "Please wait a moment — the list will refresh automatically."
-                                    : createInvoice.isMapping
+                                    : createInvoice.isMapping || createAll.isProcessing
                                       ? "Sending contract mapping request, please wait..."
-                                      : "Checking the selected THF, please wait..."}
+                                      : "Checking the THF status, please wait..."}
                             </p>
                         </div>
                     </div>

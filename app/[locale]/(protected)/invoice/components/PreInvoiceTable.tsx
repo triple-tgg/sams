@@ -15,7 +15,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { ClipboardCheck, Eye, Lock, MoreHorizontal } from "lucide-react";
+import { ClipboardCheck, Eye, Lock, MoreHorizontal, Pencil } from "lucide-react";
 import { useState } from "react";
 import { useMappingStatuses } from "@/lib/api/hooks/useMappingStatuses";
 import { useThfStates } from "@/lib/api/hooks/useThfStates";
@@ -23,15 +23,21 @@ import { useMenuPermission } from "@/hooks/use-menu-permission";
 import { MENU } from "@/lib/permission-codes";
 import { canLockThf, getThfStatus } from "@/lib/utils/thfStatus";
 import { getPreInvoiceThfStatus } from "@/lib/utils/preInvoiceAudit";
+import { getPreInvoiceTotals } from "@/lib/utils/preInvoiceTotals";
 import { getInvoiceCurrency, type PreInvoiceItem } from "@/lib/api/contract/invoiceApi";
 import { STICKY_TABLE_HEADER, STICKY_TABLE_WRAPPER } from "./stickyTable";
 import { PreInvoiceAuditModal } from "./PreInvoiceAuditModal";
+import { EditPreInvoicePriceModal } from "./EditPreInvoicePriceModal";
+import { getPreInvoiceId } from "@/lib/api/contract/preInvoiceUpdate";
 import { LockThfModal, type LockThfTarget } from "./LockThfModal";
 import { PreviewThfModal } from "../../flight/list/components/PreviewThfModal";
 import { PRE_INVOICE_COLUMNS, REMARK_COLUMN, formatValue, type DateTimeDisplay } from "./PreInvoiceColumns";
 
 interface PreInvoiceTableProps {
+    /** Rows of the current page. */
     invoices: PreInvoiceItem[];
+    /** Rows of every page, for the totals under the table. */
+    allInvoices: PreInvoiceItem[];
     isLoading?: boolean;
     currencyType?: string;
     /** Column ids hidden from the Columns button in the page header. */
@@ -42,13 +48,13 @@ interface PreInvoiceTableProps {
 
 export const PreInvoiceTable = ({
     invoices,
+    allInvoices,
     isLoading = false,
     currencyType,
     hiddenColumns = [],
     dateTimeDisplay = "datetime",
 }: PreInvoiceTableProps) => {
-    // Calculate grand total
-    const grandTotal = invoices.reduce((sum, inv) => sum + (inv.totalServicePrice ?? 0), 0);
+    const totals = getPreInvoiceTotals(allInvoices);
     const currency = getInvoiceCurrency(invoices, currencyType);
 
     // ── Column visibility ───────────────────────────────────
@@ -66,6 +72,7 @@ export const PreInvoiceTable = ({
     const mappingStatuses = useMappingStatuses();
     const thfStates = useThfStates();
     const [auditInvoice, setAuditInvoice] = useState<PreInvoiceItem | null>(null);
+    const [editInvoice, setEditInvoice] = useState<PreInvoiceItem | null>(null);
     const [lockTarget, setLockTarget] = useState<LockThfTarget | null>(null);
 
     const getThfStatusSource = (inv: PreInvoiceItem | null) =>
@@ -80,6 +87,13 @@ export const PreInvoiceTable = ({
 
     // A locked row keeps the menu item, disabled, so it is clear the THF is already locked
     const showLockedItem = (inv: PreInvoiceItem) => invoicePerm.canEdit && getThfStatus(getThfStatusSource(inv)).isLocked;
+
+    // Disabled on a locked THF, and until the status masters are loaded because a lock can't be seen before that
+    const canEditPrice = (inv: PreInvoiceItem) =>
+        Boolean(inv.lineMaintenanceObj?.id) &&
+        getPreInvoiceId(inv) !== null &&
+        Boolean(mappingStatuses.data && thfStates.data) &&
+        !getThfStatus(getThfStatusSource(inv)).isLocked;
 
     const handleLock = (inv: PreInvoiceItem) =>
         setLockTarget({
@@ -159,6 +173,16 @@ export const PreInvoiceTable = ({
                                                     <ClipboardCheck className="mr-2 h-4 w-4 text-primary" />
                                                     Audit
                                                 </DropdownMenuItem>
+                                                {invoicePerm.canEdit && (
+                                                    <DropdownMenuItem
+                                                        className="cursor-pointer"
+                                                        disabled={!canEditPrice(inv)}
+                                                        onSelect={() => setEditInvoice(inv)}
+                                                    >
+                                                        <Pencil className="mr-2 h-4 w-4 text-primary" />
+                                                        Edit Price
+                                                    </DropdownMenuItem>
+                                                )}
                                                 {(canLock(inv) || showLockedItem(inv)) && (
                                                     <DropdownMenuItem className="cursor-pointer" disabled={!canLock(inv)} onSelect={() => handleLock(inv)}>
                                                         <Lock className="mr-2 h-4 w-4 text-slate-600" />
@@ -170,32 +194,42 @@ export const PreInvoiceTable = ({
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {/* Grand Total Row */}
-                            {invoices.length > 0 && (
-                                <TableRow className="bg-muted/30 border-t-2">
-                                    {visibleColumns.length > 0 && (
-                                        <TableCell colSpan={visibleColumns.length} className="font-bold text-right">
-                                            GRAND TOTAL
-                                        </TableCell>
-                                    )}
-                                    <TableCell className="font-bold text-primary">
-                                        {grandTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                        {currency && <span className="ml-1">{currency}</span>}
-                                    </TableCell>
-                                    {showRemark && <TableCell />}
-                                    <TableCell className="sticky right-0 z-10 bg-card" />
-                                </TableRow>
-                            )}
                         </>
                     )}
                 </TableBody>
             </Table>
+
+            {/* Outside the table's scroll area, so the totals show without scrolling sideways */}
+            {allInvoices.length > 0 && (
+                <div className="mt-4 rounded-lg border px-4 py-5 sm:px-8">
+                    <dl className="ml-auto grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-2 text-right tabular-nums sm:gap-x-20">
+                        {[
+                            { label: "RETENTION FEE TOTAL", value: totals.retentionFee },
+                            { label: "SERVICE TOTAL", value: totals.service },
+                            { label: "GRAND TOTAL", value: totals.grand, isGrand: true },
+                        ].map(({ label, value, isGrand }) => (
+                            <div key={label} className={`contents ${isGrand ? "font-bold" : ""}`}>
+                                <dt>{label}</dt>
+                                <dd className={isGrand ? "text-primary" : ""}>
+                                    {value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    {currency && ` ${currency}`}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </div>
+            )}
 
             <PreInvoiceAuditModal
                 open={Boolean(auditInvoice)}
                 onOpenChange={(open) => !open && setAuditInvoice(null)}
                 invoice={auditInvoice}
                 thfStatus={getThfStatusSource(auditInvoice)}
+            />
+            <EditPreInvoicePriceModal
+                invoice={editInvoice}
+                currencyType={currencyType}
+                onClose={() => setEditInvoice(null)}
             />
             <PreviewThfModal
                 open={previewFlightInfosId !== null}

@@ -3,15 +3,15 @@
 import { useState, useMemo, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Download, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import {
     InvoiceTabType,
     InvoiceTabs,
     InvoiceFilters,
     PreInvoiceTable,
-    DraftInvoiceTable,
     ThfDocumentTable,
 } from "./components";
 import { PrintPreviewModal } from "./components/PrintPreviewModal";
@@ -27,9 +27,13 @@ import { buildListDoneOrMappedRequest } from "@/lib/api/lineMaintenances/listDon
 import type { InvoiceRequest } from "@/lib/api/contract/invoiceApi";
 import { CURRENCY_VALUES, CurrencyType } from "@/lib/constants/currency";
 
+import dayjs from "dayjs";
 import { dateTimeUtils } from "@/lib/dayjs";
 import { MENU } from "@/lib/permission-codes";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
+
+/** A local filter date (YYYY-MM-DD) in the format the draft invoice descriptions use, e.g. "08 Nov 2026". */
+const formatPeriodDate = (date: string) => (date ? dayjs(date).locale("en").format("DD MMM YYYY") : "-");
 
 const InvoicePage = () => {
     const perm = useMenuPermission(MENU.INVOICE);
@@ -47,6 +51,7 @@ const InvoicePage = () => {
     const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
     const [selectedAircraftTypes, setSelectedAircraftTypes] = useState<string[]>([]);
     const [thfNumber, setThfNumber] = useState<string>("");
+    const [selectedMappingStatuses, setSelectedMappingStatuses] = useState<string[]>([]);
     const [selectedCurrency, setSelectedCurrency] = useState<string>(CurrencyType.USD);
 
     // ── Search State (committed on Search click) ────────────
@@ -57,13 +62,14 @@ const InvoicePage = () => {
         stationCodeList: [],
         airCraftTypeCodeList: [],
         thfNumber: "",
+        mappingStatusList: [],
         currencyType: CurrencyType.USD,
     });
     const [searchTrigger, setSearchTrigger] = useState(0);
     const hasSearched = true;
 
     // ── Tab State ───────────────────────────────────────────
-    const [activeTab, setActiveTab] = useState<InvoiceTabType>("thf-document");
+    const [activeTab, setActiveTab] = useState<Exclude<InvoiceTabType, "draft-invoice">>("thf-document");
     const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
 
     // ── API Hooks ───────────────────────────────────────────
@@ -79,6 +85,7 @@ const InvoicePage = () => {
         data: draftInvoiceData,
         isLoading: isLoadingDraft,
         isFetching: isFetchingDraft,
+        isError: isErrorDraft,
     } = useDraftInvoice(searchParams, canFetchInvoice, searchTrigger);
 
     // THF DOCUMENT tab count – matches page 1 of ThfDocumentTable so React Query deduplicates the request
@@ -138,7 +145,7 @@ const InvoicePage = () => {
     const [page, setPage] = useState(1);
     const perPage = 50;
 
-    const currentData = activeTab === "pre-invoice" ? preInvoices : activeTab === "draft-invoice" ? draftInvoices : [];
+    const currentData = activeTab === "pre-invoice" ? preInvoices : [];
     const totalAll = currentData.length;
     const totalPages = Math.ceil(totalAll / perPage);
 
@@ -146,11 +153,6 @@ const InvoicePage = () => {
         if (activeTab !== "pre-invoice") return [];
         return preInvoices.slice((page - 1) * perPage, page * perPage);
     }, [activeTab, page, preInvoices]);
-
-    const paginatedDraftInvoices = useMemo(() => {
-        if (activeTab !== "draft-invoice") return [];
-        return draftInvoices.slice((page - 1) * perPage, page * perPage);
-    }, [activeTab, page, draftInvoices]);
 
     // ── Tab Counts ──────────────────────────────────────────
     const tabCounts = useMemo(
@@ -164,8 +166,17 @@ const InvoicePage = () => {
 
     // ── Handlers ────────────────────────────────────────────
     const handleTabChange = (tab: InvoiceTabType) => {
-        setActiveTab(tab);
-        setPage(1);
+        // Draft-Invoice has no page of its own: it opens the preview over the current tab
+        if (tab === "draft-invoice") {
+            if (!searchParams.airlineCode && !selectedAirline) {
+                toast.warning("Please select an Airline to view the Draft-Invoice.");
+                return;
+            }
+            setPrintPreviewOpen(true);
+        } else {
+            setActiveTab(tab);
+            setPage(1);
+        }
         if (tab !== "thf-document" && selectedAirline && !searchParams.airlineCode) {
             setSearchParams((prev) => ({
                 ...prev,
@@ -186,12 +197,13 @@ const InvoicePage = () => {
             stationCodeList: selectedLocations,
             airCraftTypeCodeList: selectedAircraftTypes,
             thfNumber: activeTab === "thf-document" ? thfNumber.trim() : "",
+            mappingStatusList: selectedMappingStatuses,
             currencyType: selectedCurrency || CurrencyType.USD,
         };
         setSearchParams(request);
         setSearchTrigger((prev) => prev + 1);
         setPage(1);
-    }, [startDate, endDate, selectedAirline, selectedLocations, selectedAircraftTypes, activeTab, thfNumber, selectedCurrency]);
+    }, [startDate, endDate, selectedAirline, selectedLocations, selectedAircraftTypes, activeTab, thfNumber, selectedMappingStatuses, selectedCurrency]);
 
     const handlePrevPage = () => {
         if (page > 1) setPage(page - 1);
@@ -212,11 +224,6 @@ const InvoicePage = () => {
             activeCurrencyFilter
         );
     }, [preInvoices, searchParams, activeCurrencyFilter]);
-
-    // ── Print Preview (DRAFT-INVOICE only) ──────────────────
-    const handleOpenPrintPreview = () => {
-        setPrintPreviewOpen(true);
-    };
 
     return (
         <div>
@@ -241,12 +248,6 @@ const InvoicePage = () => {
                                 onDateTimeDisplayChange={setPreInvoiceDateTimeDisplay}
                             />
                         )}
-                        {perm.canExport && hasSearched && activeTab === "draft-invoice" && (
-                            <Button variant="outline" color="info" onClick={handleOpenPrintPreview} disabled={draftInvoices.length === 0}>
-                                <Printer className="h-4 w-4 mr-2" />
-                                Print
-                            </Button>
-                        )}
                     </div>
                 </CardHeader>
                 <CardContent>
@@ -266,6 +267,9 @@ const InvoicePage = () => {
                         thfNumber={thfNumber}
                         onThfNumberChange={setThfNumber}
                         showThfNumber={activeTab === "thf-document"}
+                        selectedMappingStatuses={selectedMappingStatuses}
+                        onMappingStatusesChange={setSelectedMappingStatuses}
+                        showMappingStatus={activeTab === "thf-document"}
                         selectedCurrency={selectedCurrency}
                         onCurrencyChange={(val) => {
                             const nextCurrency = val || CurrencyType.USD;
@@ -276,7 +280,7 @@ const InvoicePage = () => {
                             }));
                             setPage(1);
                         }}
-                        showCurrencyFilter={activeTab === "pre-invoice" || activeTab === "draft-invoice"}
+                        showCurrencyFilter={activeTab === "pre-invoice"}
                         currencyOptions={currencyOptions}
                         onSearch={handleSearch}
                         isSearching={isSearching}
@@ -306,22 +310,17 @@ const InvoicePage = () => {
                                             Please select an Airline to search
                                         </p>
                                         <p className="text-xs text-muted-foreground/70">
-                                            Select an Airline from the filter above and click &quot;Search&quot; to view {activeTab === "pre-invoice" ? "Pre-Invoice" : "Draft-Invoice"} records.
+                                            Select an Airline from the filter above and click &quot;Search&quot; to view Pre-Invoice records.
                                         </p>
                                     </div>
-                                ) : activeTab === "pre-invoice" ? (
+                                ) : (
                                     <PreInvoiceTable
                                         invoices={paginatedPreInvoices}
+                                        allInvoices={preInvoices}
                                         isLoading={isLoadingPre}
                                         currencyType={activeCurrencyFilter}
                                         hiddenColumns={preInvoiceHiddenColumns}
                                         dateTimeDisplay={preInvoiceDateTimeDisplay}
-                                    />
-                                ) : (
-                                    <DraftInvoiceTable
-                                        invoices={paginatedDraftInvoices}
-                                        isLoading={isLoadingDraft}
-                                        currencyType={activeCurrencyFilter}
                                     />
                                 )}
                             </div>
@@ -405,9 +404,12 @@ const InvoicePage = () => {
                 open={printPreviewOpen}
                 onClose={() => setPrintPreviewOpen(false)}
                 invoices={draftInvoices}
+                isLoading={isLoadingDraft}
+                isError={isErrorDraft}
+                canPrint={perm.canExport}
                 airlineCode={searchParams?.airlineCode}
                 stationCodes={searchParams?.stationCodeList?.length > 0 ? searchParams.stationCodeList.join(", ") : ""}
-                dateRange={searchParams ? `${searchParams.dateStart} to ${searchParams.dateEnd}` : ""}
+                dateRange={`${formatPeriodDate(searchParams.dateStart)} to ${formatPeriodDate(searchParams.dateEnd)}`}
                 currencyType={activeCurrencyFilter}
             />
         </div>

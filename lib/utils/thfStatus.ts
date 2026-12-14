@@ -1,5 +1,14 @@
 import type { ThfMappingStatus } from "@/lib/api/flight/filghtlist.interface";
 
+/** The names users see for each THF status, so a filter and a summary never name the same status differently. */
+export const THF_STATUS_LABELS: Record<ThfMappingStatus, string> = {
+    NONE: "None",
+    REVISION_REQUESTED: "Revision Requested",
+    REVISED: "Revised",
+    MAPPED: "Mapped",
+    LOCKED: "Locked",
+};
+
 /** The fields of a THF row (from any list / detail API) that decide its workflow status. */
 export interface ThfStatusSource {
     state?: string | null;

@@ -6,11 +6,12 @@ import { StaffData } from '../types'
 import { formatDate } from '../utils'
 import { EditPersonalInfoModal } from './EditPersonalInfoModal'
 import { EditContactModal } from './EditContactModal'
-import { EditEmploymentModal } from './EditEmploymentModal'
-import { useStaffDepartmentAmo145s, useStaffDepartmentPositionAmo145s } from '@/lib/api/master/organization-amo145.hooks'
+import { EditEmploymentModal, type EmploymentFormData } from './EditEmploymentModal'
+import { careerTrackApi, jobGradeApi, nationalTypeApi, type CodeNameMasterApi } from '@/lib/api/master/code-name-master'
+import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import { EditLicenseModal } from './EditLicenseModal'
 import { EditAircraftModal } from './EditAircraftModal'
-import { useUpsertStaff, useUploadStaffFile } from '@/lib/api/hooks/useQAStaffManagement'
+import { useStaffAmo145, useUpsertStaff, useUploadStaffFile } from '@/lib/api/hooks/useQAStaffManagement'
 
 import { buildStaffUpsertRequest, StaffByIdData, UpsertStaffRequest } from '@/lib/api/qa/staff-management'
 import { groupAircraftEngineDisplayLabels } from '@/lib/utils/aircraftEngineDisplay'
@@ -52,6 +53,14 @@ const AMEL_LICENSE_CATEGORIES = [
 ]
 
 // DOCUMENT_TYPES is now fetched from the API via useStaffDocumentTypes()
+
+/** Name of a master row the API returns only as an id; "-" when not set */
+function useMasterName(api: CodeNameMasterApi, id?: number | null): string {
+    const { data } = useCodeNameMasterList(api)
+    if (!id) return '-'
+    const row = data?.responseData?.find(r => r.id === id)
+    return row?.name || row?.code || '-'
+}
 
 // ── Calculate age/tenure from a date string ──
 function calcAge(dateStr: string | undefined | null): string {
@@ -206,16 +215,10 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
         || '-'
     const combinations = useMemo(() => combinationsData || [], [combinationsData])
 
-    // Part-145 AMO assignment — resolve names from the AMO master lists
-    const isAmo145 = !!apiData?.isDepartmentAmo145
-    const { data: amoDeptData } = useStaffDepartmentAmo145s()
-    const { data: amoPosData } = useStaffDepartmentPositionAmo145s()
-    const amoPosition = isAmo145 && apiData?.staffDepartmentPositionAmo145Id
-        ? amoPosData?.responseData?.find(p => p.id === apiData.staffDepartmentPositionAmo145Id)
-        : undefined
-    const amoDepartment = amoPosition?.staffDepartmentAmo145Id
-        ? amoDeptData?.responseData?.find(d => d.id === amoPosition.staffDepartmentAmo145Id)
-        : undefined
+    const { isAmo145, department: amoDepartment, position: amoPosition } = useStaffAmo145(apiData)
+    const idTypeName = useMasterName(nationalTypeApi, staff.nationalTypeId)
+    const jobGradeName = useMasterName(jobGradeApi, staff.jobGradeId)
+    const careerTrackName = useMasterName(careerTrackApi, staff.careerTrackId)
     const amelLicenses = apiData?.staffAmelLicenseList?.filter(l => !l.isdelete) || []
     const amelLicense = amelLicenses[0]
 
@@ -386,6 +389,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
             // '-' is a display placeholder, not a date — the backend rejects it as DateOnly
             dateOfBirth: data.dob && data.dob !== '-' ? data.dob : '',
             placeOfBirth: data.placeOfBirth === '-' ? '' : data.placeOfBirth,
+            staffNationalTypeId: Number(data.nationalTypeId) || null,
             idCardNo: data.idCard,
             nationality: data.nationality,
         })
@@ -418,7 +422,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
         })
     }
 
-    const handleSaveEmployment = (data: any) => {
+    const handleSaveEmployment = (data: EmploymentFormData) => {
         const staffTypeIdMap: Record<string, number> = { 'MECH': 1, 'CS': 2, 'Operational Staff': 3, 'Back Office': 4 }
         const selectedId = Number(data.staffType)
         const staffstypeid = !isNaN(selectedId) && selectedId > 0
@@ -429,12 +433,12 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
             employeeId: data.empId,
             startDate: data.startDate,
             endWorkingDate: data.endWorkingDate || null,
-            staffDepartmentPositionId: data.position ? Number(data.position) : (apiData?.positionObj?.id || 0),
+            staffDepartmentMappingId: data.mappingId,
+            staffJobGradeId: Number(data.jobGrade) || null,
+            staffCareerTrackId: Number(data.careerTrack) || null,
             jobTitle: data.jobNote || '',
             staffstypeid: staffstypeid,
             stationId: data.station ? Number(data.station) : null,
-            isDepartmentAmo145: !!data.isDepartmentAmo145,
-            staffDepartmentPositionAmo145Id: data.isDepartmentAmo145 && data.amoPosition ? Number(data.amoPosition) : 0,
         })
         if (!payload) return
 
@@ -610,7 +614,8 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                                 <InfoRow label="Age" value={calcAge(staff.dob)} />
                             )}
                             <InfoRow label="Place of Birth" value={staff.placeOfBirth} />
-                            <InfoRow label="Thai ID Card No." value={staff.idCard} mono />
+                            <InfoRow label="ID Type" value={idTypeName} />
+                            <InfoRow label="Thai ID / Passport No." value={staff.idCard} mono />
                             <InfoRow label="Nationality" value={staff.nationality} />
                         </div>
                     </Section>
@@ -634,6 +639,8 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                             <InfoRow label="Staff Type" value={staff.staffType || '-'} />
                             <InfoRow label="Department" value={staff.department} />
                             <InfoRow label="Position" value={staff.position} />
+                            <InfoRow label="Job Grade" value={jobGradeName} />
+                            <InfoRow label="Career Track" value={careerTrackName} />
                             <InfoRow label="Start Date" value={staff.startDate ? formatDate(staff.startDate) : '-'} mono />
                             <InfoRow label="End Working Date" value={staff.endDate ? formatDate(staff.endDate) : '-'} mono />
                             <InfoRow label="Station" value={stationLabel} />
@@ -650,13 +657,13 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                             <div className="flex items-center gap-2 mb-4">
                                 <span className="text-xs font-semibold text-slate-500 tracking-wide">Part-145 Approved Maintenance Organization (AMO)</span>
                                 <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${isAmo145 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                                    {isAmo145 ? 'Yes' : 'No'}
+                                    {isAmo145 === null ? '-' : isAmo145 ? 'Yes' : 'No'}
                                 </span>
                             </div>
                             {isAmo145 && (
                                 <div className="grid grid-cols-3 gap-y-5 gap-x-8 max-md:grid-cols-1">
-                                    <InfoRow label="AMO Department" value={amoDepartment?.name || '-'} />
-                                    <InfoRow label="AMO Position" value={amoPosition?.name || '-'} />
+                                    <InfoRow label="AMO Department" value={amoDepartment || '-'} />
+                                    <InfoRow label="AMO Position" value={amoPosition || '-'} />
                                 </div>
                             )}
                         </div>
@@ -1142,8 +1149,6 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                 isOpen={showEditEmployment}
                 onClose={() => setShowEditEmployment(false)}
                 staff={staff}
-                isDepartmentAmo145={!!apiData?.isDepartmentAmo145}
-                amoPositionId={apiData?.staffDepartmentPositionAmo145Id ?? null}
                 onSave={handleSaveEmployment}
             />
             <EditLicenseModal

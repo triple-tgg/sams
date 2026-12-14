@@ -5,6 +5,7 @@ import {
     type TemplateDownload,
 } from "@/lib/api/lineMaintenances/aircraftSchedMappingTemplate";
 import { getQAStaffList } from "@/lib/api/qa/staff-management";
+import { findPositionMapping, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
 import { resolveStaffTitleId, type StaffTitle } from "@/lib/api/master/staff-titles";
 import {
     parseAndSplitAircraftLicense,
@@ -20,12 +21,8 @@ export interface ImportStaffInfo {
     fullNameTh: string;
     fullNameEn: string;
     joined: string;
-    /** Resolved from the Position column against the position master. */
-    positionId: number;
-    /** True when the staff belongs to a Part-145 (AMO 145) department. */
-    isDepartmentAmo145: boolean;
-    /** Resolved from the AMO 145 Position column against the AMO 145 position master; 0 when not AMO 145. */
-    staffDepartmentPositionAmo145Id: number;
+    /** Resolved from the Company Position column against Department Mapping; null when not found. */
+    staffDepartmentMappingId: number | null;
     /** Resolved from the Station column against the station master; BKK when blank. */
     stationId: number | null;
     idCardNo: string;
@@ -35,6 +32,10 @@ export interface ImportStaffInfo {
     phone: string;
     email: string;
     address: string;
+    /** Resolved from the ID Type column against the national type master. */
+    staffNationalTypeId: number | null;
+    staffJobGradeId: number | null;
+    staffCareerTrackId: number | null;
 }
 
 /** Every child sheet repeats the staff identity alongside its own columns. */
@@ -112,11 +113,19 @@ export interface ParsedSheetInput {
     rows: ParsedSheetRow[];
 }
 
+export interface MasterOption {
+    id: number;
+    code?: string | null;
+    name: string;
+}
+
 /** Name → id, for the columns the sheet holds as text but the API wants as an id. */
 export interface ImportStaffLookups {
-    positions: Array<{ id: number; code?: string | null; name: string }>;
-    /** AMO 145 position master, for the AMO 145 Position column. */
-    positionsAmo145?: Array<{ id: number; code?: string | null; name: string }>;
+    /** Department Mapping rows, for the Company Position column. */
+    positions: PositionMappingOption[];
+    nationalTypes?: MasterOption[];
+    jobGrades?: MasterOption[];
+    careerTracks?: MasterOption[];
     stations?: Array<{ id: number; code?: string | null; name: string }>;
     aircraftLicenses?: Array<{ id: number; code?: string | null; name: string }>;
     aircraftCombinations?: Array<any>;
@@ -220,17 +229,23 @@ export function buildLookupIndex(
 
 // ── Mapping ─────────────────────────────────────────────────────────────────
 
-/** Staff Info headers (normalized) that carry the AMO 145 Yes/No flag. */
-const AMO145_FLAG_COLUMNS = ["isdepartmentamo145", "departmentamo145", "amo145", "part145"];
-/** Staff Info headers (normalized) that carry the AMO 145 position. */
-/** Staff Info headers (normalized) that carry the AMO 145 position. The exported file names it "Position145". */
-export const AMO145_POSITION_COLUMNS = [
-    "staffdepartmentpositionamo145", "positionamo145", "amo145position", "part145position", "position145",
-];
+// Staff Info headers (normalized). The first name is the current template's, the rest are older files'.
+export const POSITION_COLUMNS = ["companyposition", "position"];
+export const STATION_COLUMNS = ["stationid", "station"];
+export const ID_TYPE_COLUMNS = ["idtype", "nationaltype"];
+export const JOB_GRADE_COLUMNS = ["jobgrade"];
+export const CAREER_TRACK_COLUMNS = ["careertrack"];
 
-/** Read a Yes/No style cell: yes / y / true / 1 / ✓ count as yes, anything else as no. */
-export function parseYesNo(value: string | null | undefined): boolean {
-    return ["yes", "y", "true", "1", "✓", "x"].includes(String(value ?? "").trim().toLowerCase());
+/**
+ * Match a cell to a master row by code or name, ignoring case and outer spaces only.
+ * Unlike buildLookupIndex this keeps punctuation and never reads the cell as an id: job grade "1.1" is not "11".
+ */
+export function findMasterOption<T extends MasterOption>(value: string | null | undefined, rows: T[] = []): T | null {
+    const wanted = (value ?? "").trim().toLowerCase();
+    if (!wanted || wanted === "-") return null;
+    return (
+        rows.find((r) => r.code?.trim().toLowerCase() === wanted || r.name?.trim().toLowerCase() === wanted) ?? null
+    );
 }
 
 const EMPTY_PAYLOAD = (): ImportStaffRequest => ({
@@ -287,8 +302,6 @@ export function buildImportStaffPayload(
         education: [],
     };
 
-    const positionIndex = buildLookupIndex(lookups.positions);
-    const positionAmo145Index = buildLookupIndex(lookups.positionsAmo145 ?? []);
     const stationIndex = buildLookupIndex(lookups.stations ?? []);
     const licenceIndex = buildLookupIndex(lookups.aircraftLicenses ?? []);
     const categoryIndex = buildLookupIndex(lookups.amelCategories ?? []);
@@ -313,7 +326,7 @@ export function buildImportStaffPayload(
     /** True when the row carries nothing of its own beyond the staff identity. */
     const isEmptyRecord = (record: object, skip: string[] = []) =>
         Object.entries(record).every(
-            ([key, value]) => skip.includes(key) || value === "" || value === 0
+            ([key, value]) => skip.includes(key) || value === "" || value === 0 || value === null
         );
 
     for (const sheet of sheets) {
@@ -336,31 +349,27 @@ export function buildImportStaffPayload(
             };
 
             if (section === "staffInfo") {
-                const positionName = get(data, ["position"]);
-                let positionId = 0;
-                if (positionName) {
-                    const matched = positionIndex.get(normalizeKey(positionName));
-                    if (matched) positionId = matched;
-                    else warnings.push(`${sheet.name} row ${rowIndex}: position "${positionName}" is not in the position master`);
+                const positionName = get(data, POSITION_COLUMNS);
+                const staffDepartmentMappingId = findPositionMapping(positionName, lookups.positions)?.id ?? null;
+                if (positionName && staffDepartmentMappingId === null) {
+                    warnings.push(`${sheet.name} row ${rowIndex}: position "${positionName}" does not match one Department Mapping`);
                 }
 
-                const stationName = get(data, ["station"]) || DEFAULT_IMPORT_STATION;
+                /** Optional master column: null when blank, null plus a warning when unknown. */
+                const masterId = (columns: string[], rows: MasterOption[] | undefined, label: string) => {
+                    const text = get(data, columns);
+                    const id = findMasterOption(text, rows)?.id ?? null;
+                    if (text && text !== "-" && id === null) {
+                        warnings.push(`${sheet.name} row ${rowIndex}: ${label} "${text}" is not in the ${label} master`);
+                    }
+                    return id;
+                };
+
+                const stationName = get(data, STATION_COLUMNS) || DEFAULT_IMPORT_STATION;
                 const stationId = stationIndex.get(normalizeKey(stationName)) ?? null;
                 if (stationId === null && lookups.stations) {
                     warnings.push(`${sheet.name} row ${rowIndex}: station "${stationName}" is not in the station master`);
                 }
-
-                // AMO 145: a Yes/No flag column and/or an AMO 145 position column.
-                // A resolved AMO 145 position implies the flag even when the flag cell is blank.
-                const amoPositionName = get(data, AMO145_POSITION_COLUMNS);
-                let staffDepartmentPositionAmo145Id = 0;
-                if (amoPositionName) {
-                    const matched = positionAmo145Index.get(normalizeKey(amoPositionName));
-                    if (matched) staffDepartmentPositionAmo145Id = matched;
-                    else warnings.push(`${sheet.name} row ${rowIndex}: AMO 145 position "${amoPositionName}" is not in the AMO 145 position master`);
-                }
-                const isDepartmentAmo145 =
-                    parseYesNo(get(data, AMO145_FLAG_COLUMNS)) || staffDepartmentPositionAmo145Id > 0;
 
                 // Title: English column first, then the Thai one ("Mr." / "นาย" both resolve to the same id)
                 const titleText = get(data, ["title", "titleen"]) || get(data, ["titleth", "titlethai"]);
@@ -373,20 +382,21 @@ export function buildImportStaffPayload(
                     ...ref,
                     titleId,
                     joined: get(data, ["joined", "joineddate"]),
-                    positionId,
-                    isDepartmentAmo145,
-                    staffDepartmentPositionAmo145Id: isDepartmentAmo145 ? staffDepartmentPositionAmo145Id : 0,
+                    staffDepartmentMappingId,
                     stationId,
-                    idCardNo: get(data, ["thaiidcardno", "idcardno"]),
+                    idCardNo: get(data, ["thaiidpassportno", "thaiidcardno", "idcardno"]),
                     nationality: get(data, ["nationality"]),
                     dateOfBirth: get(data, ["dateofbirth", "dob"]),
                     placeOfBirth: get(data, ["placeofbirth"]),
                     phone: get(data, ["phone"]),
                     email: get(data, ["email"]),
                     address: get(data, ["address"]),
+                    staffNationalTypeId: masterId(ID_TYPE_COLUMNS, lookups.nationalTypes, "ID type"),
+                    staffJobGradeId: masterId(JOB_GRADE_COLUMNS, lookups.jobGrades, "job grade"),
+                    staffCareerTrackId: masterId(CAREER_TRACK_COLUMNS, lookups.careerTracks, "career track"),
                 };
                 // stationId always has the BKK default, so it says nothing about whether the row is blank.
-                if (!isEmptyRecord(entry, ["stationId", "isDepartmentAmo145"])) add("staffInfo", entry);
+                if (!isEmptyRecord(entry, ["stationId"])) add("staffInfo", entry);
                 continue;
             }
 

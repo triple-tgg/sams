@@ -5,6 +5,8 @@ import { X, User } from 'lucide-react'
 import { StaffData } from '../types'
 import { useStaffTitles } from '@/lib/api/master/staff-titles.hooks'
 import { resolveStaffTitleId } from '@/lib/api/master/staff-titles'
+import { nationalTypeApi } from '@/lib/api/master/code-name-master'
+import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 
 export interface PersonalInfoFormData {
     /** Name title id (titleObj.id) as a string; the Thai and English selects both edit it */
@@ -13,6 +15,8 @@ export interface PersonalInfoFormData {
     nameEn: string
     dob: string
     placeOfBirth: string
+    /** National type id (Thai ID / Passport) as a string */
+    nationalTypeId: string
     idCard: string
     nationality: string
 }
@@ -90,6 +94,7 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
         nameEn: blankIfDash(staff.nameEn),
         dob: toDateInputValue(staff.dob),
         placeOfBirth: blankIfDash(staff.placeOfBirth),
+        nationalTypeId: staff.nationalTypeId ? String(staff.nationalTypeId) : '',
         idCard: blankIfDash(staff.idCard),
         nationality: blankIfDash(staff.nationality),
     })
@@ -103,6 +108,7 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
                 nameEn: blankIfDash(staff.nameEn),
                 dob: toDateInputValue(staff.dob),
                 placeOfBirth: blankIfDash(staff.placeOfBirth),
+                nationalTypeId: staff.nationalTypeId ? String(staff.nationalTypeId) : '',
                 idCard: blankIfDash(staff.idCard),
                 nationality: blankIfDash(staff.nationality),
             })
@@ -129,6 +135,11 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
         label: titles.some(o => o.id !== t.id && o.nameTh === t.nameTh) ? `${t.nameTh} (${t.nameEn})` : t.nameTh,
     }))]
     const titleOptionsEn = [{ value: '', label: '-' }, ...titles.map(t => ({ value: String(t.id), label: t.nameEn }))]
+
+    const { data: nationalTypeData } = useCodeNameMasterList(nationalTypeApi)
+    const idTypeOptions = [{ value: '', label: '-- Select ID Type --' }, ...(nationalTypeData?.responseData ?? [])
+        .filter(t => !t.isdelete)
+        .map(t => ({ value: String(t.id), label: t.name || t.code }))]
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault()
@@ -227,8 +238,17 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
                             />
                         </div>
                         <div className="col-span-3">
+                            <FormSelect
+                                label="ID Type"
+                                name="nationalTypeId"
+                                value={form.nationalTypeId}
+                                onChange={handleChange}
+                                options={idTypeOptions}
+                            />
+                        </div>
+                        <div className="col-span-3">
                             <FormField
-                                label="Thai ID Card No."
+                                label="Thai ID / Passport No."
                                 name="idCard"
                                 value={form.idCard}
                                 onChange={handleChange}

@@ -1,4 +1,5 @@
 import axiosConfig from "@/lib/axios.config";
+import type { ListDoneOrMappedRequest } from "@/lib/api/lineMaintenances/listDoneOrMapped";
 
 export interface MappingContractsV2Request {
     lineMaintenanceIdLiist: number[];
@@ -50,6 +51,17 @@ export const mapContractsV2 = async (data: MappingContractsV2Request) => {
     );
     if (res.data?.message === "error") {
         throw new Error(res.data.error || "Failed to map contracts");
+    }
+    return res.data;
+};
+
+/** Create Invoice for every THF that matches the search; takes the same body as the THF DOCUMENT list. */
+export const mapContractsCreateAll = async (data: ListDoneOrMappedRequest) => {
+    const res = await axiosConfig.post("/lineMaintenances/mapping-contracts-create-all", data, {
+        timeout: PRE_INVOICE_TIMEOUT_MS,
+    });
+    if (res.data?.message === "error") {
+        throw new Error(res.data.error || "Failed to create invoices");
     }
     return res.data;
 };

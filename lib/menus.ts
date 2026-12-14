@@ -1,5 +1,4 @@
 import { MENU, type MenuCodeRef } from "@/lib/permission-codes";
-import { ROSTER_REPORT_SECTIONS, ROSTER_SETTINGS_SECTIONS } from "@/lib/roster/sections";
 
 
 export type SubChildren = {
@@ -274,117 +273,38 @@ export function getMenuList(pathname: string, t: any): Group[] {
           label: t("Roster"),
           active: pathname.includes("/roster"),
           icon: "heroicons-outline:calendar-days",
-          // Roster Platform layout (documents/roster-platform/02-roster-changes.md §2.2).
-          // Group rows carry no permCode: they show when any child is viewable.
           submenus: [
             {
-              href: "/roster/today",
-              label: t("rosterOverview"),
-              active: pathname.includes("/roster/today") || pathname.includes("/roster/my-work"),
-              icon: "heroicons-outline:squares-2x2",
-              children: [
-                {
-                  permCode: MENU.ROSTER_TODAY,
-                  href: "/roster/today",
-                  label: t("rosterToday"),
-                  active: pathname.includes("/roster/today"),
-                },
-                {
-                  permCode: MENU.ROSTER_MY_WORK,
-                  href: "/roster/my-work",
-                  label: t("rosterMyWork"),
-                  active: pathname.includes("/roster/my-work"),
-                },
-              ],
-            },
-            {
+              permCode: MENU.FLIGHT_ROSTER,
               href: "/roster/flight-roster",
-              label: t("rosterOperations"),
-              active:
-                pathname.includes("/roster/flight-roster") ||
-                pathname.includes("/roster/flights") ||
-                pathname.includes("/roster/schedule") ||
-                pathname.includes("/roster/auto-roster") ||
-                pathname.includes("/roster/publish"),
+              label: t("rosterFlightRoster"),
+              active: pathname.includes("/roster/flight-roster"),
               icon: "heroicons-outline:calendar",
-              children: [
-                {
-                  permCode: MENU.FLIGHT_ROSTER,
-                  href: "/roster/flight-roster",
-                  label: t("rosterFlightRoster"),
-                  active: pathname.includes("/roster/flight-roster"),
-                },
-                {
-                  // New Flight Roster, kept beside the current page until it replaces it
-                  permCode: MENU.FLIGHT_ROSTER,
-                  href: "/roster/flights",
-                  label: t("rosterFlightRosterNew"),
-                  active: pathname.includes("/roster/flights"),
-                },
-                {
-                  permCode: MENU.ROSTER_SCHEDULE,
-                  href: "/roster/schedule",
-                  label: t("rosterSchedule"),
-                  active: pathname.includes("/roster/schedule"),
-                },
-                {
-                  permCode: MENU.ROSTER_AUTO_ROSTER,
-                  href: "/roster/auto-roster",
-                  label: t("rosterAutoRoster"),
-                  active: pathname.includes("/roster/auto-roster"),
-                },
-                {
-                  permCode: MENU.ROSTER_PUBLISH,
-                  href: "/roster/publish",
-                  label: t("rosterPublish"),
-                  active: pathname.includes("/roster/publish"),
-                },
-              ],
-            },
-            {
-              permCode: MENU.ROSTER_REQUESTS,
-              href: "/roster/requests",
-              label: t("rosterRequests"),
-              active: pathname.includes("/roster/requests"),
-              icon: "heroicons-outline:inbox-stack",
               children: [],
             },
             {
+              permCode: MENU.CERTIFYING_STAFF,
               href: "/roster/certifying-staff",
-              label: t("rosterStaffQualifications"),
-              active:
-                pathname.includes("/roster/certifying-staff") ||
-                pathname.includes("/roster/mech-staff") ||
-                pathname.includes("/roster/aircraft-type-summary") ||
-                pathname.includes("/roster/qualifications") ||
-                pathname.includes("/roster/staff/"),
+              label: t("rosterCertifyingStaff"),
+              active: pathname.includes("/roster/certifying-staff"),
               icon: "heroicons-outline:identification",
-              children: [
-                {
-                  permCode: MENU.CERTIFYING_STAFF,
-                  href: "/roster/certifying-staff",
-                  label: t("rosterCertifyingStaff"),
-                  active: pathname.includes("/roster/certifying-staff"),
-                },
-                {
-                  permCode: MENU.MECH_STAFF,
-                  href: "/roster/mech-staff",
-                  label: t("rosterMechStaff"),
-                  active: pathname.includes("/roster/mech-staff"),
-                },
-                {
-                  permCode: MENU.AIRCRAFT_TYPE_SUMMARY,
-                  href: "/roster/aircraft-type-summary",
-                  label: t("rosterAircraftTypeSummary"),
-                  active: pathname.includes("/roster/aircraft-type-summary"),
-                },
-                {
-                  permCode: MENU.ROSTER_QUALIFICATIONS,
-                  href: "/roster/qualifications",
-                  label: t("rosterQualifications"),
-                  active: pathname.includes("/roster/qualifications"),
-                },
-              ],
+              children: [],
+            },
+            {
+              permCode: MENU.MECH_STAFF,
+              href: "/roster/mech-staff",
+              label: t("rosterMechStaff"),
+              active: pathname.includes("/roster/mech-staff"),
+              icon: "heroicons-outline:wrench-screwdriver",
+              children: [],
+            },
+            {
+              permCode: MENU.AIRCRAFT_TYPE_SUMMARY,
+              href: "/roster/aircraft-type-summary",
+              label: t("rosterAircraftTypeSummary"),
+              active: pathname.includes("/roster/aircraft-type-summary"),
+              icon: "mdi:engine-outline",
+              children: [],
             },
             {
               permCode: MENU.MANPOWER_ANALYSIS,
@@ -402,38 +322,6 @@ export function getMenuList(pathname: string, t: any): Group[] {
                   href: "/roster/manpower/scheduling",
                   label: t("rosterManpowerScheduling"),
                   active: pathname.includes("/roster/manpower/scheduling"),
-                },
-              ],
-            },
-            {
-              href: "/roster/reports/coverage",
-              label: t("rosterReports"),
-              active: pathname.includes("/roster/reports"),
-              icon: "heroicons-outline:chart-bar",
-              children: ROSTER_REPORT_SECTIONS.map((section) => ({
-                permCode: section.slug === "audit" ? MENU.ROSTER_AUDIT_LOG : MENU.ROSTER_REPORTS,
-                href: `/roster/reports/${section.slug}`,
-                label: t(section.labelKey),
-                active: pathname.includes(`/roster/reports/${section.slug}`),
-              })),
-            },
-            {
-              href: "/roster/settings/rules",
-              label: t("rosterSettings"),
-              active: pathname.includes("/roster/settings"),
-              icon: "heroicons-outline:cog-6-tooth",
-              children: [
-                ...ROSTER_SETTINGS_SECTIONS.map((section) => ({
-                  permCode: MENU.ROSTER_SETTINGS,
-                  href: `/roster/settings/${section.slug}`,
-                  label: t(section.labelKey),
-                  active: pathname.includes(`/roster/settings/${section.slug}`),
-                })),
-                {
-                  permCode: MENU.ROSTER_ROLES,
-                  href: "/roster/settings/roles",
-                  label: t("rosterSettingsRoles"),
-                  active: pathname.includes("/roster/settings/roles"),
                 },
               ],
             },
@@ -456,7 +344,7 @@ export function getMenuList(pathname: string, t: any): Group[] {
             {
               href: "/master-data/department",
               label: t("mdOrganization"),
-              active: pathname.includes("/master-data/department") || pathname.includes("/master-data/manager-mapping"),
+              active: pathname.includes("/master-data/department") || pathname.includes("/master-data/manager-mapping") || pathname.includes("/master-data/staff-unit") || pathname.includes("/master-data/position-level") || pathname.includes("/master-data/staff-department-mapping"),
               icon: "heroicons-outline:building-office-2",
               children: [
                 {
@@ -476,6 +364,30 @@ export function getMenuList(pathname: string, t: any): Group[] {
                   href: "/master-data/manager-mapping",
                   label: t("mdManagerMapping"),
                   active: pathname.includes("/master-data/manager-mapping"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_STAFF_UNIT,
+                  href: "/master-data/staff-unit",
+                  label: t("mdStaffUnit"),
+                  active: pathname.includes("/master-data/staff-unit"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_POSITION_LEVEL,
+                  href: "/master-data/position-level",
+                  label: t("mdPositionLevel"),
+                  active: pathname.includes("/master-data/position-level") && !pathname.includes("/master-data/position-level-amo145"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_POSITION_LEVEL_AMO145,
+                  href: "/master-data/position-level-amo145",
+                  label: t("mdPositionLevelAmo145"),
+                  active: pathname.includes("/master-data/position-level-amo145"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_STAFF_DEPARTMENT_MAPPING,
+                  href: "/master-data/staff-department-mapping",
+                  label: t("mdStaffDepartmentMapping"),
+                  active: pathname.includes("/master-data/staff-department-mapping"),
                 },
               ]
             },
@@ -559,6 +471,32 @@ export function getMenuList(pathname: string, t: any): Group[] {
                   href: "/master-data/training-venues",
                   label: t("mdTrainingVenues"),
                   active: pathname.includes("/master-data/training-venues"),
+                },
+              ]
+            },
+            {
+              href: "/master-data/career-track",
+              label: t("mdHr"),
+              active: pathname.includes("/master-data/career-track") || pathname.includes("/master-data/job-grade") || pathname.includes("/master-data/national-type"),
+              icon: "heroicons-outline:user-group",
+              children: [
+                {
+                  permCode: MENU.MASTER_DATA_CAREER_TRACK,
+                  href: "/master-data/career-track",
+                  label: t("mdCareerTrack"),
+                  active: pathname.includes("/master-data/career-track"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_JOB_GRADE,
+                  href: "/master-data/job-grade",
+                  label: t("mdJobGrade"),
+                  active: pathname.includes("/master-data/job-grade"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_NATIONAL_TYPE,
+                  href: "/master-data/national-type",
+                  label: t("mdNationalType"),
+                  active: pathname.includes("/master-data/national-type"),
                 },
               ]
             },

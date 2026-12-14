@@ -3,10 +3,9 @@
 import React, { useEffect, useMemo } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Award, Briefcase, Building2, Calendar, ExternalLink, FileText, Loader2, Phone, Plane, Shield, User, X } from "lucide-react";
-import { useStaffById } from "@/lib/api/hooks/useQAStaffManagement";
+import { useStaffAmo145, useStaffById } from "@/lib/api/hooks/useQAStaffManagement";
 import { useCombinations } from "@/lib/api/master/aircraft-engine/aircraftEngine.hooks";
 import { useAmelCategories } from "@/lib/api/master/amel-categories.hooks";
-import { useStaffDepartmentAmo145s, useStaffDepartmentPositionAmo145s } from "@/lib/api/master/organization-amo145.hooks";
 import { groupAircraftEngineDisplayLabels } from "@/lib/utils/aircraftEngineDisplay";
 import { staffTitleText } from "@/lib/api/master/staff-titles"
 import { formatAmelCategoryLabel } from "@/lib/api/master/amel-categories";
@@ -71,8 +70,6 @@ export function InstructorProfileModal({ staffId, onClose }: InstructorProfileMo
 
   const { data: combinationsData } = useCombinations();
   const { data: amelCategoriesData } = useAmelCategories();
-  const { data: amoDeptData } = useStaffDepartmentAmo145s();
-  const { data: amoPosData } = useStaffDepartmentPositionAmo145s();
   const staff = data?.responseData;
 
   const aircraftLabels = useMemo(
@@ -86,14 +83,7 @@ export function InstructorProfileModal({ staffId, onClose }: InstructorProfileMo
     return cat ? formatAmelCategoryLabel(cat) : `Category ${id}`;
   };
 
-  // Part-145 AMO assignment — resolved the same way as the HR profile
-  const isAmo145 = !!staff?.isDepartmentAmo145;
-  const amoPosition = isAmo145 && staff?.staffDepartmentPositionAmo145Id
-    ? amoPosData?.responseData?.find((p) => p.id === staff.staffDepartmentPositionAmo145Id)
-    : undefined;
-  const amoDepartment = amoPosition?.staffDepartmentAmo145Id
-    ? amoDeptData?.responseData?.find((d) => d.id === amoPosition.staffDepartmentAmo145Id)
-    : undefined;
+  const { isAmo145, department: amoDepartment, position: amoPosition } = useStaffAmo145(staff);
 
   const englishName = staff ? staff.fullNameEn || staff.name : "Staff Profile";
   const positionName = staff?.positionObj?.name || staff?.jobTitle || "";
@@ -210,13 +200,13 @@ export function InstructorProfileModal({ staffId, onClose }: InstructorProfileMo
                             Part-145 Approved Maintenance Organization (AMO)
                           </span>
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${isAmo145 ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                            {isAmo145 ? "Yes" : "No"}
+                            {isAmo145 === null ? "-" : isAmo145 ? "Yes" : "No"}
                           </span>
                         </div>
                         {isAmo145 && (
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-5">
-                            <InfoRow label="AMO Department" value={amoDepartment?.name} />
-                            <InfoRow label="AMO Position" value={amoPosition?.name} />
+                            <InfoRow label="AMO Department" value={amoDepartment} />
+                            <InfoRow label="AMO Position" value={amoPosition} />
                           </div>
                         )}
                       </div>
