@@ -129,6 +129,7 @@ export interface StaffData {
     nationalTypeId?: number | null
     jobGradeId?: number | null
     careerTrackId?: number | null
+    employmentStatusId?: number | null
 }
 
 export type TabName = 'Profile' | 'Training' | 'Experience' | 'Logbook Records' | 'User Account'

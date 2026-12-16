@@ -12,9 +12,6 @@ import {
   type UpsertStaffDepartmentPositionRequest,
   deleteStaffDepartment,
   deleteStaffDepartmentPosition,
-  getStaffDepartmentChiefs,
-  upsertStaffDepartmentChief,
-  type UpsertStaffDepartmentChiefRequest,
 } from "@/lib/api/master/organization";
 
 // ──────────────────────────────────────────────────────────────
@@ -26,7 +23,6 @@ export const organizationKeys = {
   departmentDetail: (id: number) => ["staffDepartmentDetail", id] as const,
   positions: ["staffDepartmentPositions"] as const,
   positionDetail: (id: number) => ["staffDepartmentPositionDetail", id] as const,
-  chiefs: ["staffDepartmentChiefs"] as const,
 };
 
 // ──────────────────────────────────────────────────────────────
@@ -46,25 +42,6 @@ export function useStaffDepartmentPositions() {
   return useQuery({
     queryKey: organizationKeys.positions,
     queryFn: getStaffDepartmentPositions,
-  });
-}
-
-/** Fetch all department chiefs (manager mappings) */
-export function useStaffDepartmentChiefs() {
-  return useQuery({
-    queryKey: organizationKeys.chiefs,
-    queryFn: getStaffDepartmentChiefs,
-  });
-}
-
-/** Assign or update a department chief */
-export function useUpsertStaffDepartmentChief() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: UpsertStaffDepartmentChiefRequest) => upsertStaffDepartmentChief(data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: organizationKeys.chiefs });
-    },
   });
 }
 

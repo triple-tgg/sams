@@ -1,21 +1,7 @@
-"use client";
+import { redirect } from "@/i18n/routing";
 
-import { Boxes } from "lucide-react";
-import { MENU } from "@/lib/permission-codes";
-import { staffUnitApi } from "@/lib/api/master/code-name-master";
-import CodeNameMasterPage from "../_components/CodeNameMasterPage";
-
-const StaffUnitPage = () => (
-  <CodeNameMasterPage
-    menuCode={MENU.MASTER_DATA_STAFF_UNIT}
-    api={staffUnitApi}
-    entityLabel="Staff Unit"
-    title="Staff Units"
-    subtitle="Units that staff belong to."
-    icon={Boxes}
-    codePlaceholder="e.g. LM"
-    namePlaceholder="e.g. Line Maintenance"
-  />
-);
-
-export default StaffUnitPage;
+/** Staff Unit is now a tab of Company (Master Data › Organization). */
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  redirect({ href: "/master-data/department?tab=units", locale });
+}

@@ -36,6 +36,9 @@ export interface ImportStaffInfo {
     staffNationalTypeId: number | null;
     staffJobGradeId: number | null;
     staffCareerTrackId: number | null;
+    staffEmploymentStatusId: number | null;
+    /** Resolved from the Staff Category column against the staff types master. */
+    staffstypeid: number | null;
 }
 
 /** Every child sheet repeats the staff identity alongside its own columns. */
@@ -126,6 +129,9 @@ export interface ImportStaffLookups {
     nationalTypes?: MasterOption[];
     jobGrades?: MasterOption[];
     careerTracks?: MasterOption[];
+    employmentStatuses?: MasterOption[];
+    /** Staff types (Staff Category column); matched by code, as the master has no names. */
+    staffTypes?: MasterOption[];
     stations?: Array<{ id: number; code?: string | null; name: string }>;
     aircraftLicenses?: Array<{ id: number; code?: string | null; name: string }>;
     aircraftCombinations?: Array<any>;
@@ -235,6 +241,8 @@ export const STATION_COLUMNS = ["stationid", "station"];
 export const ID_TYPE_COLUMNS = ["idtype", "nationaltype"];
 export const JOB_GRADE_COLUMNS = ["jobgrade"];
 export const CAREER_TRACK_COLUMNS = ["careertrack"];
+export const EMPLOYMENT_STATUS_COLUMNS = ["employmentstatus"];
+export const STAFF_CATEGORY_COLUMNS = ["staffcategory", "stafftype"];
 
 /**
  * Match a cell to a master row by code or name, ignoring case and outer spaces only.
@@ -394,6 +402,8 @@ export function buildImportStaffPayload(
                     staffNationalTypeId: masterId(ID_TYPE_COLUMNS, lookups.nationalTypes, "ID type"),
                     staffJobGradeId: masterId(JOB_GRADE_COLUMNS, lookups.jobGrades, "job grade"),
                     staffCareerTrackId: masterId(CAREER_TRACK_COLUMNS, lookups.careerTracks, "career track"),
+                    staffEmploymentStatusId: masterId(EMPLOYMENT_STATUS_COLUMNS, lookups.employmentStatuses, "employment status"),
+                    staffstypeid: masterId(STAFF_CATEGORY_COLUMNS, lookups.staffTypes, "staff category"),
                 };
                 // stationId always has the BKK default, so it says nothing about whether the row is blank.
                 if (!isEmptyRecord(entry, ["stationId"])) add("staffInfo", entry);

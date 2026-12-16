@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { X, Briefcase } from 'lucide-react'
 import { StaffData } from '../types'
 import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
-import { careerTrackApi, jobGradeApi } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
 import { PositionMappingDetails } from '../../components/PositionMappingDetails'
@@ -16,6 +16,7 @@ export interface EmploymentFormData {
     mappingId: number | null
     jobGrade: string
     careerTrack: string
+    employmentStatus: string
     startDate: string
     endWorkingDate: string
     jobNote: string
@@ -89,6 +90,7 @@ export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmpl
     const { options: mappingOptions, isLoading: mappingsLoading } = usePositionMappingOptions()
     const { data: jobGradeData } = useCodeNameMasterList(jobGradeApi)
     const { data: careerTrackData } = useCodeNameMasterList(careerTrackApi)
+    const { data: employmentStatusData } = useCodeNameMasterList(employmentStatusApi)
     const { staffTypes: staffTypesList } = useStaffsTypesAll()
     const { data: stationsData } = useStations()
 
@@ -101,6 +103,7 @@ export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmpl
         mappingId: null,
         jobGrade: '',
         careerTrack: '',
+        employmentStatus: '',
         startDate: '',
         endWorkingDate: '',
         jobNote: '',
@@ -120,6 +123,7 @@ export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmpl
             mappingId: staff.mappingId ?? null,
             jobGrade: staff.jobGradeId ? staff.jobGradeId.toString() : '',
             careerTrack: staff.careerTrackId ? staff.careerTrackId.toString() : '',
+            employmentStatus: staff.employmentStatusId ? staff.employmentStatusId.toString() : '',
             startDate: staff.startDate ?? '',
             endWorkingDate: staff.endDate ?? '',
             jobNote: staff.jobNote ?? '',
@@ -139,6 +143,11 @@ export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmpl
         { value: '', label: '-- Select Career Track --' },
         ...(careerTrackData?.responseData ?? []).filter(c => !c.isdelete).map(c => ({ value: c.id.toString(), label: c.name || c.code })),
     ], [careerTrackData])
+
+    const employmentStatusOptions = useMemo(() => [
+        { value: '', label: '-- Select Employment Status --' },
+        ...(employmentStatusData?.responseData ?? []).filter(s => !s.isdelete).map(s => ({ value: s.id.toString(), label: s.name || s.code })),
+    ], [employmentStatusData])
 
     const staffTypeOptions = useMemo(() => [
         { value: '', label: '-- Select Staff Type --' },
@@ -239,6 +248,13 @@ export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmpl
                             value={form.careerTrack}
                             onChange={handleChange}
                             options={careerTrackOptions}
+                        />
+                        <FormSelect
+                            label="Employment Status"
+                            name="employmentStatus"
+                            value={form.employmentStatus}
+                            onChange={handleChange}
+                            options={employmentStatusOptions}
                         />
                         {/* Row 3: Start Date → End Working Date */}
                         <FormField

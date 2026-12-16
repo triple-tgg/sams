@@ -87,6 +87,8 @@ import {
     isMasterDataSheet,
     isBlankHeaderColumn,
     CAREER_TRACK_COLUMNS,
+    EMPLOYMENT_STATUS_COLUMNS,
+    STAFF_CATEGORY_COLUMNS,
     ID_TYPE_COLUMNS,
     JOB_GRADE_COLUMNS,
     POSITION_COLUMNS,
@@ -104,9 +106,10 @@ import {
 } from '@/lib/api/migration/importStaff';
 import { findPositionMapping } from '@/lib/api/master/staff-department-mapping';
 import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks';
-import { careerTrackApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master';
+import { careerTrackApi, employmentStatusApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master';
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks';
 import { useStations } from '@/lib/api/hooks/useStations';
+import { useStaffsTypesAll } from '@/lib/api/hooks/useStaffsTypes';
 import { useAircraftTypeLicenses } from '@/lib/api/master/aircraft-type-licenses.hooks';
 import { useAmelCategories } from '@/lib/api/master/amel-categories.hooks';
 import { useStaffTitles } from '@/lib/api/master/staff-titles.hooks';
@@ -504,6 +507,8 @@ export function StaffExcelImportModal({
     const { data: nationalTypesResp } = useCodeNameMasterList(nationalTypeApi);
     const { data: jobGradesResp } = useCodeNameMasterList(jobGradeApi);
     const { data: careerTracksResp } = useCodeNameMasterList(careerTrackApi);
+    const { data: employmentStatusesResp } = useCodeNameMasterList(employmentStatusApi);
+    const { staffTypes: staffTypesRaw } = useStaffsTypesAll();
     const { data: stationsResp } = useStations();
     const { data: aircraftLicenses } = useAircraftTypeLicenses();
     const { data: combinationsData = [] } = useCombinations();
@@ -565,16 +570,27 @@ export function StaffExcelImportModal({
         () => (careerTracksResp?.responseData ?? []).filter((r) => !r.isdelete),
         [careerTracksResp]
     );
+    const employmentStatusesList = useMemo(
+        () => (employmentStatusesResp?.responseData ?? []).filter((r) => !r.isdelete),
+        [employmentStatusesResp]
+    );
+    // The staff types master has codes only (name is null), so the code doubles as the label.
+    const staffTypesList = useMemo<MasterOption[]>(
+        () => staffTypesRaw.map((t) => ({ id: t.id, code: t.code, name: t.name || t.code })),
+        [staffTypesRaw]
+    );
 
-    /** The master list behind an optional Staff Info column (ID Type, Job Grade, Career Track); null for any other column. */
+    /** The master list behind an optional Staff Info column (ID Type, Job Grade, Career Track, Employment Status, Staff Category); null for any other column. */
     const optionalMasterFor = useCallback(
         (normalizedHeader: string): { label: string; rows: MasterOption[] } | null => {
             if (ID_TYPE_COLUMNS.includes(normalizedHeader)) return { label: 'ID Type', rows: nationalTypesList };
             if (JOB_GRADE_COLUMNS.includes(normalizedHeader)) return { label: 'Job Grade', rows: jobGradesList };
             if (CAREER_TRACK_COLUMNS.includes(normalizedHeader)) return { label: 'Career Track', rows: careerTracksList };
+            if (EMPLOYMENT_STATUS_COLUMNS.includes(normalizedHeader)) return { label: 'Employment Status', rows: employmentStatusesList };
+            if (STAFF_CATEGORY_COLUMNS.includes(normalizedHeader)) return { label: 'Staff Category', rows: staffTypesList };
             return null;
         },
-        [nationalTypesList, jobGradesList, careerTracksList]
+        [nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList]
     );
 
     /** Staff Info columns on this row that hold a value missing from its master list. Position is required, the others may be blank. */
@@ -1785,6 +1801,8 @@ export function StaffExcelImportModal({
             nationalTypes: nationalTypesList,
             jobGrades: jobGradesList,
             careerTracks: careerTracksList,
+            employmentStatuses: employmentStatusesList,
+            staffTypes: staffTypesList,
             stations: stationsList,
             aircraftLicenses: aircraftLicenses ?? [],
             aircraftCombinations: combinationsList,
@@ -1804,7 +1822,7 @@ export function StaffExcelImportModal({
             return null;
         }
         return { payload, sources };
-    }, [sheets, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
+    }, [sheets, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
 
     // Any edit to the sheets makes the last validation stale.
     useEffect(() => {
@@ -2148,7 +2166,7 @@ export function StaffExcelImportModal({
                                 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
                                 const unmappedField =
                                     activeSheetSection === 'staffInfo'
-                                        ? 'Position, ID Type, Job Grade or Career Track'
+                                        ? 'Position, ID Type, Job Grade, Career Track, Employment Status or Staff Category'
                                         : activeSheetSection === 'amelLicense'
                                             ? 'Category'
                                             : activeSheetSection === 'aircraftLicense'
@@ -2429,7 +2447,7 @@ export function StaffExcelImportModal({
                                                                         );
                                                                     }
 
-                                                                    // ID Type, Job Grade, Career Track: optional
+                                                                    // ID Type, Job Grade, Career Track, Employment Status, Staff Category: optional
                                                                     if (optionalMaster) {
                                                                         const currentVal = (editingRowData[header] ?? '').trim();
                                                                         const isBlank = !currentVal || currentVal === '-';
@@ -3026,7 +3044,7 @@ export function StaffExcelImportModal({
                                                                                         className="z-[9999] max-w-sm text-xs bg-slate-900 text-slate-50 dark:bg-slate-800 dark:text-slate-100 px-2.5 py-1.5 rounded shadow-md"
                                                                                     >
                                                                                         {rawVal
-                                                                                            ? `Invalid Position: "${rawVal}" does not match one Department Mapping. Click to select the right one.`
+                                                                                            ? `Invalid Position: "${rawVal}" does not match one position in the Organization Chart. Click to select the right one.`
                                                                                             : 'Position is required. Click to select.'}
                                                                                     </TooltipContent>
                                                                                 </Tooltip>

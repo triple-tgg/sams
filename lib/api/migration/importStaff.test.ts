@@ -157,18 +157,20 @@ describe("buildImportStaffPayload", () => {
 
     it("reads the current template's headers", () => {
         const sheets = [sheet("Staff Info",
-            ["Employee ID", "Company Position", "Station ID", "ID Type", "Thai ID / Passport No.", "Job Grade", "Career Track"],
-            [["0068", "POS-012 | Duty Engineer | Senior Specialist", "HKT", "Passport", "AA123", "1.1", "Specialist"]])];
+            ["Employee ID", "Company Position", "Station ID", "ID Type", "Thai ID / Passport No.", "Job Grade", "Career Track", "Employment Status", "Staff Category"],
+            [["0068", "POS-012 | Duty Engineer | Senior Specialist", "HKT", "Passport", "AA123", "1.1", "Specialist", "permanent", "mech"]])];
         const { payload, warnings } = buildImportStaffPayload(sheets, {
             ...LOOKUPS,
             stations: [{ id: 1, code: "BKK", name: "Suvarnabhumi" }, { id: 2, code: "HKT", name: "Phuket" }],
             nationalTypes: [{ id: 1, code: "Thai ID", name: "Thai ID" }, { id: 2, code: "Passport", name: "Passport" }],
             jobGrades: [{ id: 11, code: "6.1", name: "6.1" }, { id: 1, code: "1.1", name: "1.1" }],
             careerTracks: [{ id: 2, code: "SPECIALIST", name: "Specialist" }],
+            employmentStatuses: [{ id: 3, code: "PERM", name: "Permanent" }],
+            staffTypes: [{ id: 1, code: "CS", name: "CS" }, { id: 2, code: "MECH", name: "MECH" }],
         });
         expect(payload.staffInfo[0]).toMatchObject({
             staffDepartmentMappingId: 12, stationId: 2, staffNationalTypeId: 2, idCardNo: "AA123",
-            staffJobGradeId: 1, staffCareerTrackId: 2,
+            staffJobGradeId: 1, staffCareerTrackId: 2, staffEmploymentStatusId: 3, staffstypeid: 2,
         });
         expect(payload.staffInfo[0]).not.toHaveProperty("positionId");
         expect(warnings).toEqual([]);
@@ -186,14 +188,14 @@ describe("buildImportStaffPayload", () => {
         expect(warnings).toHaveLength(id === null ? 1 : 0);
     });
 
-    it("sends null for blank ID Type / Job Grade / Career Track, and warns when one is unknown", () => {
-        const headers = ["Employee ID", "ID Type", "Job Grade", "Career Track"];
+    it("sends null for blank ID Type / Job Grade / Career Track / Employment Status / Staff Category, and warns when one is unknown", () => {
+        const headers = ["Employee ID", "ID Type", "Job Grade", "Career Track", "Employment Status", "Staff Category"];
         const { payload, warnings } = buildImportStaffPayload(
-            [sheet("Staff Info", headers, [["0068", "", "-", ""], ["0069", "", "99", ""], ["", "", "", ""]])],
+            [sheet("Staff Info", headers, [["0068", "", "-", "", "", ""], ["0069", "", "99", "", "-", "-"], ["", "", "", "", "", ""]])],
             { ...LOOKUPS, jobGrades: [{ id: 1, code: "1.1", name: "1.1" }] }
         );
         expect(payload.staffInfo).toHaveLength(2);
-        expect(payload.staffInfo[0]).toMatchObject({ staffNationalTypeId: null, staffJobGradeId: null, staffCareerTrackId: null });
+        expect(payload.staffInfo[0]).toMatchObject({ staffNationalTypeId: null, staffJobGradeId: null, staffCareerTrackId: null, staffEmploymentStatusId: null, staffstypeid: null });
         expect(warnings).toHaveLength(1);
         expect(warnings[0]).toContain('"99"');
     });

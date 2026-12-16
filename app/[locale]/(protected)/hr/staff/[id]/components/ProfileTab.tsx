@@ -7,7 +7,7 @@ import { formatDate } from '../utils'
 import { EditPersonalInfoModal } from './EditPersonalInfoModal'
 import { EditContactModal } from './EditContactModal'
 import { EditEmploymentModal, type EmploymentFormData } from './EditEmploymentModal'
-import { careerTrackApi, jobGradeApi, nationalTypeApi, type CodeNameMasterApi } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi, nationalTypeApi, type CodeNameMasterApi } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import { EditLicenseModal } from './EditLicenseModal'
 import { EditAircraftModal } from './EditAircraftModal'
@@ -219,6 +219,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
     const idTypeName = useMasterName(nationalTypeApi, staff.nationalTypeId)
     const jobGradeName = useMasterName(jobGradeApi, staff.jobGradeId)
     const careerTrackName = useMasterName(careerTrackApi, staff.careerTrackId)
+    const employmentStatusName = useMasterName(employmentStatusApi, staff.employmentStatusId)
     const amelLicenses = apiData?.staffAmelLicenseList?.filter(l => !l.isdelete) || []
     const amelLicense = amelLicenses[0]
 
@@ -436,6 +437,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
             staffDepartmentMappingId: data.mappingId,
             staffJobGradeId: Number(data.jobGrade) || null,
             staffCareerTrackId: Number(data.careerTrack) || null,
+            staffEmploymentStatusId: Number(data.employmentStatus) || null,
             jobTitle: data.jobNote || '',
             staffstypeid: staffstypeid,
             stationId: data.station ? Number(data.station) : null,
@@ -641,6 +643,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                             <InfoRow label="Position" value={staff.position} />
                             <InfoRow label="Job Grade" value={jobGradeName} />
                             <InfoRow label="Career Track" value={careerTrackName} />
+                            <InfoRow label="Employment Status" value={employmentStatusName} />
                             <InfoRow label="Start Date" value={staff.startDate ? formatDate(staff.startDate) : '-'} mono />
                             <InfoRow label="End Working Date" value={staff.endDate ? formatDate(staff.endDate) : '-'} mono />
                             <InfoRow label="Station" value={stationLabel} />

@@ -14,7 +14,7 @@ import type {
 } from "@/lib/api/master/staff-department-mapping";
 import { formatDateTime } from "../../_components/CodeNameMasterFormDialog";
 import OptionCombobox, { type IdOption } from "./OptionCombobox";
-import { refLabel, type MappingOptions, type PositionOption } from "./useMappingOptions";
+import { refLabel, type MappingOptions } from "./useMappingOptions";
 
 type Props = {
   mode: "add" | "edit" | "view";
@@ -39,9 +39,6 @@ const initialValues = (item?: StaffDepartmentMapping | null): StaffDepartmentMap
   staffDepartmentPositionAmo145IdReportTo: item?.staffDepartmentPositionAmo145IdReportTo ?? null,
 });
 
-/** Positions of the chosen department, or every position when none is chosen */
-const positionsOf = (positions: PositionOption[], departmentId: number | null) =>
-  departmentId === null ? positions : positions.filter((p) => p.departmentId === departmentId);
 
 const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onSubmit }: Props) => {
   const [values, setValues] = useState(() => initialValues(item));
@@ -53,17 +50,6 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
 
   const patch = (next: Partial<StaffDepartmentMappingFormValues>) => setValues((v) => ({ ...v, ...next }));
 
-  // Choosing another department clears a position that does not belong to it
-  const changeDepartment = (
-    departmentId: number | null,
-    departmentKey: keyof StaffDepartmentMappingIds,
-    positionKey: keyof StaffDepartmentMappingIds,
-    positions: PositionOption[]
-  ) => {
-    const position = positions.find((p) => p.id === values[positionKey]);
-    const keep = departmentId === null || position?.departmentId === departmentId;
-    patch({ [departmentKey]: departmentId, ...(keep ? {} : { [positionKey]: null }) });
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,10 +80,10 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
     </div>
   );
 
-  const title = mode === "add" ? "Add Department Mapping" : mode === "edit" ? "Edit Department Mapping" : "Department Mapping";
+  const title = mode === "add" ? "Add Mapping" : mode === "edit" ? "Edit Mapping" : "Mapping Details";
   const subtitle =
     mode === "view"
-      ? "Department mapping details."
+      ? "Where this position sits in the Organization Chart."
       : "Link a Position ID to its unit, department, position and level.";
 
   return (
@@ -127,15 +113,8 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
             {touched && positionIdError && <p className="text-xs text-destructive">{positionIdError}</p>}
           </div>
           {field("staffUnitId", "Unit", options.units, item?.staffUnitObj)}
-          {field("staffDepartmentId", "Department", options.departments, item?.staffDepartmentObj, (id) =>
-            changeDepartment(id, "staffDepartmentId", "staffDepartmentPositionId", options.positions)
-          )}
-          {field(
-            "staffDepartmentPositionId",
-            "Position",
-            positionsOf(options.positions, values.staffDepartmentId),
-            item?.staffDepartmentPositionObj
-          )}
+          {field("staffDepartmentId", "Department", options.departments, item?.staffDepartmentObj)}
+          {field("staffDepartmentPositionId", "Position", options.positions, item?.staffDepartmentPositionObj)}
           {field(
             "staffDepartmentPositionLevelId",
             "Position Level",
@@ -163,19 +142,12 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
                 "staffDepartmentAmo145Id",
                 "Department (AMO145)",
                 options.amoDepartments,
-                item?.staffDepartmentAmo145Obj,
-                (id) =>
-                  changeDepartment(
-                    id,
-                    "staffDepartmentAmo145Id",
-                    "staffDepartmentPositionAmo145Id",
-                    options.amoPositions
-                  )
+                item?.staffDepartmentAmo145Obj
               )}
               {field(
                 "staffDepartmentPositionAmo145Id",
                 "Position (AMO145)",
-                positionsOf(options.amoPositions, values.staffDepartmentAmo145Id),
+                options.amoPositions,
                 item?.staffDepartmentPositionAmo145Obj
               )}
               {field(

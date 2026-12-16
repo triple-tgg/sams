@@ -73,6 +73,7 @@ export interface QAStaffItem {
     staffNationalTypeId?: number | null;
     staffCareerTrackId?: number | null;
     staffJobGradeId?: number | null;
+    staffEmploymentStatusId?: number | null;
     jobTitle: string | null;
     profileImagePath: string | null;
     isActive: boolean;
@@ -287,6 +288,7 @@ export interface UpsertStaffRequest {
     staffNationalTypeId: number | null;
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
+    staffEmploymentStatusId: number | null;
     stationId: number | null;
     staffstypeid: number;
     jobTitle: string;
@@ -546,6 +548,7 @@ export interface StaffByIdData {
     staffNationalTypeId?: number | null;
     staffCareerTrackId?: number | null;
     staffJobGradeId?: number | null;
+    staffEmploymentStatusId?: number | null;
     /** Null when the position is not part of AMO 145. */
     staffDepartmentPositionAmo145Obj?: StaffDepartmentPositionAmo145 | null;
     staffDepartmentAmo145Obj?: StaffDepartmentAmo145 | null;
@@ -601,6 +604,7 @@ export const buildStaffUpsertRequest = (
     staffNationalTypeId: data.staffNationalTypeId || null,
     staffCareerTrackId: data.staffCareerTrackId || null,
     staffJobGradeId: data.staffJobGradeId || null,
+    staffEmploymentStatusId: data.staffEmploymentStatusId || null,
     stationId: data.stationId ?? null,
     staffstypeid: data.staffstypeObj?.id || 0,
     jobTitle: data.jobTitle || "",

@@ -1,21 +1,7 @@
-"use client";
+import { redirect } from "@/i18n/routing";
 
-import { Layers } from "lucide-react";
-import { MENU } from "@/lib/permission-codes";
-import { positionLevelApi } from "@/lib/api/master/code-name-master";
-import CodeNameMasterPage from "../_components/CodeNameMasterPage";
-
-const PositionLevelPage = () => (
-  <CodeNameMasterPage
-    menuCode={MENU.MASTER_DATA_POSITION_LEVEL}
-    api={positionLevelApi}
-    entityLabel="Position Level"
-    title="Position Levels"
-    subtitle="Levels used for department positions."
-    icon={Layers}
-    codePlaceholder="e.g. L1"
-    namePlaceholder="e.g. Manager"
-  />
-);
-
-export default PositionLevelPage;
+/** Position Level is now a tab of Company (Master Data › Organization). */
+export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  redirect({ href: "/master-data/department?tab=levels", locale });
+}

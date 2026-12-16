@@ -25,6 +25,7 @@ export interface StaffItem {
     staffNationalTypeId: number | null;
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
+    staffEmploymentStatusId: number | null;
     jobTitle: string | null;
     email: string | null;
     createddate: string;
@@ -73,6 +74,7 @@ export interface StaffUpsertRequest {
     staffNationalTypeId: number | null;
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
+    staffEmploymentStatusId: number | null;
     isAcive: boolean; // Note: API uses "isAcive" (typo)
     titleId: number;
     jobTitle: string;

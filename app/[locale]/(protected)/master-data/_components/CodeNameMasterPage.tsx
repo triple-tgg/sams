@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
@@ -74,6 +74,20 @@ export type CodeNameMasterPageProps = {
   icon: LucideIcon;
   codePlaceholder?: string;
   namePlaceholder?: string;
+  /** Render inside another page (e.g. a tab): no card frame, no title, the subtitle beside the buttons */
+  embedded?: boolean;
+  /** Extra column counting where each row is used; rows in use cannot be deleted */
+  usage?: {
+    header: string;
+    count: (item: CodeNameMasterItem) => number;
+    /** Text of the count, e.g. "3 positions" */
+    label: (count: number) => string;
+    /** Why a used row cannot be deleted */
+    blockedReason: (count: number) => string;
+    /** Open where the row is used */
+    onOpen?: (item: CodeNameMasterItem) => void;
+    isLoading?: boolean;
+  };
 };
 
 type DialogMode = "closed" | "add" | "view" | "edit" | "confirm-delete";
@@ -96,6 +110,8 @@ const CodeNameMasterPage = ({
   icon: Icon,
   codePlaceholder,
   namePlaceholder,
+  embedded = false,
+  usage,
 }: CodeNameMasterPageProps) => {
   const perm = useMenuPermission(menuCode);
   const lower = toLowerLabel(entityLabel);
@@ -202,6 +218,7 @@ const CodeNameMasterPage = ({
 
   const handleDelete = () => {
     if (!selected || !perm.canDelete) return;
+    if (usage && (usage.isLoading || usage.count(selected) > 0)) return;
     deleteMutation.mutate(
       { id: selected.id },
       {
@@ -218,17 +235,24 @@ const CodeNameMasterPage = ({
     );
   };
 
+  const usedCount = selected && usage ? usage.count(selected) : 0;
+  const columnCount = usage ? 7 : 6;
+
   return (
     <div>
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Icon className="h-5 w-5" />
-              {title}
-            </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
-          </div>
+      <Card className={embedded ? "border-0 shadow-none" : undefined}>
+        <CardHeader className={`flex flex-row flex-wrap items-center justify-between gap-2 ${embedded ? "px-0 pt-0" : ""}`}>
+          {embedded ? (
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
+          ) : (
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Icon className="h-5 w-5" />
+                {title}
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
@@ -243,7 +267,7 @@ const CodeNameMasterPage = ({
           </div>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className={embedded ? "px-0 pb-0" : undefined}>
           {error ? (
             <div className="text-center py-8 text-destructive">
               <p>
@@ -286,6 +310,7 @@ const CodeNameMasterPage = ({
                       <TableHead className="w-[140px]">Code</TableHead>
                       <TableHead className="min-w-[180px]">Name</TableHead>
                       <TableHead className="min-w-[220px]">Description</TableHead>
+                      {usage && <TableHead className="w-[150px]">{usage.header}</TableHead>}
                       <TableHead className="w-[170px]">Last Updated</TableHead>
                       <TableHead className="w-[80px] text-center">Action</TableHead>
                     </TableRow>
@@ -298,13 +323,14 @@ const CodeNameMasterPage = ({
                           <TableCell><Skeleton className="h-4 w-20" /></TableCell>
                           <TableCell><Skeleton className="h-4 w-40" /></TableCell>
                           <TableCell><Skeleton className="h-4 w-56" /></TableCell>
+                          {usage && <TableCell><Skeleton className="h-4 w-20" /></TableCell>}
                           <TableCell><Skeleton className="h-4 w-28" /></TableCell>
                           <TableCell><Skeleton className="h-8 w-8 rounded mx-auto" /></TableCell>
                         </TableRow>
                       ))
                     ) : pageItems.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="normal-case text-center py-10 text-muted-foreground">
+                        <TableCell colSpan={columnCount} className="normal-case text-center py-10 text-muted-foreground">
                           {searchTerm ? `No matching ${lowerPlural} found` : `No ${lowerPlural} yet`}
                         </TableCell>
                       </TableRow>
@@ -325,6 +351,25 @@ const CodeNameMasterPage = ({
                               {item.description || "-"}
                             </span>
                           </TableCell>
+                          {usage && (
+                            <TableCell className="text-sm normal-case" onClick={(e) => usage.onOpen && e.stopPropagation()}>
+                              {usage.isLoading ? (
+                                <Skeleton className="h-4 w-16" />
+                              ) : usage.count(item) === 0 ? (
+                                <span className="text-muted-foreground">Not used</span>
+                              ) : usage.onOpen ? (
+                                <button
+                                  type="button"
+                                  className="text-primary hover:underline"
+                                  onClick={() => usage.onOpen?.(item)}
+                                >
+                                  {usage.label(usage.count(item))}
+                                </button>
+                              ) : (
+                                usage.label(usage.count(item))
+                              )}
+                            </TableCell>
+                          )}
                           <TableCell className="text-sm normal-case">
                             <div>{formatDateTime(item.updateddate || item.createddate)}</div>
                             {(item.updatedby || item.createdby) && (
@@ -442,18 +487,31 @@ const CodeNameMasterPage = ({
               Delete {entityLabel}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground py-2">
-            Are you sure you want to delete{" "}
-            <span className="font-semibold text-foreground">
-              {selected?.code} — {selected?.name}
-            </span>
-            ? This action cannot be undone.
-          </p>
+          {usage && usedCount > 0 ? (
+            <p className="text-sm text-muted-foreground py-2">
+              <span className="font-semibold text-foreground">
+                {selected?.code} — {selected?.name}
+              </span>{" "}
+              cannot be deleted: {usage.blockedReason(usedCount)}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground py-2">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-foreground">
+                {selected?.code} — {selected?.name}
+              </span>
+              ? This action cannot be undone.
+            </p>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={closeDialog} disabled={deleteMutation.isPending}>
-              Cancel
+              {usage && usedCount > 0 ? "Close" : "Cancel"}
             </Button>
-            <Button color="destructive" onClick={handleDelete} disabled={deleteMutation.isPending}>
+            <Button
+              color="destructive"
+              onClick={handleDelete}
+              disabled={deleteMutation.isPending || (!!usage && (usedCount > 0 || !!usage.isLoading))}
+            >
               {deleteMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               Delete
             </Button>

@@ -456,50 +456,27 @@ export function getMenuList(pathname: string, t: any): Group[] {
             {
               href: "/master-data/department",
               label: t("mdOrganization"),
-              active: pathname.includes("/master-data/department") || pathname.includes("/master-data/manager-mapping") || pathname.includes("/master-data/staff-unit") || pathname.includes("/master-data/position-level") || pathname.includes("/master-data/staff-department-mapping"),
+              active: pathname.includes("/master-data/department") || pathname.includes("/master-data/staff-unit") || pathname.includes("/master-data/position-level") || pathname.includes("/master-data/staff-department-mapping"),
               icon: "heroicons-outline:building-office-2",
               children: [
-                {
-                  permCode: MENU.MASTER_DATA_DEPARTMENT,
-                  href: "/master-data/department",
-                  label: t("mdDepartment"),
-                  active: pathname.includes("/master-data/department") && !pathname.includes("/master-data/sub-department") && !pathname.includes("/master-data/department-amo145"),
-                },
-                {
-                  permCode: MENU.MASTER_DATA_DEPARTMENT_AMO145,
-                  href: "/master-data/department-amo145",
-                  label: t("mdDepartmentAmo145"),
-                  active: pathname.includes("/master-data/department-amo145"),
-                },
-                {
-                  permCode: MENU.MASTER_DATA_MANAGER_MAPPING,
-                  href: "/master-data/manager-mapping",
-                  label: t("mdManagerMapping"),
-                  active: pathname.includes("/master-data/manager-mapping"),
-                },
-                {
-                  permCode: MENU.MASTER_DATA_STAFF_UNIT,
-                  href: "/master-data/staff-unit",
-                  label: t("mdStaffUnit"),
-                  active: pathname.includes("/master-data/staff-unit"),
-                },
-                {
-                  permCode: MENU.MASTER_DATA_POSITION_LEVEL,
-                  href: "/master-data/position-level",
-                  label: t("mdPositionLevel"),
-                  active: pathname.includes("/master-data/position-level") && !pathname.includes("/master-data/position-level-amo145"),
-                },
-                {
-                  permCode: MENU.MASTER_DATA_POSITION_LEVEL_AMO145,
-                  href: "/master-data/position-level-amo145",
-                  label: t("mdPositionLevelAmo145"),
-                  active: pathname.includes("/master-data/position-level-amo145"),
-                },
                 {
                   permCode: MENU.MASTER_DATA_STAFF_DEPARTMENT_MAPPING,
                   href: "/master-data/staff-department-mapping",
                   label: t("mdStaffDepartmentMapping"),
                   active: pathname.includes("/master-data/staff-department-mapping"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_DEPARTMENT,
+                  href: "/master-data/department",
+                  label: t("mdDepartment"),
+                  // Company also holds the Levels and Units tabs (old /staff-unit and /position-level redirect here)
+                  active: (pathname.includes("/master-data/department") && !pathname.includes("/master-data/department-amo145")) || pathname.includes("/master-data/staff-unit") || (pathname.includes("/master-data/position-level") && !pathname.includes("/master-data/position-level-amo145")),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_DEPARTMENT_AMO145,
+                  href: "/master-data/department-amo145",
+                  label: t("mdDepartmentAmo145"),
+                  active: pathname.includes("/master-data/department-amo145") || pathname.includes("/master-data/position-level-amo145"),
                 },
               ]
             },
@@ -589,7 +566,7 @@ export function getMenuList(pathname: string, t: any): Group[] {
             {
               href: "/master-data/career-track",
               label: t("mdHr"),
-              active: pathname.includes("/master-data/career-track") || pathname.includes("/master-data/job-grade") || pathname.includes("/master-data/national-type"),
+              active: pathname.includes("/master-data/career-track") || pathname.includes("/master-data/job-grade") || pathname.includes("/master-data/national-type") || pathname.includes("/master-data/employment-status"),
               icon: "heroicons-outline:user-group",
               children: [
                 {
@@ -609,6 +586,12 @@ export function getMenuList(pathname: string, t: any): Group[] {
                   href: "/master-data/national-type",
                   label: t("mdNationalType"),
                   active: pathname.includes("/master-data/national-type"),
+                },
+                {
+                  permCode: MENU.MASTER_DATA_EMPLOYMENT_STATUS,
+                  href: "/master-data/employment-status",
+                  label: t("mdEmploymentStatus"),
+                  active: pathname.includes("/master-data/employment-status"),
                 },
               ]
             },

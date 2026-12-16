@@ -164,7 +164,7 @@ All normal URLs have a locale prefix, normally `/en` or `/ar`.
 | QA Authorization | `/qa/authorization` | Mixed: SAMS Auth and Customer Auth use APIs; several overview/authority/CRS views use mock data |
 | QA Documents | `/qa/qa-document/*` | History/logbook previews |
 | HR | `/hr/staff`, `/hr/staff/new`, `/hr/staff/[id]`, `/hr/employee-income`, `/hr/document-verification` | Mostly API-backed; some profile editing/display paths remain local/mock/TODO |
-| Master Data | `/master-data/staff`, `/department`, `/manager-mapping`, `/aircraft-engine`, `/customer-airline`, `/station`, `/user-login`, `/role` | CRUD APIs; aircraft/engine uses its dedicated REST API, except Aircraft Family CRUD is not provided |
+| Master Data | `/master-data/staff`, `/department`, `/aircraft-engine`, `/customer-airline`, `/station`, `/user-login`, `/role` | CRUD APIs; aircraft/engine uses its dedicated REST API, except Aircraft Family CRUD is not provided |
 
 Redirect pages:
 

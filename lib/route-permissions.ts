@@ -90,7 +90,7 @@ export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
     // ── Master Data ─────────────────────────────────────────
     { path: "/master-data/department-amo145", menuCodes: MENU.MASTER_DATA_DEPARTMENT_AMO145 },
     { path: "/master-data/department", menuCodes: MENU.MASTER_DATA_DEPARTMENT },
-    { path: "/master-data/manager-mapping", menuCodes: MENU.MASTER_DATA_MANAGER_MAPPING },
+    // Old pages of the Company / AMO145 tabs: they only redirect, each tab checks its own code
     { path: "/master-data/staff-unit", menuCodes: MENU.MASTER_DATA_STAFF_UNIT },
     { path: "/master-data/position-level-amo145", menuCodes: MENU.MASTER_DATA_POSITION_LEVEL_AMO145 },
     { path: "/master-data/position-level", menuCodes: MENU.MASTER_DATA_POSITION_LEVEL },
@@ -107,6 +107,7 @@ export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
     { path: "/master-data/career-track", menuCodes: MENU.MASTER_DATA_CAREER_TRACK },
     { path: "/master-data/job-grade", menuCodes: MENU.MASTER_DATA_JOB_GRADE },
     { path: "/master-data/national-type", menuCodes: MENU.MASTER_DATA_NATIONAL_TYPE },
+    { path: "/master-data/employment-status", menuCodes: MENU.MASTER_DATA_EMPLOYMENT_STATUS },
     { path: "/master-data", menuCodes: MENU.MASTER_DATA },
 ];
 

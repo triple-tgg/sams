@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ChevronLeft,
@@ -41,6 +42,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 import { MENU } from "@/lib/permission-codes";
+import { usePathname, useRouter } from "@/i18n/routing";
 import {
   toMappingUpsertRequest,
   type MappingRef,
@@ -76,8 +78,35 @@ const linkedName = (id: number | null, ref: MappingRef | null | undefined, names
 
 const toNames = (options: IdOption[]) => new Map(options.map((o) => [o.id, o.label]));
 
-const StaffDepartmentMappingPage = () => {
+/** Master fields a link from Company / AMO145 setup may filter by (?field=&id=&label=) */
+const LINK_FIELDS = [
+  "staffUnitId",
+  "staffDepartmentId",
+  "staffDepartmentPositionId",
+  "staffDepartmentPositionLevelId",
+  "staffDepartmentAmo145Id",
+  "staffDepartmentPositionAmo145Id",
+  "staffDepartmentPositionLevelAmo145Id",
+] as const satisfies readonly (keyof StaffDepartmentMapping)[];
+type LinkField = (typeof LINK_FIELDS)[number];
+type LinkFilter = { field: LinkField; id: number; label: string };
+
+const readLinkFilter = (params: URLSearchParams): LinkFilter | null => {
+  const field = params.get("field");
+  const id = Number(params.get("id"));
+  if (!LINK_FIELDS.includes(field as LinkField) || !Number.isInteger(id) || id <= 0) return null;
+  return { field: field as LinkField, id, label: params.get("label")?.trim() || `ID ${id}` };
+};
+
+const StaffDepartmentMappingContent = () => {
   const perm = useMenuPermission(MENU_CODE);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const linkKey = searchParams.toString();
+  const [linkFilter, setLinkFilter] = useState<LinkFilter | null>(() => readLinkFilter(searchParams));
+  // Follow a new link while the page is open
+  useEffect(() => setLinkFilter(readLinkFilter(new URLSearchParams(linkKey))), [linkKey]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [departmentId, setDepartmentId] = useState<number | null>(null);
@@ -151,24 +180,31 @@ const StaffDepartmentMappingPage = () => {
       (r) =>
         (!q || r.text.includes(q)) &&
         (departmentId === null || r.item.staffDepartmentId === departmentId) &&
-        (amoFilter === "all" || r.item.isAmo145 === (amoFilter === "yes"))
+        (amoFilter === "all" || r.item.isAmo145 === (amoFilter === "yes")) &&
+        (linkFilter === null || r.item[linkFilter.field] === linkFilter.id)
     );
-  }, [rows, searchTerm, departmentId, amoFilter]);
+  }, [rows, searchTerm, departmentId, amoFilter, linkFilter]);
 
-  const hasFilter = !!searchTerm.trim() || departmentId !== null || amoFilter !== "all";
+  const hasFilter = !!searchTerm.trim() || departmentId !== null || amoFilter !== "all" || linkFilter !== null;
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   const pageRows = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
 
   // Back to page 1 on a new filter; step back if the last row of a page was deleted
-  useEffect(() => setPage(1), [searchTerm, departmentId, amoFilter]);
+  useEffect(() => setPage(1), [searchTerm, departmentId, amoFilter, linkFilter]);
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
+
+  const clearLinkFilter = () => {
+    setLinkFilter(null);
+    if (linkKey) router.replace(pathname);
+  };
 
   const clearFilters = () => {
     setSearchTerm("");
     setDepartmentId(null);
     setAmoFilter("all");
+    clearLinkFilter();
   };
 
   // ─── Dialog handlers ───
@@ -243,7 +279,7 @@ const StaffDepartmentMappingPage = () => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Network className="h-5 w-5" />
-              Department Mappings
+              Organization Chart
             </CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               Links each Position ID to its unit, department, position and level.
@@ -261,7 +297,7 @@ const StaffDepartmentMappingPage = () => {
               disabled={isLoading || options.isLoading || !!error}
             >
               <Network className="mr-2 h-4 w-4" />
-              Organization Chart
+              View Chart
             </Button>
             <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
               <Button size="sm" onClick={openAdd}>
@@ -334,6 +370,19 @@ const StaffDepartmentMappingPage = () => {
                     </SelectContent>
                   </Select>
                 </div>
+                {linkFilter && (
+                  <span className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-primary/5 px-3 text-sm">
+                    Showing only: <span className="font-medium">{linkFilter.label}</span>
+                    <button
+                      type="button"
+                      onClick={clearLinkFilter}
+                      className="rounded-sm text-muted-foreground hover:text-foreground"
+                      aria-label="Remove this filter"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                )}
                 {hasFilter && (
                   <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9">
                     <X className="mr-1 h-4 w-4" />
@@ -503,7 +552,7 @@ const StaffDepartmentMappingPage = () => {
             (dialogMode !== "add" && detail.isFetching ? (
               <>
                 <DialogHeader>
-                  <DialogTitle>Department Mapping</DialogTitle>
+                  <DialogTitle>Mapping Details</DialogTitle>
                   <DialogDescription>Loading details...</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -535,7 +584,7 @@ const StaffDepartmentMappingPage = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-5 w-5" />
-              Delete Department Mapping
+              Delete Mapping
             </DialogTitle>
             <DialogDescription className="pt-2">
               Are you sure you want to delete the mapping for{" "}
@@ -556,5 +605,19 @@ const StaffDepartmentMappingPage = () => {
     </div>
   );
 };
+
+const StaffDepartmentMappingPage = () => (
+  // useSearchParams needs a Suspense boundary so the rest of the route can prerender
+  <Suspense
+    fallback={
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        Loading...
+      </div>
+    }
+  >
+    <StaffDepartmentMappingContent />
+  </Suspense>
+);
 
 export default StaffDepartmentMappingPage;

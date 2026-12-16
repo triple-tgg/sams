@@ -58,46 +58,6 @@ export const getStaffDepartmentPositions = async (): Promise<StaffDepartmentPosi
 };
 
 // ──────────────────────────────────────────────────────────────
-// Department Chiefs (Manager Mapping)
-// ──────────────────────────────────────────────────────────────
-
-export interface StaffDepartmentChief {
-  id: number;
-  staffId: number;
-  staffDepartmentId: number | null;
-  isdelete: boolean;
-  createddate: string;
-  createdby: string | null;
-  updateddate: string | null;
-  updatedby: string | null;
-}
-
-export interface StaffDepartmentChiefsResponse {
-  message: string;
-  responseData: StaffDepartmentChief[];
-  error: string;
-}
-
-/** GET list of department chiefs */
-export const getStaffDepartmentChiefs = async (): Promise<StaffDepartmentChiefsResponse> => {
-  const res = await axiosConfig.get("/master/staff-department-chiefs");
-  return res.data;
-};
-
-export interface UpsertStaffDepartmentChiefRequest {
-  id: number; // 0 = add, existing id = edit
-  staffId: number;
-  staffDepartmentId: number;
-  isdelete: boolean;
-}
-
-/** POST upsert (assign or update) a department chief */
-export const upsertStaffDepartmentChief = async (data: UpsertStaffDepartmentChiefRequest) => {
-  const res = await axiosConfig.post("/master/staff-department-chiefs-upsert", data);
-  return res.data;
-};
-
-// ──────────────────────────────────────────────────────────────
 // Single-item responses
 // ──────────────────────────────────────────────────────────────
 

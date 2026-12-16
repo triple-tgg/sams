@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, User, Phone, Briefcase, Save, UserPlus, Camera, Trash2, ChevronDown, GraduationCap, Plus, Loader2, FileText, Upload, X, CheckCircle2, Shield, Award, Pencil, Plane } from 'lucide-react'
 import { useUpsertStaff, useUploadStaffFile } from '@/lib/api/hooks/useQAStaffManagement'
 import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
-import { careerTrackApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import { mappingRefName } from '@/lib/api/master/staff-department-mapping'
 import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
@@ -54,6 +54,7 @@ interface StaffForm {
     position: string
     jobGrade: string
     careerTrack: string
+    employmentStatus: string
     staffType: string
     station: string
     jobTitle: string
@@ -116,6 +117,7 @@ const INITIAL_FORM: StaffForm = {
     position: '',
     jobGrade: '',
     careerTrack: '',
+    employmentStatus: '',
     staffType: '',
     station: '',
     jobTitle: '',
@@ -277,6 +279,8 @@ export default function NewStaffPage() {
     const idTypes = (nationalTypeData?.responseData ?? []).filter(r => !r.isdelete)
     const jobGrades = (jobGradeData?.responseData ?? []).filter(r => !r.isdelete)
     const careerTracks = (careerTrackData?.responseData ?? []).filter(r => !r.isdelete)
+    const { data: employmentStatusData } = useCodeNameMasterList(employmentStatusApi)
+    const employmentStatuses = (employmentStatusData?.responseData ?? []).filter(r => !r.isdelete)
     const { staffTypes: staffTypesList } = useStaffsTypesAll()
     const { data: stationsData } = useStations()
     const stations = useMemo(() => (stationsData?.responseData || []).filter(s => !s.isdelete), [stationsData])
@@ -477,6 +481,7 @@ export default function NewStaffPage() {
             staffNationalTypeId: Number(form.idType) || null,
             staffJobGradeId: Number(form.jobGrade) || null,
             staffCareerTrackId: Number(form.careerTrack) || null,
+            staffEmploymentStatusId: Number(form.employmentStatus) || null,
             stationId: form.station ? Number(form.station) : null,
             staffstypeid,
             jobTitle: form.jobTitle || selectedMapping?.positionName || '',
@@ -720,6 +725,12 @@ export default function NewStaffPage() {
                                         <select value={form.careerTrack} onChange={e => update('careerTrack', e.target.value)} className={selectNormal}>
                                             <option value="">Select Career Track</option>
                                             {careerTracks.map(c => <option key={c.id} value={c.id.toString()}>{c.name || c.code}</option>)}
+                                        </select>
+                                    </Field>
+                                    <Field label="Employment Status">
+                                        <select value={form.employmentStatus} onChange={e => update('employmentStatus', e.target.value)} className={selectNormal}>
+                                            <option value="">Select Employment Status</option>
+                                            {employmentStatuses.map(s => <option key={s.id} value={s.id.toString()}>{s.name || s.code}</option>)}
                                         </select>
                                     </Field>
                                     <Field label="Staff Type">

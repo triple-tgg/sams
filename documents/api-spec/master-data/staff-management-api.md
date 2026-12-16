@@ -55,7 +55,7 @@
 | `placeOfBirth`, `nationality`, `idCardNo`, `phone`, `email`, `address`, `employeeId` | string | |
 | `isUser`, `userId` | boolean, number | บัญชี login ที่ผูกกับพนักงาน |
 | `staffDepartmentMappingId` | number / null | id ของ Department Mapping (Position ID) · ตำแหน่ง แผนก และ AMO145 ทั้งหมดมาจาก mapping นี้ |
-| `staffNationalTypeId`, `staffCareerTrackId`, `staffJobGradeId` | number / null | ID Type (1 Thai ID, 2 Passport), Career Track, Job Grade |
+| `staffNationalTypeId`, `staffCareerTrackId`, `staffJobGradeId`, `staffEmploymentStatusId` | number / null | ID Type (1 Thai ID, 2 Passport), Career Track, Job Grade, Employment Status (`/master/staffEmploymentStatuses`) |
 | `positionObj` | object | มี `staffDepartmentId` |
 | `staffDepartmentPositionAmo145Obj` | object | มี `staffDepartmentAmo145Id` |
 | `staffDepartmentAmo145Obj`, `departmentObj`, `staffstypeObj`, `stationObj` | object | `{id, code, name, description, isdelete, audit}` |
@@ -104,6 +104,7 @@
   "staffNationalTypeId": 0,
   "staffCareerTrackId": 0,
   "staffJobGradeId": 0,
+  "staffEmploymentStatusId": 0,
   "stationId": 0,
   "staffstypeid": 0,
   "jobTitle": "string",
@@ -168,6 +169,8 @@
 ```
 
 ### หมายเหตุ
+
+- **2026-12-15:** เพิ่ม **`staffEmploymentStatusId`** (id ของ master `/master/staffEmploymentStatuses`) ใน `listdata` / `byid` / `upsert` และ `Staffs-list` / `Staffs-byid` / `Staffs-upsert` · ส่ง `null` เมื่อไม่ได้เลือก · `buildStaffUpsertRequest` ส่งค่าเดิมเมื่อแก้ส่วนอื่น · `migration/import-staff(-validate)` `staffInfo` มี field นี้ด้วย
 
 - **2026-12-14:** `staffDepartmentPositionId`, `isDepartmentAmo145`, `staffDepartmentPositionAmo145Id` ถูกแทนด้วย **`staffDepartmentMappingId`** และเพิ่ม `staffNationalTypeId`, `staffCareerTrackId`, `staffJobGradeId` · ส่ง `null` เมื่อไม่ได้เลือก · `byid` ไม่มี `isDepartmentAmo145` แล้ว ให้ใช้ `isAmo145Staff` (listdata) หรือ `useStaffAmo145` (byid) · `migration/import-staff(-validate)` `staffInfo` ใช้ field ชุดเดียวกัน
 

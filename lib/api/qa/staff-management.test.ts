@@ -151,11 +151,11 @@ describe("staff education years", () => {
 describe("staff department mapping fields", () => {
     it("keeps the mapping and HR master ids when another field is edited", () => {
         const payload = buildStaffUpsertRequest(
-            makeStaff({ staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3 }),
+            makeStaff({ staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3, staffEmploymentStatusId: 4 }),
             { phone: "02" },
         );
         expect(payload).toMatchObject({
-            phone: "02", staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3,
+            phone: "02", staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3, staffEmploymentStatusId: 4,
         });
         for (const removed of ["staffDepartmentPositionId", "isDepartmentAmo145", "staffDepartmentPositionAmo145Id"]) {
             expect(payload).not.toHaveProperty(removed);
@@ -164,7 +164,7 @@ describe("staff department mapping fields", () => {
 
     it("sends null, not 0, for ids that are not set", () => {
         expect(buildStaffUpsertRequest(makeStaff())).toMatchObject({
-            staffDepartmentMappingId: null, staffNationalTypeId: null, staffCareerTrackId: null, staffJobGradeId: null,
+            staffDepartmentMappingId: null, staffNationalTypeId: null, staffCareerTrackId: null, staffJobGradeId: null, staffEmploymentStatusId: null,
         });
     });
 
