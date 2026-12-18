@@ -28,15 +28,17 @@ import {
 } from '@/components/ui/popover'
 import {
     ChevronLeft, ChevronRight, Plus, MoreHorizontal, Eye, Search, Users, RefreshCw, AlertCircle, User, FileUp, Download, FileSpreadsheet, Loader2,
-    ArrowUpDown, ArrowUp, ArrowDown, SlidersHorizontal, Filter, X,
+    ArrowUpDown, ArrowUp, ArrowDown, SlidersHorizontal, Filter, X, Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
+import { useMenuPermission } from '@/hooks/use-menu-permission'
 import { isAmo145Staff, type QAStaffItem } from '@/lib/api/qa/staff-management'
 import { useStaffDepartments, useStaffDepartmentPositions } from '@/lib/api/master/organization.hooks'
 import { useStaffsTypesAll } from '@/lib/api/hooks/useStaffsTypes'
 import { PermissionActionGuard } from '@/components/partials/auth/PermissionActionGuard'
 import { StaffExcelImportModal } from './components/StaffExcelImportModal'
+import { DeleteStaffDialog, type DeleteStaffTarget } from './components/DeleteStaffDialog'
 import { exportStaffs, getStaffsTemplate } from '@/lib/api/migration/importStaff'
 import { useApiTemplateDownload } from '@/hooks/use-api-template-download'
 import './hr-staff.css'
@@ -58,6 +60,9 @@ const staffTypeColors: Record<string, string> = {
 export default function HRStaffListPage() {
     const locale = useLocale();
     const router = useRouter()
+    const perm = useMenuPermission(MENU.HR_STAFF)
+    const [deleteTarget, setDeleteTarget] = useState<DeleteStaffTarget | null>(null)
+
     const [searchQuery, setSearchQuery] = useState('')
     const [page, setPage] = useState(1)
     const perPage = 20
@@ -790,6 +795,15 @@ export default function HRStaffListPage() {
                                                                     <Eye className="h-4 w-4 mr-2" />
                                                                     View Profile
                                                                 </DropdownMenuItem>
+                                                                {perm.canDelete && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={() => setDeleteTarget({ id: staff.id, code: staff.code, name: staff.fullNameEn || staff.name })}
+                                                                        className="text-destructive focus:text-destructive"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4 mr-2" />
+                                                                        Delete
+                                                                    </DropdownMenuItem>
+                                                                )}
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
                                                     </TableCell>
@@ -877,6 +891,9 @@ export default function HRStaffListPage() {
                 }}
                 onImportSuccess={() => refetch()}
             />
+
+            {/* Delete Confirmation */}
+            <DeleteStaffDialog target={deleteTarget} onClose={() => setDeleteTarget(null)} />
         </div>
     )
 }

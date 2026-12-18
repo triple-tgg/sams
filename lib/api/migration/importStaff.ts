@@ -5,7 +5,7 @@ import {
     type TemplateDownload,
 } from "@/lib/api/lineMaintenances/aircraftSchedMappingTemplate";
 import { getQAStaffList } from "@/lib/api/qa/staff-management";
-import { findPositionMapping, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
+import { findPositionMapping, mappingOrgIds, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
 import { resolveStaffTitleId, type StaffTitle } from "@/lib/api/master/staff-titles";
 import {
     parseAndSplitAircraftLicense,
@@ -39,6 +39,17 @@ export interface ImportStaffInfo {
     staffEmploymentStatusId: number | null;
     /** Resolved from the Staff Category column against the staff types master. */
     staffstypeid: number | null;
+    /** From the End Working Date column; left out when blank so an existing end date is kept. */
+    endWorkingDate?: string | null;
+    /**
+     * Organisation ids of the matched Department Mapping row (added 2026-12-18); left out
+     * when no mapping matched. underCLevelId is not filled: no mapping field holds it.
+     */
+    underCLevelId?: number | null;
+    staffDivisionId?: number | null;
+    staffDepartmentId?: number | null;
+    staffDepartmentPositionId?: number | null;
+    staffDepartmentPositionLevelId?: number | null;
 }
 
 /** Every child sheet repeats the staff identity alongside its own columns. */
@@ -243,6 +254,7 @@ export const JOB_GRADE_COLUMNS = ["jobgrade"];
 export const CAREER_TRACK_COLUMNS = ["careertrack"];
 export const EMPLOYMENT_STATUS_COLUMNS = ["employmentstatus"];
 export const STAFF_CATEGORY_COLUMNS = ["staffcategory", "stafftype"];
+export const END_WORKING_DATE_COLUMNS = ["endworkingdate", "enddate"];
 
 /**
  * Match a cell to a master row by code or name, ignoring case and outer spaces only.
@@ -358,7 +370,8 @@ export function buildImportStaffPayload(
 
             if (section === "staffInfo") {
                 const positionName = get(data, POSITION_COLUMNS);
-                const staffDepartmentMappingId = findPositionMapping(positionName, lookups.positions)?.id ?? null;
+                const positionMapping = findPositionMapping(positionName, lookups.positions);
+                const staffDepartmentMappingId = positionMapping?.id ?? null;
                 if (positionName && staffDepartmentMappingId === null) {
                     warnings.push(`${sheet.name} row ${rowIndex}: position "${positionName}" does not match one Department Mapping`);
                 }
@@ -404,7 +417,10 @@ export function buildImportStaffPayload(
                     staffCareerTrackId: masterId(CAREER_TRACK_COLUMNS, lookups.careerTracks, "career track"),
                     staffEmploymentStatusId: masterId(EMPLOYMENT_STATUS_COLUMNS, lookups.employmentStatuses, "employment status"),
                     staffstypeid: masterId(STAFF_CATEGORY_COLUMNS, lookups.staffTypes, "staff category"),
+                    ...(positionMapping ? mappingOrgIds(positionMapping.mapping) : {}),
                 };
+                const endWorkingDate = get(data, END_WORKING_DATE_COLUMNS);
+                if (endWorkingDate) entry.endWorkingDate = endWorkingDate;
                 // stationId always has the BKK default, so it says nothing about whether the row is blank.
                 if (!isEmptyRecord(entry, ["stationId"])) add("staffInfo", entry);
                 continue;

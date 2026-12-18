@@ -21,6 +21,8 @@ export interface StaffItem {
     isActive: boolean;
     titleId: number | null;
     stationId: number | null;
+    /** Returned by Staffs-list / Staffs-byid since 2026-12-18. */
+    stationObj?: { id: number; code: string | null; name: string | null } | null;
     staffDepartmentMappingId: number | null;
     staffNationalTypeId: number | null;
     staffCareerTrackId: number | null;

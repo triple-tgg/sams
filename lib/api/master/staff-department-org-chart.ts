@@ -2,7 +2,8 @@ import type { StaffDepartmentMapping } from "@/lib/api/master/staff-department-m
 
 // ──────────────────────────────────────────────────────────────
 // Builds the Organization Chart from the department mappings.
-//   Company: Unit → Department → positions. The API has no "reports to"
+//   Company: Unit → Division → Department → positions. A department with
+//            no division sits directly under its unit. The API has no "reports to"
 //            for company positions, so this is a grouping, not a reporting line.
 //   AMO145:  AMO145 position → the AMO145 position it reports to.
 // ──────────────────────────────────────────────────────────────
@@ -11,6 +12,7 @@ import type { StaffDepartmentMapping } from "@/lib/api/master/staff-department-m
 export interface OrgChartRow {
   item: StaffDepartmentMapping;
   unit: string;
+  division: string;
   department: string;
   position: string;
   level: string;
@@ -56,7 +58,7 @@ const getOrAdd = (
   return node;
 };
 
-/** Unit → Department, each in the order of the mapping list */
+/** Unit → Division → Department, each in the order of the mapping list */
 export function buildCompanyChart(rows: OrgChartRow[]): OrgChartNode[] {
   const units: OrgChartNode[] = [];
   const nodes = new Map<string, OrgChartNode>();
@@ -64,10 +66,20 @@ export function buildCompanyChart(rows: OrgChartRow[]): OrgChartNode[] {
   for (const row of rows) {
     const unitKey = `unit-${row.item.staffUnitId ?? "none"}`;
     const unit = getOrAdd(nodes, units, unitKey, row.unit || "Unit not set");
+
+    let parent = unit;
+    let parentKey = unitKey;
+    const divisionId = row.item.staffDivisionId;
+    if (divisionId != null) {
+      parentKey = `${unitKey}/div-${divisionId}`;
+      parent = getOrAdd(nodes, unit.children, parentKey, row.division || "Division not found");
+      parent.subtitle = "Division";
+    }
+
     const department = getOrAdd(
       nodes,
-      unit.children,
-      `${unitKey}/dept-${row.item.staffDepartmentId ?? "none"}`,
+      parent.children,
+      `${parentKey}/dept-${row.item.staffDepartmentId ?? "none"}`,
       row.department || "Department not set"
     );
     department.rows.push(row);

@@ -81,8 +81,10 @@ const toNames = (options: IdOption[]) => new Map(options.map((o) => [o.id, o.lab
 /** Master fields a link from Company / AMO145 setup may filter by (?field=&id=&label=) */
 const LINK_FIELDS = [
   "staffUnitId",
+  "staffDivisionId",
   "staffDepartmentId",
   "staffDepartmentPositionId",
+  "staffJobTitleId",
   "staffDepartmentPositionLevelId",
   "staffDepartmentAmo145Id",
   "staffDepartmentPositionAmo145Id",
@@ -127,6 +129,8 @@ const StaffDepartmentMappingContent = () => {
   // One display row per mapping, with the linked names resolved once for the table and the search
   const rows = useMemo(() => {
     const units = toNames(options.units);
+    const divisions = toNames(options.divisions);
+    const jobTitles = toNames(options.jobTitles);
     const departments = toNames(options.departments);
     const positions = toNames(options.positions);
     const levels = toNames(options.levels);
@@ -140,6 +144,8 @@ const StaffDepartmentMappingContent = () => {
         const row = {
           item: m,
           unit: linkedName(m.staffUnitId, m.staffUnitObj, units),
+          division: linkedName(m.staffDivisionId, m.staffDivisionObj, divisions),
+          jobTitle: linkedName(m.staffJobTitleId, m.staffJobTitleObj, jobTitles),
           department: linkedName(m.staffDepartmentId, m.staffDepartmentObj, departments),
           position: linkedName(m.staffDepartmentPositionId, m.staffDepartmentPositionObj, positions),
           level: linkedName(m.staffDepartmentPositionLevelId, m.staffDepartmentPositionLevelObj, levels),
@@ -166,6 +172,8 @@ const StaffDepartmentMappingContent = () => {
   }, [
     data,
     options.units,
+    options.divisions,
+    options.jobTitles,
     options.departments,
     options.positions,
     options.levels,
@@ -398,7 +406,7 @@ const StaffDepartmentMappingContent = () => {
                     <TableRow>
                       <TableHead className="w-[50px] px-3">No.</TableHead>
                       <TableHead className="min-w-[100px] px-3">Position ID</TableHead>
-                      <TableHead className="min-w-[120px] px-3">Unit</TableHead>
+                      <TableHead className="min-w-[120px] px-3">Unit / Division</TableHead>
                       <TableHead className="min-w-[220px] px-3">Position / Department</TableHead>
                       <TableHead className="min-w-[120px] px-3">Level</TableHead>
                       <TableHead className="min-w-[220px] px-3">AMO145</TableHead>
@@ -432,9 +440,15 @@ const StaffDepartmentMappingContent = () => {
                               {row.item.positionId || "-"}
                             </span>
                           </TableCell>
-                          <TableCell className="px-3 py-2 text-sm normal-case">{row.unit || "-"}</TableCell>
+                          <TableCell className="px-3 py-2 text-sm normal-case">
+                            <div>{row.unit || "-"}</div>
+                            {row.division && <div className="text-xs text-muted-foreground">{row.division}</div>}
+                          </TableCell>
                           <TableCell className="px-3 py-2 text-sm normal-case">
                             <div className="font-medium">{row.position || "-"}</div>
+                            {row.jobTitle && row.jobTitle !== row.position && (
+                              <div className="text-xs text-muted-foreground">Job title: {row.jobTitle}</div>
+                            )}
                             <div className="text-xs text-muted-foreground">{row.department || "-"}</div>
                           </TableCell>
                           <TableCell className="px-3 py-2 text-sm normal-case">{row.level || "-"}</TableCell>

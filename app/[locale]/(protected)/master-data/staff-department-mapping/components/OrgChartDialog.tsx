@@ -314,7 +314,7 @@ const OrgChartDialog = ({ open, rows, onClose, onSelect, canExport }: Props) => 
           Organization Chart
         </DialogTitle>
         <DialogDescription>
-          Company groups positions by unit and department. AMO145 follows &quot;Reports to&quot;. Click a box to list its
+          Company groups positions by unit, division and department. AMO145 follows &quot;Reports to&quot;. Click a box to list its
           positions, then a position to see its mapping.
         </DialogDescription>
       </DialogHeader>

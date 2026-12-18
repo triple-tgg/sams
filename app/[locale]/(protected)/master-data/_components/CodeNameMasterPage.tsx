@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
-import type { MenuCode } from "@/lib/permission-codes";
+import type { MenuCodeRef } from "@/lib/permission-codes";
 import {
   useCodeNameMasterById,
   useCodeNameMasterList,
@@ -64,7 +64,7 @@ import CodeNameMasterFormDialog, {
 
 export type CodeNameMasterPageProps = {
   /** Menu code that guards the page and its buttons */
-  menuCode: MenuCode;
+  menuCode: MenuCodeRef;
   api: CodeNameMasterApi;
   /** Singular entity name in title case, e.g. "Staff Unit" */
   entityLabel: string;

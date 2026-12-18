@@ -9,7 +9,7 @@
  * new page must get an entry. Keep in sync with the DB `menus` table and
  * lib/menus.ts.
  */
-import { MENU, type MenuCodeRef } from "@/lib/permission-codes";
+import { MENU, MENU_REF, type MenuCodeRef } from "@/lib/permission-codes";
 import { hasPermission, type PermissionAction, type PermissionIndex } from "@/lib/permission-utils";
 
 export interface RoutePermission {
@@ -19,11 +19,6 @@ export interface RoutePermission {
     menuCodes: MenuCodeRef;
     /** Required action; a list means "any of them". Defaults to "canView". */
     action?: PermissionAction | readonly PermissionAction[];
-    /**
-     * Treat `menuCodes` as "any of these codes" instead of an ordered fallback.
-     * For pages opened from several menus (e.g. a staff profile).
-     */
-    anyOf?: boolean;
 }
 
 export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
@@ -64,21 +59,6 @@ export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
     { path: "/qa", menuCodes: MENU.QA },
 
     // ── Roster ──────────────────────────────────────────────
-    // Roster Platform (documents/roster-platform/02-roster-changes.md §2.2)
-    { path: "/roster/today", menuCodes: MENU.ROSTER_TODAY },
-    { path: "/roster/my-work", menuCodes: MENU.ROSTER_MY_WORK },
-    { path: "/roster/flights", menuCodes: MENU.FLIGHT_ROSTER },
-    { path: "/roster/schedule", menuCodes: MENU.ROSTER_SCHEDULE },
-    { path: "/roster/auto-roster", menuCodes: MENU.ROSTER_AUTO_ROSTER },
-    { path: "/roster/publish", menuCodes: MENU.ROSTER_PUBLISH },
-    { path: "/roster/requests", menuCodes: MENU.ROSTER_REQUESTS },
-    { path: "/roster/qualifications", menuCodes: MENU.ROSTER_QUALIFICATIONS },
-    // A person's profile opens from the staff and qualification pages
-    { path: "/roster/staff", menuCodes: [MENU.CERTIFYING_STAFF, MENU.MECH_STAFF, MENU.ROSTER_QUALIFICATIONS], anyOf: true },
-    { path: "/roster/reports/audit", menuCodes: MENU.ROSTER_AUDIT_LOG },
-    { path: "/roster/reports", menuCodes: MENU.ROSTER_REPORTS },
-    { path: "/roster/settings/roles", menuCodes: MENU.ROSTER_ROLES },
-    { path: "/roster/settings", menuCodes: MENU.ROSTER_SETTINGS },
     { path: "/roster/flight-roster", menuCodes: MENU.FLIGHT_ROSTER },
     { path: "/roster/certifying-staff", menuCodes: MENU.CERTIFYING_STAFF },
     { path: "/roster/mech-staff", menuCodes: MENU.MECH_STAFF },
@@ -92,6 +72,8 @@ export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
     { path: "/master-data/department", menuCodes: MENU.MASTER_DATA_DEPARTMENT },
     // Old pages of the Company / AMO145 tabs: they only redirect, each tab checks its own code
     { path: "/master-data/staff-unit", menuCodes: MENU.MASTER_DATA_STAFF_UNIT },
+    { path: "/master-data/staff-division", menuCodes: MENU_REF.MASTER_DATA_STAFF_DIVISION },
+    { path: "/master-data/staff-job-title", menuCodes: MENU_REF.MASTER_DATA_STAFF_JOB_TITLE },
     { path: "/master-data/position-level-amo145", menuCodes: MENU.MASTER_DATA_POSITION_LEVEL_AMO145 },
     { path: "/master-data/position-level", menuCodes: MENU.MASTER_DATA_POSITION_LEVEL },
     { path: "/master-data/aircraft-engine", menuCodes: MENU.MASTER_DATA_AIRCRAFT_ENGINE },
@@ -132,9 +114,5 @@ export function findRoutePermission(pathname: string): RoutePermission | null {
 export function canAccessRoute(index: PermissionIndex, pathname: string): boolean {
     const entry = findRoutePermission(pathname);
     if (!entry) return true;
-    const action = entry.action ?? "canView";
-    if (entry.anyOf && typeof entry.menuCodes !== "string") {
-        return entry.menuCodes.some((code) => hasPermission(index, code, action));
-    }
-    return hasPermission(index, entry.menuCodes, action);
+    return hasPermission(index, entry.menuCodes, entry.action ?? "canView");
 }

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
-import type { MenuCode } from "@/lib/permission-codes";
+import type { MenuCodeRef } from "@/lib/permission-codes";
 import type { CodeNameMasterApi, CodeNameMasterItem, CodeNameMasterResponse } from "@/lib/api/master/code-name-master";
 import {
   useCodeNameMasterById,
@@ -29,7 +29,7 @@ import DepartmentChiefsSection, { chiefLabel } from "./DepartmentChiefsSection";
 type Props = {
   kind: OrganizationKind;
   api: CodeNameMasterApi;
-  menuCode: MenuCode;
+  menuCode: MenuCodeRef;
   /** Live Organization Chart rows per department id, for the counts in the list */
   positionCounts: Map<number, number>;
   countsLoading: boolean;

@@ -991,3 +991,33 @@ describe("blank header columns", () => {
         expect(isBlankHeaderColumn("__EMPTYISH")).toBe(false);
     });
 });
+
+// Fields added to import-staff on 2026-12-18
+describe("staff info organisation ids and end working date", () => {
+    const lookups: ImportStaffLookups = {
+        positions: toPositionMappingOptions([
+            { ...mapping(17, "POS-017", "Aircraft Mechanic", "Specialist"), staffDivisionId: 3, staffDepartmentId: 4, staffDepartmentPositionId: 5, staffDepartmentPositionLevelId: 6 },
+        ]),
+    };
+    const info = (headers: string[], values: string[]) =>
+        buildImportStaffPayload([sheet("Staff Info", ["Employee ID", ...headers], [["0068", ...values]])], lookups).payload.staffInfo[0];
+
+    it("sends the organisation ids of the matched Department Mapping row", () => {
+        expect(info(["Company Position"], ["POS-017"])).toMatchObject({
+            staffDepartmentMappingId: 17, staffDivisionId: 3, staffDepartmentId: 4, staffDepartmentPositionId: 5, staffDepartmentPositionLevelId: 6,
+        });
+    });
+
+    it("leaves the organisation ids out when no mapping matched, and never sends underCLevelId", () => {
+        const row = info(["Company Position"], ["POS-999"]);
+        for (const key of ["underCLevelId", "staffDivisionId", "staffDepartmentId", "staffDepartmentPositionId", "staffDepartmentPositionLevelId"]) {
+            expect(row).not.toHaveProperty(key);
+        }
+        expect(info(["Company Position"], ["POS-017"])).not.toHaveProperty("underCLevelId");
+    });
+
+    it("reads End Working Date, and leaves it out when blank so an existing date is kept", () => {
+        expect(info(["End Working Date"], ["2026-12-31"]).endWorkingDate).toBe("2026-12-31");
+        expect(info(["End Working Date", "Phone"], ["", "0999"])).not.toHaveProperty("endWorkingDate");
+    });
+});

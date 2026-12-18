@@ -6,6 +6,9 @@ import {
     QAStaffListRequest,
     QAStaffListResponse,
     upsertStaff,
+    deleteStaff,
+    DeleteStaffRequest,
+    DeleteStaffResponse,
     UpsertStaffRequest,
     UpsertStaffResponse,
     uploadStaffFile,
@@ -105,6 +108,21 @@ export const useUpsertStaff = (): UseMutationResult<UpsertStaffResponse, Error, 
             if (variables.staffId > 0) {
                 queryClient.invalidateQueries({ queryKey: ["qa-staff-detail", variables.staffId] });
             }
+        },
+    });
+};
+
+/**
+ * Hook for deleting a staff member
+ * Uses POST /master/staff-management/delete
+ */
+export const useDeleteStaff = (): UseMutationResult<DeleteStaffResponse, Error, DeleteStaffRequest> => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: deleteStaff,
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({ queryKey: ["qa-staff-list"] });
+            queryClient.removeQueries({ queryKey: ["qa-staff-detail", variables.id] });
         },
     });
 };

@@ -2,10 +2,11 @@
 
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, User, Shield, Briefcase, ClipboardList, KeyRound, Building2, Calendar, FileText, Loader2 } from 'lucide-react'
+import { ArrowLeft, User, Shield, Briefcase, ClipboardList, KeyRound, Building2, Calendar, FileText, Loader2, Trash2 } from 'lucide-react'
 
 import { ProfileAvatar } from './ProfileAvatar'
 import { SelfProfileProvider } from './SelfProfileContext'
+import { DeleteStaffDialog } from '../../components/DeleteStaffDialog'
 
 import { TabName, StaffData } from '../types'
 import { formatDate } from '../utils'
@@ -204,6 +205,7 @@ export function StaffProfileView({ staffId, backPath = '/hr/staff', isSelf = fal
     const perm = useMenuPermission(MENU.HR_STAFF);
     const router = useRouter()
     const [activeTab, setActiveTab] = useState<TabName>('Profile')
+    const [showDelete, setShowDelete] = useState(false)
     const uploadMutation = useUploadStaffFile()
     const upsertMutation = useUpsertStaff()
 
@@ -321,6 +323,33 @@ export function StaffProfileView({ staffId, backPath = '/hr/staff', isSelf = fal
         )
     }
 
+    // ── Not Found State ── (deleted staff: GET byid answers 200 with no data; also an invalid id)
+    if (!data?.responseData) {
+        return (
+            <div className="min-h-screen rounded-xl">
+                <div className="bg-slate-50 rounded-xl p-8 flex items-center justify-center min-h-[400px]">
+                    <div className="flex flex-col items-center gap-3 text-center">
+                        <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center">
+                            <User className="h-7 w-7 text-slate-400" />
+                        </div>
+                        <p className="text-sm font-semibold text-slate-700">Staff not found</p>
+                        <p className="text-xs text-slate-400 max-w-xs">
+                            This staff member does not exist or has been deleted.
+                        </p>
+                        {backPath && (
+                            <button
+                                onClick={() => router.push(`/${locale}${backPath}`)}
+                                className="mt-2 px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
+                            >
+                                Back
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <SelfProfileProvider value={isSelf}>
             <div className="w-full min-w-0 overflow-x-clip min-h-screen rounded-xl">
@@ -335,7 +364,25 @@ export function StaffProfileView({ staffId, backPath = '/hr/staff', isSelf = fal
                                 <ArrowLeft className="h-4 w-4" />
                             </button>
                             <span className=" font-bold text-slate-800">Back</span>
+                            {/* Delete: HR_STAFF canDelete, never on the self-service /profile page */}
+                            {!isSelf && perm.canDelete && (
+                                <button
+                                    type="button"
+                                    className="ml-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-red-200 bg-white text-sm font-semibold text-red-600 cursor-pointer transition-colors hover:bg-red-50"
+                                    onClick={() => setShowDelete(true)}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                </button>
+                            )}
                         </div>
+                    )}
+                    {!isSelf && (
+                        <DeleteStaffDialog
+                            target={showDelete ? { id: staffId, code: data.responseData.employeeId, name: staff.nameEn } : null}
+                            onClose={() => setShowDelete(false)}
+                            onDeleted={() => router.push(`/${locale}${backPath ?? '/hr/staff'}`)}
+                        />
                     )}
                     <div className="min-w-0">
                         {/* ── Profile Header Card ── */}

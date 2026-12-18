@@ -29,9 +29,11 @@ type Props = {
 const initialValues = (item?: StaffDepartmentMapping | null): StaffDepartmentMappingFormValues => ({
   positionId: item?.positionId ?? "",
   staffUnitId: item?.staffUnitId ?? null,
+  staffDivisionId: item?.staffDivisionId ?? null,
   staffDepartmentId: item?.staffDepartmentId ?? null,
   staffDepartmentPositionId: item?.staffDepartmentPositionId ?? null,
   staffDepartmentPositionLevelId: item?.staffDepartmentPositionLevelId ?? null,
+  staffJobTitleId: item?.staffJobTitleId ?? null,
   isAmo145: item?.isAmo145 ?? false,
   staffDepartmentAmo145Id: item?.staffDepartmentAmo145Id ?? null,
   staffDepartmentPositionAmo145Id: item?.staffDepartmentPositionAmo145Id ?? null,
@@ -84,7 +86,7 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
   const subtitle =
     mode === "view"
       ? "Where this position sits in the Organization Chart."
-      : "Link a Position ID to its unit, department, position and level.";
+      : "Link a Position ID to its unit, division, department, position, job title and level.";
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex max-h-[80vh] flex-col">
@@ -113,8 +115,10 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
             {touched && positionIdError && <p className="text-xs text-destructive">{positionIdError}</p>}
           </div>
           {field("staffUnitId", "Unit", options.units, item?.staffUnitObj)}
+          {field("staffDivisionId", "Division", options.divisions, item?.staffDivisionObj)}
           {field("staffDepartmentId", "Department", options.departments, item?.staffDepartmentObj)}
           {field("staffDepartmentPositionId", "Position", options.positions, item?.staffDepartmentPositionObj)}
+          {field("staffJobTitleId", "Job Title", options.jobTitles, item?.staffJobTitleObj)}
           {field(
             "staffDepartmentPositionLevelId",
             "Position Level",

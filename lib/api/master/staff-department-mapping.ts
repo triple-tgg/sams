@@ -19,9 +19,13 @@ export interface MappingRef {
 /** Ids that can be linked. All are optional in the API. */
 export interface StaffDepartmentMappingIds {
   staffUnitId: number | null;
+  /** Division between Unit and Department (Unit › Division › Department). */
+  staffDivisionId: number | null;
   staffDepartmentId: number | null;
   staffDepartmentPositionId: number | null;
   staffDepartmentPositionLevelId: number | null;
+  /** Display name of the position on documents and cards; can differ from the Position. */
+  staffJobTitleId: number | null;
   staffDepartmentAmo145Id: number | null;
   staffDepartmentPositionAmo145Id: number | null;
   staffDepartmentPositionLevelAmo145Id: number | null;
@@ -46,6 +50,29 @@ export interface StaffDepartmentMapping extends StaffDepartmentMappingIds {
   staffDepartmentPositionAmo145Obj?: MappingRef | null;
   staffDepartmentPositionLevelAmo145Obj?: MappingRef | null;
   staffDepartmentPositionAmo145IdReportToObj?: MappingRef | null;
+  staffDivisionObj?: MappingRef | null;
+  staffJobTitleObj?: MappingRef | null;
+}
+
+/** Organisation ids the staff upsert / import take next to staffDepartmentMappingId. */
+export interface StaffOrgIds {
+  staffDivisionId: number | null;
+  staffDepartmentId: number | null;
+  staffDepartmentPositionId: number | null;
+  staffDepartmentPositionLevelId: number | null;
+}
+
+/**
+ * The organisation ids of one mapping row, so a staff record always sends ids that agree
+ * with its staffDepartmentMappingId. underCLevelId is left out: no mapping field holds it.
+ */
+export function mappingOrgIds(mapping: StaffDepartmentMapping): StaffOrgIds {
+  return {
+    staffDivisionId: mapping.staffDivisionId ?? null,
+    staffDepartmentId: mapping.staffDepartmentId ?? null,
+    staffDepartmentPositionId: mapping.staffDepartmentPositionId ?? null,
+    staffDepartmentPositionLevelId: mapping.staffDepartmentPositionLevelId ?? null,
+  };
 }
 
 export interface StaffDepartmentMappingUpsertRequest extends StaffDepartmentMappingIds {
@@ -78,9 +105,11 @@ export function toMappingUpsertRequest(
     id,
     positionId: values.positionId.trim(),
     staffUnitId: values.staffUnitId,
+    staffDivisionId: values.staffDivisionId,
     staffDepartmentId: values.staffDepartmentId,
     staffDepartmentPositionId: values.staffDepartmentPositionId,
     staffDepartmentPositionLevelId: values.staffDepartmentPositionLevelId,
+    staffJobTitleId: values.staffJobTitleId,
     isAmo145: amo,
     staffDepartmentAmo145Id: amo ? values.staffDepartmentAmo145Id : null,
     staffDepartmentPositionAmo145Id: amo ? values.staffDepartmentPositionAmo145Id : null,

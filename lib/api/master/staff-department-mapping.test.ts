@@ -7,9 +7,11 @@ import { toMappingUpsertRequest, type StaffDepartmentMappingFormValues } from ".
 const values: StaffDepartmentMappingFormValues = {
   positionId: "  P-001 ",
   staffUnitId: 1,
+  staffDivisionId: 10,
   staffDepartmentId: 2,
   staffDepartmentPositionId: 3,
   staffDepartmentPositionLevelId: 4,
+  staffJobTitleId: 11,
   isAmo145: true,
   staffDepartmentAmo145Id: 5,
   staffDepartmentPositionAmo145Id: 6,
@@ -22,14 +24,16 @@ describe("toMappingUpsertRequest", () => {
     expect(toMappingUpsertRequest(9, values)).toEqual({ ...values, id: 9, positionId: "P-001" });
   });
 
-  it("clears only the AMO145 links when AMO145 is off", () => {
+  it("clears only the AMO145 links when AMO145 is off, keeping division and job title", () => {
     expect(toMappingUpsertRequest(0, { ...values, isAmo145: false })).toEqual({
       id: 0,
       positionId: "P-001",
       staffUnitId: 1,
+      staffDivisionId: 10,
       staffDepartmentId: 2,
       staffDepartmentPositionId: 3,
       staffDepartmentPositionLevelId: 4,
+      staffJobTitleId: 11,
       isAmo145: false,
       staffDepartmentAmo145Id: null,
       staffDepartmentPositionAmo145Id: null,

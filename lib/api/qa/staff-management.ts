@@ -1,5 +1,10 @@
 import type { StaffDepartmentAmo145, StaffDepartmentPositionAmo145 } from "@/lib/api/master/organization-amo145";
-import { mappingRefName, type StaffDepartmentMapping } from "@/lib/api/master/staff-department-mapping";
+import {
+    getStaffDepartmentMappingById,
+    mappingOrgIds,
+    mappingRefName,
+    type StaffDepartmentMapping,
+} from "@/lib/api/master/staff-department-mapping";
 import type { StaffTitle } from "@/lib/api/master/staff-titles";
 import axiosConfig from "@/lib/axios.config";
 
@@ -74,6 +79,12 @@ export interface QAStaffItem {
     staffCareerTrackId?: number | null;
     staffJobGradeId?: number | null;
     staffEmploymentStatusId?: number | null;
+    /** True when a login account is linked to this staff member. */
+    isUser?: boolean;
+    /** Linked login account id (null when no account). */
+    userId?: number | null;
+    stationId?: number | null;
+    stationObj?: StaffStationObj | null;
     jobTitle: string | null;
     profileImagePath: string | null;
     isActive: boolean;
@@ -82,6 +93,7 @@ export interface QAStaffItem {
     staffDocumentList: StaffDocumentItem[];
     staffAircraftLicenseList: StaffAircraftLicenseItem[];
     staffAmelLicenseList: StaffAmelLicenseItem[];
+    staffStationTransferList?: StaffStationTransferItem[];
     createddate: string;
     createdby: string;
     updateddate: string;
@@ -136,6 +148,8 @@ export interface QAStaffListRequest {
     staffDepartmentPositionId?: number;
     /** @deprecated use `staffDepartmentPositionId` — mapped automatically */
     positionId?: number;
+    /** Department Mapping row filter; sent only when set. */
+    staffDepartmentMappingId?: number;
     departmentId: number;
     /** Station filter (0 = all). */
     stationId?: number;
@@ -185,6 +199,7 @@ export const getQAStaffList = async (
             name: params.name ?? "",
             employeeId: params.employeeId ?? "",
             staffDepartmentPositionId: params.staffDepartmentPositionId || params.positionId || 0,
+            ...(params.staffDepartmentMappingId ? { staffDepartmentMappingId: params.staffDepartmentMappingId } : {}),
             staffDepartmentPositionAmo145IdList: (params.staffDepartmentPositionAmo145IdList ?? []).filter((id) => id > 0),
             departmentId: params.departmentId ?? 0,
             stationId: params.stationId && params.stationId > 0 ? params.stationId : 0,
@@ -246,6 +261,8 @@ export interface UpsertStaffDocument {
 export interface UpsertAircraftLicense {
     id: number;
     aircraftEngineId: number;
+    /** Licence type (backend spells it "Licens"). Master and meaning not confirmed yet; sent back unchanged when the staff record has one. */
+    staffAircraftLicensTypeId?: number | null;
     isDelete: boolean;
 }
 
@@ -289,6 +306,16 @@ export interface UpsertStaffRequest {
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
     staffEmploymentStatusId: number | null;
+    /**
+     * Organisation parts the upsert API also accepts (added 2026-12-18). upsertStaff fills
+     * division, department, position and level from the staffDepartmentMappingId row so they
+     * always agree with it. underCLevelId is not sent: no mapping field holds it.
+     */
+    underCLevelId?: number | null;
+    staffDivisionId?: number | null;
+    staffDepartmentId?: number | null;
+    staffDepartmentPositionId?: number | null;
+    staffDepartmentPositionLevelId?: number | null;
     stationId: number | null;
     staffstypeid: number;
     jobTitle: string;
@@ -319,6 +346,21 @@ export const upsertedStaffId = (res: { responseData?: unknown } | null | undefin
 };
 
 /**
+ * Add the organisation ids of the request's Department Mapping row. Without a mapping, or when
+ * the mapping cannot be loaded, the request is sent as before (without those ids).
+ */
+export const withMappingOrgIds = async (data: UpsertStaffRequest): Promise<UpsertStaffRequest> => {
+    if (!data.staffDepartmentMappingId) return data;
+    try {
+        const mapping = (await getStaffDepartmentMappingById(data.staffDepartmentMappingId)).responseData;
+        return mapping ? { ...data, ...mappingOrgIds(mapping) } : data;
+    } catch (error) {
+        console.warn("Department mapping not loaded; saving staff without organisation ids", error);
+        return data;
+    }
+};
+
+/**
  * Create or update a staff member
  * POST /master/staff-management/upsert
  */
@@ -326,12 +368,40 @@ export const upsertStaff = async (
     data: UpsertStaffRequest
 ): Promise<UpsertStaffResponse> => {
     try {
-        const res = await axiosConfig.post("/master/staff-management/upsert", data);
+        const body = await withMappingOrgIds(data);
+        const res = await axiosConfig.post("/master/staff-management/upsert", body);
         return res.data as UpsertStaffResponse;
     } catch (error: any) {
         console.error("Error upserting staff:", error);
         throw new Error(
             error.response?.data?.error || error.response?.data?.message || "Failed to save staff"
+        );
+    }
+};
+
+export interface DeleteStaffRequest {
+    id: number;
+    userName: string;
+}
+
+export interface DeleteStaffResponse {
+    message: string;
+    responseData: unknown;
+    error: string;
+}
+
+/**
+ * Delete a staff member
+ * POST /master/staff-management/delete
+ */
+export const deleteStaff = async (data: DeleteStaffRequest): Promise<DeleteStaffResponse> => {
+    try {
+        const res = await axiosConfig.post("/master/staff-management/delete", data);
+        return res.data as DeleteStaffResponse;
+    } catch (error: any) {
+        console.error("Error deleting staff:", error);
+        throw new Error(
+            error.response?.data?.error || error.response?.data?.message || "Failed to delete staff"
         );
     }
 };
@@ -468,6 +538,8 @@ export interface StaffAircraftLicenseItem {
     id: number;
     staffId: number;
     aircraftEngineId: number;
+    /** Licence type (backend spells it "Licens"); master not confirmed yet. */
+    staffAircraftLicensTypeId?: number | null;
     aircraftEngineObj: AircraftEngineObj | null;
     isdelete: boolean;
     createddate: string;
@@ -633,6 +705,9 @@ export const buildStaffUpsertRequest = (
         .map((license) => ({
             id: license.id,
             aircraftEngineId: license.aircraftEngineId,
+            ...(license.staffAircraftLicensTypeId != null && {
+                staffAircraftLicensTypeId: license.staffAircraftLicensTypeId,
+            }),
             isDelete: license.isdelete,
         })),
     staffAmelLicenseList: (data.staffAmelLicenseList || [])

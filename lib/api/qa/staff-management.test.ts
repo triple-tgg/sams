@@ -9,6 +9,7 @@ vi.mock("@/lib/axios.config", () => ({ default: axiosMock }));
 
 import {
     buildStaffUpsertRequest,
+    deleteStaff,
     getQAStaffList,
     isAmo145Staff,
     resolveStaffAmo145,
@@ -122,6 +123,27 @@ describe("staff profile image API flow", () => {
     });
 });
 
+describe("deleteStaff", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it("posts id and userName to the delete endpoint", async () => {
+        const response = { message: "success", responseData: null, error: "" };
+        axiosMock.post.mockResolvedValueOnce({ data: response });
+
+        await expect(deleteStaff({ id: 163, userName: "navee" })).resolves.toEqual(response);
+        expect(axiosMock.post).toHaveBeenCalledWith("/master/staff-management/delete", { id: 163, userName: "navee" });
+    });
+
+    it("throws the API error message when the request fails", async () => {
+        axiosMock.post.mockRejectedValueOnce({ response: { data: { error: "Staff is in use" } } });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        await expect(deleteStaff({ id: 1, userName: "navee" })).rejects.toThrow("Staff is in use");
+    });
+});
+
 describe("staff education years", () => {
     it("formats start / end years, treating 0 and null as unknown", () => {
         expect(formatEducationYears(2017, 2021)).toBe("2017 – 2021");
@@ -219,5 +241,64 @@ describe("staff department mapping fields", () => {
             const staff = makeStaff({ ...none, staffDepartmentMappingId: 12 });
             expect(resolveStaffAmo145(staff, { id: 12, isAmo145: false } as never).isAmo145).toBe(false);
         });
+    });
+});
+
+// Fields added to the staff API on 2026-12-18 (staging Swagger)
+describe("staff API fields added 2026-12-18", () => {
+    const license = (over: Record<string, unknown> = {}) => ({
+        id: 5, staffId: 163, aircraftEngineId: 42, aircraftEngineObj: null, isdelete: false,
+        createddate: "2026-01-01", createdby: "system", updateddate: "2026-01-01", updatedby: "system", ...over,
+    });
+
+    it("sends the aircraft licence type back unchanged when the staff record has one", () => {
+        const payload = buildStaffUpsertRequest(makeStaff({ staffAircraftLicenseList: [license({ staffAircraftLicensTypeId: 2 })] }));
+        expect(payload.staffAircraftLicenseList).toEqual([{ id: 5, aircraftEngineId: 42, staffAircraftLicensTypeId: 2, isDelete: false }]);
+    });
+
+    it("leaves the licence type out when the staff record has none", () => {
+        const payload = buildStaffUpsertRequest(makeStaff({ staffAircraftLicenseList: [license({ staffAircraftLicensTypeId: null })] }));
+        expect(payload.staffAircraftLicenseList[0]).not.toHaveProperty("staffAircraftLicensTypeId");
+    });
+
+    it("leaves the organisation ids out of the built request; upsertStaff adds them", () => {
+        const payload = buildStaffUpsertRequest(makeStaff({ staffDepartmentMappingId: 12 }));
+        expect(payload.staffDepartmentMappingId).toBe(12);
+        for (const key of ["underCLevelId", "staffDivisionId", "staffDepartmentId", "staffDepartmentPositionId", "staffDepartmentPositionLevelId"]) {
+            expect(payload).not.toHaveProperty(key);
+        }
+    });
+
+    it("upsertStaff sends the organisation ids of the staff member's mapping", async () => {
+        axiosMock.get.mockReset().mockResolvedValueOnce({
+            data: { message: "success", error: "", responseData: { id: 12, positionId: "POS-012", isAmo145: false, staffUnitId: 1, staffDivisionId: 3, staffDepartmentId: 4, staffDepartmentPositionId: 5, staffDepartmentPositionLevelId: 6 } },
+        });
+        axiosMock.post.mockReset().mockResolvedValueOnce({ data: { message: "success" } });
+        await upsertStaff(buildStaffUpsertRequest(makeStaff({ staffDepartmentMappingId: 12 })));
+        expect(axiosMock.get).toHaveBeenCalledWith("/staffs/department-mappings/byid/12");
+        const body = axiosMock.post.mock.calls[0][1];
+        expect(body).toMatchObject({ staffDepartmentMappingId: 12, staffDivisionId: 3, staffDepartmentId: 4, staffDepartmentPositionId: 5, staffDepartmentPositionLevelId: 6 });
+        expect(body).not.toHaveProperty("underCLevelId");
+    });
+
+    it("upsertStaff saves without organisation ids when there is no mapping or it cannot be loaded", async () => {
+        axiosMock.get.mockReset().mockRejectedValueOnce(new Error("down"));
+        axiosMock.post.mockReset().mockResolvedValue({ data: { message: "success" } });
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        await upsertStaff(buildStaffUpsertRequest(makeStaff({ staffDepartmentMappingId: 12 })));
+        await upsertStaff(buildStaffUpsertRequest(makeStaff()));
+        expect(axiosMock.get).toHaveBeenCalledTimes(1);
+        for (const call of axiosMock.post.mock.calls) {
+            expect(call[1]).not.toHaveProperty("staffDepartmentId");
+        }
+    });
+
+    it("sends the Department Mapping list filter only when it is set", async () => {
+        const base = { name: "", employeeId: "", departmentId: 0, staffstypeId: [], isActive: true, sortBy: "", sortDirection: "", page: 1, perPage: 10 };
+        axiosMock.post.mockReset().mockResolvedValue({ data: {} });
+        await getQAStaffList(base);
+        await getQAStaffList({ ...base, staffDepartmentMappingId: 12 });
+        expect(axiosMock.post.mock.calls[0][1]).not.toHaveProperty("staffDepartmentMappingId");
+        expect(axiosMock.post.mock.calls[1][1].staffDepartmentMappingId).toBe(12);
     });
 });

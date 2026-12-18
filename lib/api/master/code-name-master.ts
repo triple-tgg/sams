@@ -2,7 +2,7 @@ import axiosConfig from "@/lib/axios.config";
 
 // ──────────────────────────────────────────────────────────────
 // Shared API for simple master tables that only hold code / name / description
-// (Staff Unit, Position Level, Position Level AMO145, Career Track, Job Grade, National Type, Employment Status).
+// (Staff Unit, Staff Division, Job Title, Position Level, Position Level AMO145, Career Track, Job Grade, National Type, Employment Status).
 // Each backend controller exposes the same four endpoints:
 //   GET  {base}/listdata · GET {base}/byid/{id} · POST {base}/upsert · POST {base}/delete
 // ──────────────────────────────────────────────────────────────
@@ -120,6 +120,10 @@ export function createCodeNameMasterApi(
 // ──────────────────────────────────────────────────────────────
 
 export const staffUnitApi = createCodeNameMasterApi("/master/staffUnits", "staff unit");
+
+export const staffDivisionApi = createCodeNameMasterApi("/master/staffDivisions", "staff division");
+
+export const staffJobTitleApi = createCodeNameMasterApi("/master/staffJobTitles", "job title");
 
 export const positionLevelApi = createCodeNameMasterApi(
   "/master/staffDepartmentPositionLevels",

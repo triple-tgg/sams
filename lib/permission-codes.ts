@@ -52,30 +52,14 @@ export const MENU = {
     MECH_STAFF: "MECH_STAFF",
     AIRCRAFT_TYPE_SUMMARY: "AIRCRAFT_TYPE_SUMMARY",
     MANPOWER_ANALYSIS: "MANPOWER_ANALYSIS",
-    // Roster Platform (documents/roster-platform/02-roster-changes.md)
-    ROSTER_TODAY: "ROSTER_TODAY",
-    ROSTER_MY_WORK: "ROSTER_MY_WORK",
-    ROSTER_SCHEDULE: "ROSTER_SCHEDULE",
-    ROSTER_AUTO_ROSTER: "ROSTER_AUTO_ROSTER",
-    ROSTER_PUBLISH: "ROSTER_PUBLISH",
-    ROSTER_REQUESTS: "ROSTER_REQUESTS",
-    ROSTER_QUALIFICATIONS: "ROSTER_QUALIFICATIONS",
-    ROSTER_REPORTS: "ROSTER_REPORTS",
-    ROSTER_AUDIT_LOG: "ROSTER_AUDIT_LOG",
-    ROSTER_SETTINGS: "ROSTER_SETTINGS",
-    ROSTER_ROLES: "ROSTER_ROLES",
-    // Roster Platform group rows (DB parents only): never check these codes directly
-    ROSTER_OVERVIEW: "ROSTER_OVERVIEW",
-    ROSTER_OPERATIONS: "ROSTER_OPERATIONS",
-    ROSTER_STAFF: "ROSTER_STAFF",
-    ROSTER_REPORTING: "ROSTER_REPORTING",
-    ROSTER_SETUP: "ROSTER_SETUP",
 
     // Master Data
     MASTER_DATA: "MASTER_DATA",
     MASTER_DATA_DEPARTMENT: "MASTER_DATA_DEPARTMENT",
     MASTER_DATA_DEPARTMENT_AMO145: "MASTER_DATA_DEPARTMENT_AMO145",
     MASTER_DATA_STAFF_UNIT: "MASTER_DATA_STAFF_UNIT",
+    MASTER_DATA_STAFF_DIVISION: "MASTER_DATA_STAFF_DIVISION",
+    MASTER_DATA_STAFF_JOB_TITLE: "MASTER_DATA_STAFF_JOB_TITLE",
     MASTER_DATA_POSITION_LEVEL: "MASTER_DATA_POSITION_LEVEL",
     MASTER_DATA_POSITION_LEVEL_AMO145: "MASTER_DATA_POSITION_LEVEL_AMO145",
     MASTER_DATA_AIRCRAFT_ENGINE: "MASTER_DATA_AIRCRAFT_ENGINE",
@@ -108,8 +92,11 @@ export type MenuCodeRef = string | readonly string[];
  * yet. Each falls back to the code the screen used before it got its own.
  * Once the DB is confirmed to have the first code, the fallback can be dropped.
  *
- * Empty since 2026-11-11: every screen's own code is registered in the DB.
  * Add an entry here (e.g. NEW_SCREEN: [MENU.NEW_SCREEN, MENU.OLD_SCREEN]) only
  * while a new code is waiting to be added to the DB.
  */
-export const MENU_REF = {} as const satisfies Record<string, readonly string[]>;
+export const MENU_REF = {
+    // Company tabs added 2026-12-18; until the DB has their rows they follow Company (Department)
+    MASTER_DATA_STAFF_DIVISION: [MENU.MASTER_DATA_STAFF_DIVISION, MENU.MASTER_DATA_DEPARTMENT],
+    MASTER_DATA_STAFF_JOB_TITLE: [MENU.MASTER_DATA_STAFF_JOB_TITLE, MENU.MASTER_DATA_DEPARTMENT],
+} as const satisfies Record<string, readonly string[]>;

@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import {
   positionLevelAmo145Api,
   positionLevelApi,
+  staffDivisionApi,
+  staffJobTitleApi,
   staffUnitApi,
 } from "@/lib/api/master/code-name-master";
 import { useCodeNameMasterList } from "@/lib/api/master/code-name-master.hooks";
@@ -33,6 +35,8 @@ const toOptions = (rows?: MasterRow[] | null): IdOption[] =>
 /** Loads every master list that a department mapping can link to. */
 export function useMappingOptions() {
   const units = useCodeNameMasterList(staffUnitApi);
+  const divisions = useCodeNameMasterList(staffDivisionApi);
+  const jobTitles = useCodeNameMasterList(staffJobTitleApi);
   const levels = useCodeNameMasterList(positionLevelApi);
   const amoLevels = useCodeNameMasterList(positionLevelAmo145Api);
   const departments = useStaffDepartments();
@@ -40,13 +44,15 @@ export function useMappingOptions() {
   const amoDepartments = useStaffDepartmentAmo145s();
   const amoPositions = useStaffDepartmentPositionAmo145s();
 
-  const queries = [units, levels, amoLevels, departments, positions, amoDepartments, amoPositions];
+  const queries = [units, divisions, jobTitles, levels, amoLevels, departments, positions, amoDepartments, amoPositions];
 
   return {
     isLoading: queries.some((q) => q.isLoading),
     isError: queries.some((q) => q.isError),
     refetch: () => queries.filter((q) => q.isError).forEach((q) => q.refetch()),
     units: useMemo(() => toOptions(units.data?.responseData), [units.data]),
+    divisions: useMemo(() => toOptions(divisions.data?.responseData), [divisions.data]),
+    jobTitles: useMemo(() => toOptions(jobTitles.data?.responseData), [jobTitles.data]),
     levels: useMemo(() => toOptions(levels.data?.responseData), [levels.data]),
     amoLevels: useMemo(() => toOptions(amoLevels.data?.responseData), [amoLevels.data]),
     departments: useMemo(() => toOptions(departments.data?.responseData), [departments.data]),

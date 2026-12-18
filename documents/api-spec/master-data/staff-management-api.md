@@ -170,6 +170,15 @@
 
 ### หมายเหตุ
 
+- **2026-12-18 (จาก Swagger staging):**
+  - `upsert` และ `migration/import-staff(-validate)` `staffInfo` รับ `underCLevelId`, `staffDivisionId`, `staffDepartmentId`, `staffDepartmentPositionId`, `staffDepartmentPositionLevelId` เพิ่ม (nullable) · `byid` / `listdata` ไม่ส่งกลับ
+  - frontend ส่ง `staffDivisionId`, `staffDepartmentId`, `staffDepartmentPositionId`, `staffDepartmentPositionLevelId` จากแถว Department Mapping เดียวกับ `staffDepartmentMappingId` เสมอ (ค่าจึงไม่ขัดกัน): `upsertStaff` โหลด mapping ด้วย `GET /staffs/department-mappings/byid/{id}` ก่อนบันทึก (โหลดไม่ได้ = บันทึกแบบเดิมโดยไม่ส่ง id เหล่านี้) · import ใช้ mapping ที่จับคู่จาก Company Position · ไม่มี mapping = ไม่ส่ง
+  - **`underCLevelId` ยังไม่ส่ง** เพราะ mapping ไม่มี field นี้ รอ backend บอกว่ามาจาก master ไหน
+  - import อ่านคอลัมน์ **End Working Date** (หรือ End Date) เป็น `endWorkingDate` · ช่องว่าง = ไม่ส่ง เพื่อไม่ล้างวันที่เดิมของพนักงานที่มีอยู่แล้ว
+  - mapping (`/staffs/department-mappings`) คืน `staffDivisionId`, `staffJobTitleId` เพิ่ม
+  - `staffAircraftLicenseList[].staffAircraftLicensTypeId` (สะกดตาม backend) มีทั้งใน `byid` และ `upsert` · `buildStaffUpsertRequest` ส่งค่าเดิมกลับเมื่อมี · ยังไม่มี UI ให้เลือก รอ backend ยืนยัน master
+  - `listdata` รับ filter `staffDepartmentMappingId` (frontend ส่งเมื่อมีค่า) และคืน `isUser`, `userId`, `stationId`, `stationObj`, `staffStationTransferList` เพิ่ม
+
 - **2026-12-15:** เพิ่ม **`staffEmploymentStatusId`** (id ของ master `/master/staffEmploymentStatuses`) ใน `listdata` / `byid` / `upsert` และ `Staffs-list` / `Staffs-byid` / `Staffs-upsert` · ส่ง `null` เมื่อไม่ได้เลือก · `buildStaffUpsertRequest` ส่งค่าเดิมเมื่อแก้ส่วนอื่น · `migration/import-staff(-validate)` `staffInfo` มี field นี้ด้วย
 
 - **2026-12-14:** `staffDepartmentPositionId`, `isDepartmentAmo145`, `staffDepartmentPositionAmo145Id` ถูกแทนด้วย **`staffDepartmentMappingId`** และเพิ่ม `staffNationalTypeId`, `staffCareerTrackId`, `staffJobGradeId` · ส่ง `null` เมื่อไม่ได้เลือก · `byid` ไม่มี `isDepartmentAmo145` แล้ว ให้ใช้ `isAmo145Staff` (listdata) หรือ `useStaffAmo145` (byid) · `migration/import-staff(-validate)` `staffInfo` ใช้ field ชุดเดียวกัน

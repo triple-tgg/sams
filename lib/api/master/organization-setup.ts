@@ -59,12 +59,16 @@ export const MAPPING_FIELDS = {
     position: "staffDepartmentPositionId",
     level: "staffDepartmentPositionLevelId",
     unit: "staffUnitId",
+    division: "staffDivisionId",
+    jobTitle: "staffJobTitleId",
   },
   amo145: {
     department: "staffDepartmentAmo145Id",
     position: "staffDepartmentPositionAmo145Id",
     level: "staffDepartmentPositionLevelAmo145Id",
     unit: null,
+    division: null,
+    jobTitle: null,
   },
 } as const satisfies Record<OrganizationKind, Record<string, keyof StaffDepartmentMapping | null>>;
 

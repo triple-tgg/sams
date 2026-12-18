@@ -2,15 +2,22 @@
 
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import { Award, Boxes, Briefcase, Building2, Info, Layers, Network, RefreshCw } from "lucide-react";
+import { Award, BadgeCheck, Boxes, Briefcase, Building2, GitBranch, Info, Layers, Network, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRouter, usePathname } from "@/i18n/routing";
-import { useMenuPermission } from "@/hooks/use-menu-permission";
-import { MENU, type MenuCode } from "@/lib/permission-codes";
+import { usePermissionIndex } from "@/hooks/use-menu-permission";
+import { getPermissionFlags } from "@/lib/permission-utils";
+import { MENU, MENU_REF, type MenuCodeRef } from "@/lib/permission-codes";
 import type { CodeNameMasterApi, CodeNameMasterItem } from "@/lib/api/master/code-name-master";
-import { positionLevelAmo145Api, positionLevelApi, staffUnitApi } from "@/lib/api/master/code-name-master";
+import {
+  positionLevelAmo145Api,
+  positionLevelApi,
+  staffDivisionApi,
+  staffJobTitleApi,
+  staffUnitApi,
+} from "@/lib/api/master/code-name-master";
 import {
   amo145DepartmentApi,
   amo145PositionApi,
@@ -24,12 +31,12 @@ import { useStaffDepartmentMappings } from "@/lib/api/master/staff-department-ma
 import CodeNameMasterPage from "../CodeNameMasterPage";
 import DepartmentsPanel from "./DepartmentsPanel";
 
-export type OrganizationTab = "departments" | "positions" | "levels" | "units";
+export type OrganizationTab = "departments" | "positions" | "jobTitles" | "levels" | "units" | "divisions";
 
 type MasterTab = {
   tab: Exclude<OrganizationTab, "departments">;
   label: string;
-  menuCode: MenuCode;
+  menuCode: MenuCodeRef;
   api: CodeNameMasterApi;
   entityLabel: string;
   title: string;
@@ -41,7 +48,7 @@ type MasterTab = {
 type Config = {
   title: string;
   subtitle: string;
-  departmentCode: MenuCode;
+  departmentCode: MenuCodeRef;
   departmentApi: CodeNameMasterApi;
   tabs: MasterTab[];
 };
@@ -49,7 +56,8 @@ type Config = {
 const CONFIG: Record<OrganizationKind, Config> = {
   company: {
     title: "Company Organization",
-    subtitle: "Departments, positions, levels and units of the company. Put them together in the Organization Chart.",
+    subtitle:
+      "Departments, positions, job titles, levels, units and divisions of the company. Put them together in the Organization Chart.",
     departmentCode: MENU.MASTER_DATA_DEPARTMENT,
     departmentApi: companyDepartmentApi,
     tabs: [
@@ -60,9 +68,20 @@ const CONFIG: Record<OrganizationKind, Config> = {
         api: companyPositionApi,
         entityLabel: "Position",
         title: "Positions",
-        subtitle: "Job titles of the company. The Organization Chart places them in departments.",
+        subtitle: "Positions of the company. The Organization Chart places them in departments.",
         icon: Briefcase,
         field: "position",
+      },
+      {
+        tab: "jobTitles",
+        label: "Job Titles",
+        menuCode: MENU_REF.MASTER_DATA_STAFF_JOB_TITLE,
+        api: staffJobTitleApi,
+        entityLabel: "Job Title",
+        title: "Job Titles",
+        subtitle: "Names shown on documents and staff cards. A Position ID can show a job title that differs from its position.",
+        icon: BadgeCheck,
+        field: "jobTitle",
       },
       {
         tab: "levels",
@@ -82,9 +101,20 @@ const CONFIG: Record<OrganizationKind, Config> = {
         api: staffUnitApi,
         entityLabel: "Staff Unit",
         title: "Staff Units",
-        subtitle: "Business units above departments, e.g. CTO.",
+        subtitle: "Business units at the top of the company, e.g. CTO. A unit holds divisions.",
         icon: Boxes,
         field: "unit",
+      },
+      {
+        tab: "divisions",
+        label: "Divisions",
+        menuCode: MENU_REF.MASTER_DATA_STAFF_DIVISION,
+        api: staffDivisionApi,
+        entityLabel: "Division",
+        title: "Divisions",
+        subtitle: "Groups of departments inside a unit (Unit › Division › Department).",
+        icon: GitBranch,
+        field: "division",
       },
     ],
   },
@@ -134,17 +164,12 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
   const searchParams = useSearchParams();
   const fields = MAPPING_FIELDS[kind];
 
-  const departmentPerm = useMenuPermission(config.departmentCode);
-  const levelPerm = useMenuPermission(config.tabs.find((t) => t.tab === "levels")!.menuCode);
-  const unitTab = config.tabs.find((t) => t.tab === "units");
-  const unitPerm = useMenuPermission(unitTab?.menuCode ?? config.departmentCode);
-
-  const canView = (tab: OrganizationTab) =>
-    tab === "departments" || tab === "positions"
-      ? departmentPerm.canView
-      : tab === "levels"
-        ? levelPerm.canView
-        : !!unitTab && unitPerm.canView;
+  // Each tab is guarded by its own code (Departments by the page's code)
+  const permissionIndex = usePermissionIndex();
+  const canView = (tab: OrganizationTab) => {
+    const code = tab === "departments" ? config.departmentCode : config.tabs.find((t) => t.tab === tab)?.menuCode;
+    return !!code && getPermissionFlags(permissionIndex, code).canView;
+  };
 
   const tabs: OrganizationTab[] = (["departments", ...config.tabs.map((t) => t.tab)] as OrganizationTab[]).filter(
     canView
@@ -158,15 +183,20 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
   const { data: mappingData, isLoading: mappingsLoading, refetch: refetchMappings, isFetching } =
     useStaffDepartmentMappings();
   const mappings = mappingData?.responseData;
-  const counts = useMemo(
-    () => ({
-      department: countMappingsBy(mappings, fields.department),
-      position: countMappingsBy(mappings, fields.position),
-      level: countMappingsBy(mappings, fields.level),
-      unit: fields.unit ? countMappingsBy(mappings, fields.unit) : new Map<number, number>(),
-    }),
-    [mappings, fields]
-  );
+  const counts = useMemo(() => {
+    const by = (field: keyof typeof fields) => {
+      const key = fields[field];
+      return key ? countMappingsBy(mappings, key) : new Map<number, number>();
+    };
+    return {
+      department: by("department"),
+      position: by("position"),
+      level: by("level"),
+      unit: by("unit"),
+      division: by("division"),
+      jobTitle: by("jobTitle"),
+    };
+  }, [mappings, fields]);
 
   const openChart = (field: string, item: CodeNameMasterItem) =>
     router.push(
@@ -212,8 +242,8 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
             <div className="mb-4 flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
               <Info className="h-4 w-4 text-primary shrink-0 mt-px" />
               <span>
-                Each list here is a master. Which position belongs to which department, its level and unit are set
-                per Position ID in the{" "}
+                Each list here is a master. Which position belongs to which department, its level, job title, unit
+                and division are set per Position ID in the{" "}
                 <button type="button" className="text-primary hover:underline" onClick={() => router.push(CHART_PATH)}>
                   Organization Chart
                 </button>

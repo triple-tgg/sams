@@ -11,6 +11,7 @@ import {
 const row = (id: number, item: Partial<StaffDepartmentMapping>, names: Partial<OrgChartRow> = {}): OrgChartRow => ({
   item: { id, positionId: `P-${id}`, isAmo145: false, ...item } as StaffDepartmentMapping,
   unit: "",
+  division: "",
   department: "",
   position: "",
   level: "",
@@ -42,6 +43,19 @@ describe("buildCompanyChart", () => {
     expect(shape(units)).toBe("U1(D9),U2(D9)");
     expect(units[0].children[0].rows.map((r) => r.item.id)).toEqual([1, 3]);
     expect(new Set(expandableKeys(units)).size).toBe(2);
+  });
+
+  it("puts departments under their division, and keeps those without one under the unit", () => {
+    const units = buildCompanyChart([
+      row(1, { staffUnitId: 1, staffDivisionId: 5, staffDepartmentId: 9 }, { unit: "U1", division: "V5", department: "D9" }),
+      row(2, { staffUnitId: 1, staffDivisionId: null, staffDepartmentId: 8 }, { unit: "U1", department: "D8" }),
+      row(3, { staffUnitId: 1, staffDivisionId: 5, staffDepartmentId: 7 }, { unit: "U1", division: "V5", department: "D7" }),
+      row(4, { staffUnitId: 1, staffDivisionId: null, staffDepartmentId: 9 }, { unit: "U1", department: "D9" }),
+    ]);
+    expect(shape(units)).toBe("U1(V5(D9,D7),D8,D9)");
+    expect(units[0].children[0].subtitle).toBe("Division");
+    expect(units[0].children[0].rows).toHaveLength(0);
+    expect(new Set(expandableKeys(units)).size).toBe(4);
   });
 
   it("keeps mappings without a unit or department", () => {
