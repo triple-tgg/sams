@@ -2,10 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/axios.config", () => ({ default: {} }));
 
-import { toMappingUpsertRequest, type StaffDepartmentMappingFormValues } from "./staff-department-mapping";
+import {
+  defaultDisplayPosition,
+  toMappingUpsertRequest,
+  toPositionMappingOptions,
+  type StaffDepartmentMapping,
+  type StaffDepartmentMappingFormValues,
+} from "./staff-department-mapping";
 
 const values: StaffDepartmentMappingFormValues = {
   positionId: "  P-001 ",
+  displayPosition: " Aircraft Mechanic Manager ",
   staffUnitId: 1,
   staffDivisionId: 10,
   staffDepartmentId: 2,
@@ -21,13 +28,19 @@ const values: StaffDepartmentMappingFormValues = {
 
 describe("toMappingUpsertRequest", () => {
   it("trims the Position ID and keeps every link when AMO145 is on", () => {
-    expect(toMappingUpsertRequest(9, values)).toEqual({ ...values, id: 9, positionId: "P-001" });
+    expect(toMappingUpsertRequest(9, values)).toEqual({
+      ...values,
+      id: 9,
+      positionId: "P-001",
+      displayPosition: "Aircraft Mechanic Manager",
+    });
   });
 
   it("clears only the AMO145 links when AMO145 is off, keeping division and job title", () => {
     expect(toMappingUpsertRequest(0, { ...values, isAmo145: false })).toEqual({
       id: 0,
       positionId: "P-001",
+      displayPosition: "Aircraft Mechanic Manager",
       staffUnitId: 1,
       staffDivisionId: 10,
       staffDepartmentId: 2,
@@ -40,5 +53,33 @@ describe("toMappingUpsertRequest", () => {
       staffDepartmentPositionLevelAmo145Id: null,
       staffDepartmentPositionAmo145IdReportTo: null,
     });
+  });
+});
+
+describe("displayPosition", () => {
+  it("sends null when Position Display is blank", () => {
+    expect(toMappingUpsertRequest(0, { ...values, displayPosition: "  " }).displayPosition).toBeNull();
+  });
+
+  it("defaults to Job Title then Position Level, skipping a missing part", () => {
+    expect(defaultDisplayPosition("Aircraft Mechanic", "Manager")).toBe("Aircraft Mechanic Manager");
+    expect(defaultDisplayPosition("Aircraft Mechanic", "")).toBe("Aircraft Mechanic");
+    expect(defaultDisplayPosition(null, " Manager ")).toBe("Manager");
+    expect(defaultDisplayPosition(undefined, undefined)).toBe("");
+  });
+});
+
+describe("toPositionMappingOptions", () => {
+  const ref = (name: string) => ({ id: 1, code: null, name });
+  const mapping = (extra: Partial<StaffDepartmentMapping>) =>
+    ({ id: 1, positionId: "POS-001", isAmo145: false, ...extra }) as StaffDepartmentMapping;
+
+  it("names the position by Position Display, then by the Position master", () => {
+    const [withDisplay, withoutDisplay] = toPositionMappingOptions([
+      mapping({ displayPosition: "Aircraft Mechanic Manager", staffDepartmentPositionObj: ref("Mechanic") }),
+      mapping({ displayPosition: " ", staffDepartmentPositionObj: ref("Mechanic") }),
+    ]);
+    expect(withDisplay.positionName).toBe("Aircraft Mechanic Manager");
+    expect(withoutDisplay.positionName).toBe("Mechanic");
   });
 });

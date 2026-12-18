@@ -7,10 +7,11 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import type {
-  StaffDepartmentMapping,
-  StaffDepartmentMappingFormValues,
-  StaffDepartmentMappingIds,
+import {
+  defaultDisplayPosition,
+  type StaffDepartmentMapping,
+  type StaffDepartmentMappingFormValues,
+  type StaffDepartmentMappingIds,
 } from "@/lib/api/master/staff-department-mapping";
 import { formatDateTime } from "../../_components/CodeNameMasterFormDialog";
 import OptionCombobox, { type IdOption } from "./OptionCombobox";
@@ -28,9 +29,11 @@ type Props = {
 
 const initialValues = (item?: StaffDepartmentMapping | null): StaffDepartmentMappingFormValues => ({
   positionId: item?.positionId ?? "",
+  displayPosition: item?.displayPosition ?? "",
   staffUnitId: item?.staffUnitId ?? null,
   staffDivisionId: item?.staffDivisionId ?? null,
   staffDepartmentId: item?.staffDepartmentId ?? null,
+  // No longer on the form: an existing mapping keeps the Position it was saved with
   staffDepartmentPositionId: item?.staffDepartmentPositionId ?? null,
   staffDepartmentPositionLevelId: item?.staffDepartmentPositionLevelId ?? null,
   staffJobTitleId: item?.staffJobTitleId ?? null,
@@ -45,12 +48,33 @@ const initialValues = (item?: StaffDepartmentMapping | null): StaffDepartmentMap
 const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onSubmit }: Props) => {
   const [values, setValues] = useState(() => initialValues(item));
   const [touched, setTouched] = useState(false);
+  // Position Display follows Job Title + Position Level until the user types their own text.
+  // An empty field (new mapping, or one saved without it) follows again.
+  const [displayFollows, setDisplayFollows] = useState(() => !item?.displayPosition?.trim());
 
   const isView = mode === "view";
   const disabled = isView || isSaving;
   const positionIdError = values.positionId.trim() ? "" : "Position ID is required";
 
   const patch = (next: Partial<StaffDepartmentMappingFormValues>) => setValues((v) => ({ ...v, ...next }));
+
+  const nameOf = (list: IdOption[], id: number | null) =>
+    id === null ? "" : (list.find((o) => o.id === id)?.label ?? "");
+
+  /** Job Title or Position Level changed: refill Position Display unless the user wrote their own */
+  const patchDisplaySource = (
+    next: Partial<Pick<StaffDepartmentMappingFormValues, "staffJobTitleId" | "staffDepartmentPositionLevelId">>
+  ) => {
+    if (!displayFollows) return patch(next);
+    const merged = { ...values, ...next };
+    patch({
+      ...next,
+      displayPosition: defaultDisplayPosition(
+        nameOf(options.jobTitles, merged.staffJobTitleId),
+        nameOf(options.levels, merged.staffDepartmentPositionLevelId)
+      ),
+    });
+  };
 
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -86,7 +110,7 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
   const subtitle =
     mode === "view"
       ? "Where this position sits in the Organization Chart."
-      : "Link a Position ID to its unit, division, department, position, job title and level.";
+      : "Link a Position ID to its unit, division, department, job title and level.";
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex max-h-[80vh] flex-col">
@@ -117,14 +141,34 @@ const MappingFormDialog = ({ mode, item, options, isSaving = false, onClose, onS
           {field("staffUnitId", "Unit", options.units, item?.staffUnitObj)}
           {field("staffDivisionId", "Division", options.divisions, item?.staffDivisionObj)}
           {field("staffDepartmentId", "Department", options.departments, item?.staffDepartmentObj)}
-          {field("staffDepartmentPositionId", "Position", options.positions, item?.staffDepartmentPositionObj)}
-          {field("staffJobTitleId", "Job Title", options.jobTitles, item?.staffJobTitleObj)}
+          {field("staffJobTitleId", "Job Title", options.jobTitles, item?.staffJobTitleObj, (value) =>
+            patchDisplaySource({ staffJobTitleId: value })
+          )}
           {field(
             "staffDepartmentPositionLevelId",
             "Position Level",
             options.levels,
-            item?.staffDepartmentPositionLevelObj
+            item?.staffDepartmentPositionLevelObj,
+            (value) => patchDisplaySource({ staffDepartmentPositionLevelId: value })
           )}
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="mapping-display-position">Position Display</Label>
+            <Input
+              id="mapping-display-position"
+              value={values.displayPosition ?? ""}
+              onChange={(e) => {
+                setDisplayFollows(!e.target.value.trim());
+                patch({ displayPosition: e.target.value });
+              }}
+              placeholder={isView ? "-" : "Job Title + Position Level"}
+              disabled={disabled}
+            />
+            {!isView && (
+              <p className="text-xs text-muted-foreground">
+                Filled from Job Title and Position Level. Type to use your own name.
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="rounded-md border">

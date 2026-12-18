@@ -36,6 +36,8 @@ export interface StaffDepartmentMappingIds {
 export interface StaffDepartmentMapping extends StaffDepartmentMappingIds {
   id: number;
   positionId: string | null;
+  /** Position name shown for this Position ID. Defaults to Job Title + Position Level. */
+  displayPosition?: string | null;
   isAmo145: boolean;
   isdelete?: boolean | null;
   createddate?: string | null;
@@ -78,6 +80,7 @@ export function mappingOrgIds(mapping: StaffDepartmentMapping): StaffOrgIds {
 export interface StaffDepartmentMappingUpsertRequest extends StaffDepartmentMappingIds {
   id: number; // 0 = add, existing id = update
   positionId: string;
+  displayPosition: string | null;
   isAmo145: boolean;
 }
 
@@ -95,6 +98,14 @@ export interface StaffDepartmentMappingResponse {
 
 export type StaffDepartmentMappingFormValues = Omit<StaffDepartmentMappingUpsertRequest, "id">;
 
+/** Default Position Display: "<Job Title> <Position Level>", either part may be missing. */
+export function defaultDisplayPosition(jobTitle?: string | null, level?: string | null): string {
+  return [jobTitle, level]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** Build the upsert body. The AMO145 links are cleared when AMO145 is off. */
 export function toMappingUpsertRequest(
   id: number,
@@ -104,6 +115,7 @@ export function toMappingUpsertRequest(
   return {
     id,
     positionId: values.positionId.trim(),
+    displayPosition: values.displayPosition?.trim() || null,
     staffUnitId: values.staffUnitId,
     staffDivisionId: values.staffDivisionId,
     staffDepartmentId: values.staffDepartmentId,
@@ -138,7 +150,8 @@ export function toPositionMappingOptions(rows?: StaffDepartmentMapping[] | null)
     .filter((m) => m.isdelete !== true)
     .map((mapping) => {
       const positionId = mapping.positionId?.trim() ?? "";
-      const positionName = mappingRefName(mapping.staffDepartmentPositionObj);
+      const positionName =
+        mapping.displayPosition?.trim() || mappingRefName(mapping.staffDepartmentPositionObj);
       const level = mappingRefName(mapping.staffDepartmentPositionLevelObj);
       return {
         id: mapping.id,

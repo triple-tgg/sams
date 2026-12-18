@@ -147,7 +147,10 @@ const StaffDepartmentMappingContent = () => {
           division: linkedName(m.staffDivisionId, m.staffDivisionObj, divisions),
           jobTitle: linkedName(m.staffJobTitleId, m.staffJobTitleObj, jobTitles),
           department: linkedName(m.staffDepartmentId, m.staffDepartmentObj, departments),
-          position: linkedName(m.staffDepartmentPositionId, m.staffDepartmentPositionObj, positions),
+          // Position Display first; mappings saved before it existed fall back to the Position master
+          position:
+            m.displayPosition?.trim() ||
+            linkedName(m.staffDepartmentPositionId, m.staffDepartmentPositionObj, positions),
           level: linkedName(m.staffDepartmentPositionLevelId, m.staffDepartmentPositionLevelObj, levels),
           amoDepartment: linkedName(m.staffDepartmentAmo145Id, m.staffDepartmentAmo145Obj, amoDepartments),
           amoPosition: linkedName(

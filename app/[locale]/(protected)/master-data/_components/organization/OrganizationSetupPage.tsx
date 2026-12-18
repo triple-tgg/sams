@@ -43,6 +43,8 @@ type MasterTab = {
   subtitle: string;
   icon: typeof Briefcase;
   field: keyof typeof MAPPING_FIELDS.company;
+  /** Kept in the config but not shown as a tab */
+  hidden?: boolean;
 };
 
 type Config = {
@@ -57,13 +59,15 @@ const CONFIG: Record<OrganizationKind, Config> = {
   company: {
     title: "Company Organization",
     subtitle:
-      "Departments, positions, job titles, levels, units and divisions of the company. Put them together in the Organization Chart.",
+      "Departments, job titles, levels, units and divisions of the company. Put them together in the Organization Chart.",
     departmentCode: MENU.MASTER_DATA_DEPARTMENT,
     departmentApi: companyDepartmentApi,
     tabs: [
       {
         tab: "positions",
         label: "Positions",
+        // Hidden for now: the mapping form no longer picks a Position (Job Title + Position Display instead)
+        hidden: true,
         menuCode: MENU.MASTER_DATA_DEPARTMENT,
         api: companyPositionApi,
         entityLabel: "Position",
@@ -171,9 +175,9 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
     return !!code && getPermissionFlags(permissionIndex, code).canView;
   };
 
-  const tabs: OrganizationTab[] = (["departments", ...config.tabs.map((t) => t.tab)] as OrganizationTab[]).filter(
-    canView
-  );
+  const tabs: OrganizationTab[] = (
+    ["departments", ...config.tabs.filter((t) => !t.hidden).map((t) => t.tab)] as OrganizationTab[]
+  ).filter(canView);
   const requested = searchParams.get("tab") as OrganizationTab | null;
   const active: OrganizationTab | undefined = requested && tabs.includes(requested) ? requested : tabs[0];
 
