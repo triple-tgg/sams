@@ -56,27 +56,6 @@ export interface StaffDepartmentMapping extends StaffDepartmentMappingIds {
   staffJobTitleObj?: MappingRef | null;
 }
 
-/** Organisation ids the staff upsert / import take next to staffDepartmentMappingId. */
-export interface StaffOrgIds {
-  staffDivisionId: number | null;
-  staffDepartmentId: number | null;
-  staffDepartmentPositionId: number | null;
-  staffDepartmentPositionLevelId: number | null;
-}
-
-/**
- * The organisation ids of one mapping row, so a staff record always sends ids that agree
- * with its staffDepartmentMappingId. underCLevelId is left out: no mapping field holds it.
- */
-export function mappingOrgIds(mapping: StaffDepartmentMapping): StaffOrgIds {
-  return {
-    staffDivisionId: mapping.staffDivisionId ?? null,
-    staffDepartmentId: mapping.staffDepartmentId ?? null,
-    staffDepartmentPositionId: mapping.staffDepartmentPositionId ?? null,
-    staffDepartmentPositionLevelId: mapping.staffDepartmentPositionLevelId ?? null,
-  };
-}
-
 export interface StaffDepartmentMappingUpsertRequest extends StaffDepartmentMappingIds {
   id: number; // 0 = add, existing id = update
   positionId: string;

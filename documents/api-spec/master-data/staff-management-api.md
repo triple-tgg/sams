@@ -170,10 +170,10 @@
 
 ### หมายเหตุ
 
+- **2026-12-19 (จาก Swagger staging):** backend เอา `underCLevelId`, `staffDivisionId`, `staffDepartmentId`, `staffDepartmentPositionId`, `staffDepartmentPositionLevelId` ออกจาก `ReqStaffUpsert`, `MigStaffInfo` และ `Staff` แล้ว · ตำแหน่งในองค์กรของพนักงานมาจาก **`staffDepartmentMappingId`** อย่างเดียว · frontend เลิกส่ง 5 field นี้ และ `upsertStaff` ไม่โหลด mapping ก่อนบันทึกอีก · endpoint อื่นในชุด staff ไม่เปลี่ยน
+
 - **2026-12-18 (จาก Swagger staging):**
-  - `upsert` และ `migration/import-staff(-validate)` `staffInfo` รับ `underCLevelId`, `staffDivisionId`, `staffDepartmentId`, `staffDepartmentPositionId`, `staffDepartmentPositionLevelId` เพิ่ม (nullable) · `byid` / `listdata` ไม่ส่งกลับ
-  - frontend ส่ง `staffDivisionId`, `staffDepartmentId`, `staffDepartmentPositionId`, `staffDepartmentPositionLevelId` จากแถว Department Mapping เดียวกับ `staffDepartmentMappingId` เสมอ (ค่าจึงไม่ขัดกัน): `upsertStaff` โหลด mapping ด้วย `GET /staffs/department-mappings/byid/{id}` ก่อนบันทึก (โหลดไม่ได้ = บันทึกแบบเดิมโดยไม่ส่ง id เหล่านี้) · import ใช้ mapping ที่จับคู่จาก Company Position · ไม่มี mapping = ไม่ส่ง
-  - **`underCLevelId` ยังไม่ส่ง** เพราะ mapping ไม่มี field นี้ รอ backend บอกว่ามาจาก master ไหน
+  - ~~`upsert` และ `migration/import-staff(-validate)` `staffInfo` รับ org ids 5 ตัว~~ (เอาออกแล้ว 2026-12-19 ดูด้านบน)
   - import อ่านคอลัมน์ **End Working Date** (หรือ End Date) เป็น `endWorkingDate` · ช่องว่าง = ไม่ส่ง เพื่อไม่ล้างวันที่เดิมของพนักงานที่มีอยู่แล้ว
   - mapping (`/staffs/department-mappings`) คืน `staffDivisionId`, `staffJobTitleId` เพิ่ม
   - `staffAircraftLicenseList[].staffAircraftLicensTypeId` (สะกดตาม backend) มีทั้งใน `byid` และ `upsert` · `buildStaffUpsertRequest` ส่งค่าเดิมกลับเมื่อมี · ยังไม่มี UI ให้เลือก รอ backend ยืนยัน master

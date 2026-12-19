@@ -1,7 +1,5 @@
 import type { StaffDepartmentAmo145, StaffDepartmentPositionAmo145 } from "@/lib/api/master/organization-amo145";
 import {
-    getStaffDepartmentMappingById,
-    mappingOrgIds,
     mappingRefName,
     type StaffDepartmentMapping,
 } from "@/lib/api/master/staff-department-mapping";
@@ -306,16 +304,6 @@ export interface UpsertStaffRequest {
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
     staffEmploymentStatusId: number | null;
-    /**
-     * Organisation parts the upsert API also accepts (added 2026-12-18). upsertStaff fills
-     * division, department, position and level from the staffDepartmentMappingId row so they
-     * always agree with it. underCLevelId is not sent: no mapping field holds it.
-     */
-    underCLevelId?: number | null;
-    staffDivisionId?: number | null;
-    staffDepartmentId?: number | null;
-    staffDepartmentPositionId?: number | null;
-    staffDepartmentPositionLevelId?: number | null;
     stationId: number | null;
     staffstypeid: number;
     jobTitle: string;
@@ -346,21 +334,6 @@ export const upsertedStaffId = (res: { responseData?: unknown } | null | undefin
 };
 
 /**
- * Add the organisation ids of the request's Department Mapping row. Without a mapping, or when
- * the mapping cannot be loaded, the request is sent as before (without those ids).
- */
-export const withMappingOrgIds = async (data: UpsertStaffRequest): Promise<UpsertStaffRequest> => {
-    if (!data.staffDepartmentMappingId) return data;
-    try {
-        const mapping = (await getStaffDepartmentMappingById(data.staffDepartmentMappingId)).responseData;
-        return mapping ? { ...data, ...mappingOrgIds(mapping) } : data;
-    } catch (error) {
-        console.warn("Department mapping not loaded; saving staff without organisation ids", error);
-        return data;
-    }
-};
-
-/**
  * Create or update a staff member
  * POST /master/staff-management/upsert
  */
@@ -368,8 +341,7 @@ export const upsertStaff = async (
     data: UpsertStaffRequest
 ): Promise<UpsertStaffResponse> => {
     try {
-        const body = await withMappingOrgIds(data);
-        const res = await axiosConfig.post("/master/staff-management/upsert", body);
+        const res = await axiosConfig.post("/master/staff-management/upsert", data);
         return res.data as UpsertStaffResponse;
     } catch (error: any) {
         console.error("Error upserting staff:", error);
