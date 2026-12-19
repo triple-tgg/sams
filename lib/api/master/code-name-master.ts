@@ -2,7 +2,7 @@ import axiosConfig from "@/lib/axios.config";
 
 // ──────────────────────────────────────────────────────────────
 // Shared API for simple master tables that only hold code / name / description
-// (Staff Unit, Staff Division, Job Title, Position Level, Position Level AMO145, Career Track, Job Grade, National Type, Employment Status).
+// (Staff Unit, Staff Division, Job Title, Position Level, Position Level AMO145, Career Track, Job Grade, National Type, Employment Status, Leave Type).
 // Each backend controller exposes the same four endpoints:
 //   GET  {base}/listdata · GET {base}/byid/{id} · POST {base}/upsert · POST {base}/delete
 // ──────────────────────────────────────────────────────────────
@@ -146,3 +146,34 @@ export const jobGradeApi = createCodeNameMasterApi("/master/staffJobGrades", "jo
 export const nationalTypeApi = createCodeNameMasterApi("/master/staffNationalTypes", "national type");
 
 export const employmentStatusApi = createCodeNameMasterApi("/master/staffEmploymentStatuses", "employment status");
+
+/** Upsert body plus the isActive flag that some masters also store */
+type WithActive = CodeNameMasterUpsertRequest & { isActive: boolean };
+
+/**
+ * Wrap a master whose upsert also takes `isActive`, so a save from the code / name form
+ * keeps the flag: a new row is active, an edited row keeps the value it has in the API.
+ */
+export function keepIsActive(
+  api: CodeNameMasterApi,
+  readActive: (id: number) => Promise<boolean | null | undefined> = async (id) =>
+    ((await api.getById(id)).responseData as { isActive?: boolean } | null)?.isActive
+): CodeNameMasterApi {
+  return {
+    ...api,
+    upsert: async (data) => {
+      const isActive = data.id > 0 ? ((await readActive(data.id)) ?? true) : true;
+      return api.upsert({ ...data, isActive } as WithActive);
+    },
+  };
+}
+
+/** Leave types (ANNUAL, SICK, PERSONAL…). By id is /{id}, not /byid/{id}. */
+export const staffLeaveTypeApi = keepIsActive(
+  createCodeNameMasterApi("/master/staffLeaveTypes", "leave type", {
+    list: "/master/staffLeaveTypes/listdata",
+    byId: (id) => `/master/staffLeaveTypes/${id}`,
+    upsert: "/master/staffLeaveTypes/upsert",
+    remove: "/master/staffLeaveTypes/delete",
+  })
+);

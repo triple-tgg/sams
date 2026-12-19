@@ -59,6 +59,8 @@
 | HR · Employee Income | `MENU.HR_STAFF_INCOME` | ✅ | ✅ | ✅ |
 | HR · Document Verification | `MENU.HR_DOCUMENT_VERIFICATION` | ✅ | ✅ | ✅ |
 | HR · Workload | `MENU.HR_WORKLOAD` | ✅ | ⚪ | ✅ |
+| HR · Shift Schedule (`/hr/shift-schedule`) | `MENU_REF.HR_SHIFT_SCHEDULE` = `[HR_SHIFT_SCHEDULE, HR_STAFF]` (⚠️ ยังไม่มีใน DB: ระหว่างนี้ใช้สิทธิ์ Staff List) | ✅ | ✅ | ✅ |
+| HR · Leave (`/hr/leave`) | `MENU_REF.HR_LEAVE` = `[HR_LEAVE, HR_STAFF]` (⚠️ ยังไม่มีใน DB: ระหว่างนี้ใช้สิทธิ์ Staff List) | ✅ | ✅ | ✅ |
 | Roster · Flight Roster | `MENU.FLIGHT_ROSTER` | ✅ | ✅ | ✅ |
 | Roster · Certifying Staff / Mech Staff / A/C Type Summary | `MENU.CERTIFYING_STAFF` / `MECH_STAFF` / `AIRCRAFT_TYPE_SUMMARY` | ✅ | ⚪ | ✅ |
 | Roster · Manpower Planning | `MENU.MANPOWER_ANALYSIS` | ✅ | ✅ | ✅ |
@@ -83,6 +85,8 @@
 | MD · HR › Job Grade (`/master-data/job-grade`) | `MENU.MASTER_DATA_JOB_GRADE` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
 | MD · HR › National Type (`/master-data/national-type`) | `MENU.MASTER_DATA_NATIONAL_TYPE` (เพิ่มใน DB staging แล้ว 2026-12-14) | ✅ | ✅ | ✅ |
 | MD · HR › Employment Status (`/master-data/employment-status`) | `MENU.MASTER_DATA_EMPLOYMENT_STATUS` (เพิ่มใน DB staging แล้ว 2026-12-15: id 74, parentId 70, sortOrder 955 · ให้สิทธิ์ admin และ HR ครบ) | ✅ | ✅ | ✅ |
+| MD · HR › Time Tables (`/master-data/time-table`) | `MENU_REF.MASTER_DATA_TIME_TABLE` = `[MASTER_DATA_TIME_TABLE, MASTER_DATA_EMPLOYMENT_STATUS]` (⚠️ ยังไม่มีใน DB) | ✅ | ✅ | ✅ |
+| MD · HR › Leave Types (`/master-data/leave-type`) | `MENU_REF.MASTER_DATA_LEAVE_TYPE` = `[MASTER_DATA_LEAVE_TYPE, MASTER_DATA_EMPLOYMENT_STATUS]` (⚠️ ยังไม่มีใน DB) | ✅ | ✅ | ✅ |
 
 **ตัวเลขรวม (45 แถว):** ✅ 45 · ⚪ 0 · 🟡 0 · ❌ 0 — Department Mapping และกลุ่ม HR เพิ่มใน DB staging แล้ว, production ยังไม่ได้เพิ่ม · ไม่มี fallback
 
@@ -196,6 +200,12 @@
 | Detail: Print / PDF | `[id]/page.tsx` | canExport | ✅ |
 | Employee Income: Add Rule / Edit / Delete | `P/hr/employee-income/page.tsx` | HR_STAFF_INCOME | ✅ |
 | Document Verification: Approve / Reject (row menu + preview) | `P/hr/document-verification/page.tsx` | HR_DOCUMENT_VERIFICATION canEdit | ✅ |
+| Shift Schedule: Assign Shift (header) / คลิกช่องว่างในตาราง | `P/hr/shift-schedule/page.tsx`, `ShiftAssignDialog.tsx` | HR_SHIFT_SCHEDULE canCreate (ช่องว่างกดไม่ได้ถ้าไม่มีสิทธิ์ · handler เช็คซ้ำ · ถ้าวันนั้นมีกะอยู่แล้วจะแก้กะเดิมและต้องมี canEdit) | ✅ |
+| Shift Schedule: เปลี่ยนกะ (คลิกช่องที่มีกะ / List › Edit) | `P/hr/shift-schedule/page.tsx`, `ShiftAssignDialog.tsx` | HR_SHIFT_SCHEDULE canEdit (ไม่มี canEdit = เปิดดูได้อย่างเดียว) | ✅ |
+| Shift Schedule: Remove Shift (ใน dialog / List › Remove) | `P/hr/shift-schedule/page.tsx`, `ShiftAssignDialog.tsx` | HR_SHIFT_SCHEDULE canDelete | ✅ |
+| Leave: Add Leave | `P/hr/leave/page.tsx`, `LeaveFormDialog.tsx` | HR_LEAVE canCreate | ✅ |
+| Leave: Edit / Approve / Reject (เฉพาะ Pending) · Cancel Leave (Pending / Approved) | `P/hr/leave/page.tsx` | HR_LEAVE canEdit (handler เช็คซ้ำ · reviewedBy = userName ของคนที่ login) | ✅ |
+| Leave: Delete | `P/hr/leave/page.tsx` | HR_LEAVE canDelete | ✅ |
 
 ### 3.8 Roster
 | ปุ่ม | ไฟล์ | ต้องการ | สถานะ |
@@ -211,7 +221,8 @@
 | Company › Departments › Department Chiefs: Add Chief / Remove (เฉพาะแผนกของ Company · แผนกที่มี chief ลบไม่ได้) | `P/master-data/_components/organization/DepartmentChiefsSection.tsx` (เรียกจาก `DepartmentsPanel.tsx`) | MASTER_DATA_DEPARTMENT canCreate (Add Chief) / canDelete (Remove) | ✅ |
 | AMO145 › แท็บ Positions (Company › Positions ซ่อนไว้ก่อน): Add / Edit / Delete (Delete ปิดเมื่อมี Position ID ใช้อยู่) | `P/master-data/_components/CodeNameMasterPage.tsx` (embedded ใน `OrganizationSetupPage.tsx`) | MASTER_DATA_DEPARTMENT / MASTER_DATA_DEPARTMENT_AMO145 canCreate / canEdit / canDelete | ✅ |
 | Company › Job Titles, Company › Levels, Company › Units, Company › Divisions, AMO145 › Levels: Add / Edit / Delete (แท็บแสดงเฉพาะคนที่มี canView ของ code นั้น · Delete ปิดเมื่อมี Position ID ใช้อยู่) | `P/master-data/_components/CodeNameMasterPage.tsx` (embedded ใน `OrganizationSetupPage.tsx`) | MASTER_DATA_STAFF_JOB_TITLE / MASTER_DATA_POSITION_LEVEL / MASTER_DATA_STAFF_UNIT / MASTER_DATA_STAFF_DIVISION / MASTER_DATA_POSITION_LEVEL_AMO145 canCreate / canEdit / canDelete (handler เช็คซ้ำ · Divisions และ Job Titles ใช้ `MENU_REF` fallback ไป MASTER_DATA_DEPARTMENT จนกว่า DB จะมีแถว) | ✅ |
-| Career Track / Job Grade / National Type / Employment Status: Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/_components/CodeNameMasterPage.tsx` (หน้าที่ใช้ร่วมกัน) | MASTER_DATA_CAREER_TRACK / MASTER_DATA_JOB_GRADE / MASTER_DATA_NATIONAL_TYPE / MASTER_DATA_EMPLOYMENT_STATUS canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
+| Career Track / Job Grade / National Type / Employment Status / Leave Types: Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/_components/CodeNameMasterPage.tsx` (หน้าที่ใช้ร่วมกัน) | MASTER_DATA_CAREER_TRACK / MASTER_DATA_JOB_GRADE / MASTER_DATA_NATIONAL_TYPE / MASTER_DATA_EMPLOYMENT_STATUS / MASTER_DATA_LEAVE_TYPE canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
+| Time Tables: Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/time-table/page.tsx`, `TimeTableFormDialog.tsx` | MASTER_DATA_TIME_TABLE canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
 | Organization Chart (เดิม Department Mapping): Add / Edit / Delete (View ทุกคนที่เข้าหน้าได้) | `P/master-data/staff-department-mapping/page.tsx` | MASTER_DATA_STAFF_DEPARTMENT_MAPPING canCreate / canEdit / canDelete (handler เช็คซ้ำ) | ✅ |
 | Organization Chart › View Chart: Export PDF | `P/master-data/staff-department-mapping/components/OrgChartDialog.tsx` | MASTER_DATA_STAFF_DEPARTMENT_MAPPING canExport (handler เช็คซ้ำ) | ✅ |
 | Aircraft Engine: ทุกแท็บ | `P/master-data/aircraft-engine/components/*` | MASTER_DATA_AIRCRAFT_ENGINE | ✅ |
@@ -376,3 +387,4 @@
 | 2026-12-16 | Claude (ตามคำขอ sattaya prata) | HR › Staff Detail: เพิ่มปุ่ม Delete มุมขวาบน ลบแล้วกลับไป Staff List · ย้าย dialog ยืนยันการลบไปเป็น `DeleteStaffDialog` ใช้ร่วมกับ Staff List | ไม่มี menuCode, แถว `menus` หรือ route ใหม่ ใช้ HR_STAFF canDelete · หน้า `/profile` ไม่มีปุ่ม (`isSelf`) · tsc ไม่มี error ใหม่ · permission tests ผ่าน · ทดสอบบน staging: สร้าง DELTEST02 แล้วลบจากหน้า Detail สำเร็จ และ dialog ใน Staff List ยังทำงาน |
 | 2026-12-18 | Claude (ตามคำขอ sattaya prata) | Master Data › Organization › Company: เพิ่มแท็บ Divisions (`/master/staffDivisions`) และ Job Titles (`/master/staffJobTitles`) · Organization Chart form เพิ่ม Division (ใต้ Unit) และ Job Title (ใต้ Position) | menuCode ใหม่ `MASTER_DATA_STAFF_DIVISION`, `MASTER_DATA_STAFF_JOB_TITLE` ใน `MENU` + `MENU_REF` fallback ไป `MASTER_DATA_DEPARTMENT` (DB ยังไม่มีแถว) · route map + redirect page 2 ตัว · ไม่มีใน sidebar (เป็นแท็บ) · แท็บทุกแท็บของหน้า Company เช็ค canView ด้วย code ของตัวเอง (เดิม hard-code 3 แท็บ) · ต้อง INSERT `menus` 2 แถว (MENUS_DB.json id 59–60, parentId 35, sortOrder 917–918) แล้วตั้งสิทธิ์ใน Role จากนั้นลบ fallback ออกจาก `MENU_REF` · ❓ backend ต้องเช็คสิทธิ์เอง |
 | 2026-12-18 | Claude (ตามคำขอ sattaya prata) | Organization Chart form: เพิ่มช่อง Position Display (`displayPosition`, ค่าเริ่มต้น Job Title + Position Level) และเอาช่อง Position ออก (mapping เดิมเก็บค่า Position ไว้) · Company Organization: ซ่อนแท็บ Positions ไว้ก่อน (`hidden: true` ใน config, AMO145 › Positions ยังอยู่) | ไม่มี menuCode ใหม่ · ไม่เปลี่ยน route map / sidebar / DB · `?tab=positions` บนหน้า Company เปิดแท็บแรกแทน · ปุ่มใน form ใช้สิทธิ์เดิม (MASTER_DATA_STAFF_DEPARTMENT_MAPPING) |
+| 2026-12-19 | Claude (ตามคำขอ sattaya prata) | HR: เพิ่ม Shift Schedule (`/hr/shift-schedule`, API `/staffs/timeTableAssignments`) และ Leave (`/hr/leave`, API `/staffs/leaves`) · Master Data › HR: เพิ่ม Time Tables (`/master-data/time-table`, API `/master/staffTimeTables`) และ Leave Types (`/master-data/leave-type`, API `/master/staffLeaveTypes`) | menuCode ใหม่ 4 ตัว `HR_SHIFT_SCHEDULE`, `HR_LEAVE`, `MASTER_DATA_TIME_TABLE`, `MASTER_DATA_LEAVE_TYPE` ใน `MENU` + `MENU_REF` fallback (HR → `HR_STAFF`, master → `MASTER_DATA_EMPLOYMENT_STATUS`) · sidebar มี permCode · route map 4 path · ปุ่มทุกปุ่มมี guard + handler เช็คซ้ำ · ต้อง INSERT `menus` 4 แถว (MENUS_DB.json id 61–64: HR parentId 23 sortOrder 705–706, MASTER_HR parentId 54 sortOrder 965–966; ⚠️ id / parentId / sortOrder บน staging ไม่ตรงกับไฟล์ ต้องเช็คก่อน) แล้วตั้งสิทธิ์ใน Role จากนั้นลบ fallback · สถานะใบลา (Pending/Approved/Rejected/Cancelled = 1–4) เป็นค่าชั่วคราวใน frontend รอ backend ยืนยัน · ❓ backend ต้องเช็คสิทธิ์เอง |

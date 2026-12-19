@@ -44,10 +44,13 @@ const isSuccess = (res?: CodeNameMasterResponse) =>
 
 const name = (ref?: { name?: string | null; code?: string | null } | null) => ref?.name || ref?.code || "-";
 
+/** Company position as the Organization Chart names it: Position Display, else the Position master */
+const companyPosition = (m: StaffDepartmentMapping) => m.displayPosition?.trim() || name(m.staffDepartmentPositionObj);
+
 /** Columns of the positions table: what a reader of each organization needs to see. */
 const COLUMNS: Record<OrganizationKind, Array<{ header: string; cell: (m: StaffDepartmentMapping) => string }>> = {
   company: [
-    { header: "Position", cell: (m) => name(m.staffDepartmentPositionObj) },
+    { header: "Position", cell: companyPosition },
     { header: "Level", cell: (m) => name(m.staffDepartmentPositionLevelObj) },
     { header: "Unit", cell: (m) => name(m.staffUnitObj) },
     { header: "AMO145 Position", cell: (m) => (m.isAmo145 ? name(m.staffDepartmentPositionAmo145Obj) : "-") },
@@ -56,7 +59,7 @@ const COLUMNS: Record<OrganizationKind, Array<{ header: string; cell: (m: StaffD
     { header: "AMO145 Position", cell: (m) => name(m.staffDepartmentPositionAmo145Obj) },
     { header: "AMO145 Level", cell: (m) => name(m.staffDepartmentPositionLevelAmo145Obj) },
     { header: "Reports To", cell: (m) => name(m.staffDepartmentPositionAmo145IdReportToObj) },
-    { header: "Company Position", cell: (m) => name(m.staffDepartmentPositionObj) },
+    { header: "Company Position", cell: companyPosition },
   ],
 };
 

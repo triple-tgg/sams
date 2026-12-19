@@ -1,4 +1,4 @@
-import { MENU, type MenuCodeRef } from "@/lib/permission-codes";
+import { MENU, MENU_REF, type MenuCodeRef } from "@/lib/permission-codes";
 
 
 export type SubChildren = {
@@ -258,6 +258,22 @@ export function getMenuList(pathname: string, t: any): Group[] {
               icon: "heroicons-outline:chart-bar",
               children: [],
             },
+            {
+              permCode: MENU_REF.HR_SHIFT_SCHEDULE,
+              href: "/hr/shift-schedule",
+              label: t("hrShiftSchedule"),
+              active: pathname.includes("/hr/shift-schedule"),
+              icon: "heroicons-outline:calendar-days",
+              children: [],
+            },
+            {
+              permCode: MENU_REF.HR_LEAVE,
+              href: "/hr/leave",
+              label: t("hrLeave"),
+              active: pathname.includes("/hr/leave"),
+              icon: "heroicons-outline:sun",
+              children: [],
+            },
           ],
         },
       ],
@@ -454,7 +470,7 @@ export function getMenuList(pathname: string, t: any): Group[] {
             {
               href: "/master-data/career-track",
               label: t("mdHr"),
-              active: pathname.includes("/master-data/career-track") || pathname.includes("/master-data/job-grade") || pathname.includes("/master-data/national-type") || pathname.includes("/master-data/employment-status"),
+              active: pathname.includes("/master-data/career-track") || pathname.includes("/master-data/job-grade") || pathname.includes("/master-data/national-type") || pathname.includes("/master-data/employment-status") || pathname.includes("/master-data/time-table") || pathname.includes("/master-data/leave-type"),
               icon: "heroicons-outline:user-group",
               children: [
                 {
@@ -480,6 +496,18 @@ export function getMenuList(pathname: string, t: any): Group[] {
                   href: "/master-data/employment-status",
                   label: t("mdEmploymentStatus"),
                   active: pathname.includes("/master-data/employment-status"),
+                },
+                {
+                  permCode: MENU_REF.MASTER_DATA_TIME_TABLE,
+                  href: "/master-data/time-table",
+                  label: t("mdTimeTable"),
+                  active: pathname.includes("/master-data/time-table"),
+                },
+                {
+                  permCode: MENU_REF.MASTER_DATA_LEAVE_TYPE,
+                  href: "/master-data/leave-type",
+                  label: t("mdLeaveType"),
+                  active: pathname.includes("/master-data/leave-type"),
                 },
               ]
             },

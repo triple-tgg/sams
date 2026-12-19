@@ -529,5 +529,41 @@
     "route": "/master-data/staff-job-title",
     "parentId": 35,
     "sortOrder": 918
+  },
+  {
+    "id": 61,
+    "menuCode": "HR_SHIFT_SCHEDULE",
+    "name": "Shift Schedule",
+    "icon": null,
+    "route": "/hr/shift-schedule",
+    "parentId": 23,
+    "sortOrder": 705
+  },
+  {
+    "id": 62,
+    "menuCode": "HR_LEAVE",
+    "name": "Leave",
+    "icon": null,
+    "route": "/hr/leave",
+    "parentId": 23,
+    "sortOrder": 706
+  },
+  {
+    "id": 63,
+    "menuCode": "MASTER_DATA_TIME_TABLE",
+    "name": "Time Tables",
+    "icon": null,
+    "route": "/master-data/time-table",
+    "parentId": 54,
+    "sortOrder": 965
+  },
+  {
+    "id": 64,
+    "menuCode": "MASTER_DATA_LEAVE_TYPE",
+    "name": "Leave Types",
+    "icon": null,
+    "route": "/master-data/leave-type",
+    "parentId": 54,
+    "sortOrder": 966
   }
 ]

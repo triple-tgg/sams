@@ -44,6 +44,8 @@ export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
     { path: "/hr/employee-income", menuCodes: MENU.HR_STAFF_INCOME },
     { path: "/hr/document-verification", menuCodes: MENU.HR_DOCUMENT_VERIFICATION },
     { path: "/hr/workload", menuCodes: MENU.HR_WORKLOAD },
+    { path: "/hr/shift-schedule", menuCodes: MENU_REF.HR_SHIFT_SCHEDULE },
+    { path: "/hr/leave", menuCodes: MENU_REF.HR_LEAVE },
     { path: "/hr/staff/new", menuCodes: MENU.HR_STAFF, action: "canCreate" },
     { path: "/hr/staff", menuCodes: MENU.HR_STAFF },
     { path: "/hr", menuCodes: MENU.HR },
@@ -90,6 +92,8 @@ export const ROUTE_PERMISSION_MAP: RoutePermission[] = [
     { path: "/master-data/job-grade", menuCodes: MENU.MASTER_DATA_JOB_GRADE },
     { path: "/master-data/national-type", menuCodes: MENU.MASTER_DATA_NATIONAL_TYPE },
     { path: "/master-data/employment-status", menuCodes: MENU.MASTER_DATA_EMPLOYMENT_STATUS },
+    { path: "/master-data/time-table", menuCodes: MENU_REF.MASTER_DATA_TIME_TABLE },
+    { path: "/master-data/leave-type", menuCodes: MENU_REF.MASTER_DATA_LEAVE_TYPE },
     { path: "/master-data", menuCodes: MENU.MASTER_DATA },
 ];
 
