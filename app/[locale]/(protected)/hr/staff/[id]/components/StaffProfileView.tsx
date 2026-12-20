@@ -17,7 +17,9 @@ import { LogbookTab } from './LogbookTab'
 import { UserAccountTab } from './UserAccountTab'
 import { useStaffById, useStaffTrainingDashboard, useUploadStaffFile, useUpsertStaff } from '@/lib/api/hooks/useQAStaffManagement'
 import { staffTitleText } from '@/lib/api/master/staff-titles'
-import { buildStaffUpsertRequest, formatEducationYears, type StaffByIdData, type TrainingDashboardResponseData } from '@/lib/api/qa/staff-management'
+import { buildStaffUpsertRequest, formatEducationYears, staffPositionName, type StaffByIdData, type TrainingDashboardResponseData } from '@/lib/api/qa/staff-management'
+import { useStaffDepartmentMappingById } from '@/lib/api/master/staff-department-mapping.hooks'
+import type { StaffDepartmentMapping } from '@/lib/api/master/staff-department-mapping'
 import { toast } from 'sonner'
 import { MENU } from "@/lib/permission-codes";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
@@ -42,7 +44,7 @@ const TAB_CONTENT: Record<TabName, React.ComponentType<{ staff: StaffData, apiDa
 }
 
 // ── Map API data → StaffData ──
-function mapApiToStaffData(api: StaffByIdData, trainingApi?: TrainingDashboardResponseData): StaffData {
+function mapApiToStaffData(api: StaffByIdData, trainingApi?: TrainingDashboardResponseData, mapping?: StaffDepartmentMapping | null): StaffData {
     const nameEn = api.fullNameEn || api.name || 'Staff Member'
     const initials = nameEn
         .split(' ')
@@ -56,7 +58,7 @@ function mapApiToStaffData(api: StaffByIdData, trainingApi?: TrainingDashboardRe
         empId: api.employeeId || '-',
         name: api.name || '-',
         nameEn: api.fullNameEn || '-',
-        position: api.positionObj?.name || api.jobTitle || '-',
+        position: staffPositionName(api, mapping) || '-',
         department: api.departmentObj?.name || '-',
         status: api.isActive ? 'active' : 'inactive',
         startDate: api.startDate || null,
@@ -212,6 +214,8 @@ export function StaffProfileView({ staffId, backPath = '/hr/staff', isSelf = fal
     // ── Fetch from API ──
     const { data, isLoading, isError, error } = useStaffById(staffId)
     const { data: trainingDashboardRes } = useStaffTrainingDashboard(staffId)
+    // Position Display lives on the Department Mapping (same query as the AMO 145 details)
+    const { data: mappingRes } = useStaffDepartmentMappingById(data?.responseData?.staffDepartmentMappingId ?? 0)
 
     const handleProfileImageUpload = async (file: File): Promise<string> => {
         const apiData = data?.responseData
@@ -252,7 +256,7 @@ export function StaffProfileView({ staffId, backPath = '/hr/staff', isSelf = fal
 
     const staff = useMemo<StaffData>(() => {
         if (data?.responseData) {
-            return mapApiToStaffData(data.responseData, trainingDashboardRes?.responseData)
+            return mapApiToStaffData(data.responseData, trainingDashboardRes?.responseData, mappingRes?.responseData)
         }
         // Fallback while loading
         return {
@@ -280,7 +284,7 @@ export function StaffProfileView({ staffId, backPath = '/hr/staff', isSelf = fal
             education: [],
             logbook: [],
         }
-    }, [data, trainingDashboardRes, staffId])
+    }, [data, trainingDashboardRes, mappingRes, staffId])
 
     const ActiveTabContent = TAB_CONTENT[activeTab]
 

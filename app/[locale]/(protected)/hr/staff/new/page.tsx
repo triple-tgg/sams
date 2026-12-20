@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, User, Phone, Briefcase, Save, UserPlus, Camera, Trash2, ChevronDown, GraduationCap, Plus, Loader2, FileText, Upload, X, CheckCircle2, Shield, Award, Pencil, Plane } from 'lucide-react'
 import { useUpsertStaff, useUploadStaffFile } from '@/lib/api/hooks/useQAStaffManagement'
 import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
-import { careerTrackApi, employmentStatusApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi, jobGradeLabel, nationalTypeApi } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import { mappingRefName } from '@/lib/api/master/staff-department-mapping'
 import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
@@ -718,7 +718,7 @@ export default function NewStaffPage() {
                                     <Field label="Job Grade">
                                         <select value={form.jobGrade} onChange={e => update('jobGrade', e.target.value)} className={selectNormal}>
                                             <option value="">Select Job Grade</option>
-                                            {jobGrades.map(g => <option key={g.id} value={g.id.toString()}>{g.name || g.code}</option>)}
+                                            {jobGrades.map(g => <option key={g.id} value={g.id.toString()}>{jobGradeLabel(g)}</option>)}
                                         </select>
                                     </Field>
                                     <Field label="Career Track">

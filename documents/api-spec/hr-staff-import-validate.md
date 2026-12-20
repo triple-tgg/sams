@@ -59,7 +59,8 @@
 - คอลัมน์ Company Position ใน template เป็น `POS-001 | ชื่อตำแหน่ง | Level` · frontend รับได้ทั้งข้อความเต็ม, Position ID หรือชื่อตำแหน่งที่ไม่ซ้ำ (`findPositionMapping`) · ชื่อที่ซ้ำหลาย mapping ต้องเลือกเอง · ค่า ID Type / Job Grade / Career Track / Employment Status / Staff Category ที่ไม่อยู่ใน master จะกดปุ่ม Validate / Import ไม่ได้
 - `staffDepartmentMappingId`, `stationId`, `categoryId`, `aircraftLicenseId` — frontend แปลงจากชื่อในไฟล์เทียบกับ master · หาไม่เจอ: id = `0` (station = `null`) และขึ้น warning
 - **`titleId`** (2026-11-15, เดิม `title` string) — frontend แปลงจากคอลัมน์ Title (หรือ Title TH ถ้าว่าง) ด้วย `resolveStaffTitleId` เทียบกับ master คำนำหน้าชื่อ (`useStaffTitles` → `GET /master/titles/listdata`) · หาไม่เจอ = `0` + warning · **backend ตรวจ titleId**: `0` หรือ id ที่ไม่มี → row error "ไม่พบข้อมูลในระบบ TitleId : N" · master จาก `GET /master/titles/listdata` (Mr., Mrs., Miss, Ms., Dr.)
-- `stationId` ว่างในไฟล์ → ใช้ BKK · ถ้าหา station ไม่เจอส่ง `null` (API รับได้ — ทดสอบบน staging 2026-11-15)
+- **2026-12-20:** Position มาจาก Job Title + Level เทียบกับ Organization Chart (`resolveStaffPosition`) · หาไม่เจอส่ง `staffDepartmentMappingId: null` เป็นแค่คำเตือน ไม่บล็อก (มี dialog ยืนยันก่อน import) · **ยังไม่ได้ทดสอบกับ staging** ว่า backend รับ `null` และทำอย่างไรกับตำแหน่งเดิมของพนักงานที่มีอยู่แล้ว
+- `stationId` ว่างในไฟล์ → ใช้ BKK · Station ที่ไม่อยู่ใน master กดปุ่ม Validate / Import ไม่ได้ (2026-12-20)
 - `education.startYear` / `endYear` เป็น string (ต่างจาก staff upsert ที่เป็น number)
 
 ## Response

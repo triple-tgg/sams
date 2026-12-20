@@ -7,7 +7,7 @@ import { formatDate } from '../utils'
 import { EditPersonalInfoModal } from './EditPersonalInfoModal'
 import { EditContactModal } from './EditContactModal'
 import { EditEmploymentModal, type EmploymentFormData } from './EditEmploymentModal'
-import { careerTrackApi, employmentStatusApi, jobGradeApi, nationalTypeApi, type CodeNameMasterApi } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi, jobGradeLabel, nationalTypeApi, type CodeNameMasterApi, type CodeNameMasterItem } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import { EditLicenseModal } from './EditLicenseModal'
 import { EditAircraftModal } from './EditAircraftModal'
@@ -55,11 +55,15 @@ const AMEL_LICENSE_CATEGORIES = [
 // DOCUMENT_TYPES is now fetched from the API via useStaffDocumentTypes()
 
 /** Name of a master row the API returns only as an id; "-" when not set */
-function useMasterName(api: CodeNameMasterApi, id?: number | null): string {
+function useMasterName(
+    api: CodeNameMasterApi,
+    id?: number | null,
+    label: (row: CodeNameMasterItem) => string = row => row.name || row.code
+): string {
     const { data } = useCodeNameMasterList(api)
     if (!id) return '-'
     const row = data?.responseData?.find(r => r.id === id)
-    return row?.name || row?.code || '-'
+    return (row && label(row)) || '-'
 }
 
 // ── Calculate age/tenure from a date string ──
@@ -217,7 +221,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
 
     const { isAmo145, department: amoDepartment, position: amoPosition } = useStaffAmo145(apiData)
     const idTypeName = useMasterName(nationalTypeApi, staff.nationalTypeId)
-    const jobGradeName = useMasterName(jobGradeApi, staff.jobGradeId)
+    const jobGradeName = useMasterName(jobGradeApi, staff.jobGradeId, jobGradeLabel)
     const careerTrackName = useMasterName(careerTrackApi, staff.careerTrackId)
     const employmentStatusName = useMasterName(employmentStatusApi, staff.employmentStatusId)
     const amelLicenses = apiData?.staffAmelLicenseList?.filter(l => !l.isdelete) || []

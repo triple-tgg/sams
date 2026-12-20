@@ -57,6 +57,7 @@ import {
     ChevronLeft,
     ChevronRight,
     ChevronsUpDown,
+    Download,
     FileSpreadsheet,
     FileUp,
     Loader2,
@@ -69,6 +70,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { isAcceptedDateText, parseTypedDate } from '@/lib/utils/typedDate';
+import { buildStaffImportReview, REVIEW_REMARK_HEADER, type ReviewProblem } from '@/lib/api/migration/staffImportReview';
+import { DateCell, SearchSelectCell } from './ImportCellEditors';
 import { useQuery } from '@tanstack/react-query';
 import {
     importStaff,
@@ -86,6 +90,7 @@ import {
     sectionForSheet,
     isMasterDataSheet,
     isBlankHeaderColumn,
+    isTemplateFillerRow,
     CAREER_TRACK_COLUMNS,
     EMPLOYMENT_STATUS_COLUMNS,
     STAFF_CATEGORY_COLUMNS,
@@ -93,6 +98,14 @@ import {
     JOB_GRADE_COLUMNS,
     POSITION_COLUMNS,
     STATION_COLUMNS,
+    UNIT_COLUMNS,
+    DIVISION_COLUMNS,
+    DEPARTMENT_COLUMNS,
+    JOB_TITLE_COLUMNS,
+    LEVEL_COLUMNS,
+    indexHeaders,
+    resolveStaffPosition,
+    describePositionProblem,
     findMasterOption,
     type MasterOption,
     DEFAULT_IMPORT_STATION,
@@ -104,9 +117,19 @@ import {
     type ImportPayloadSources,
     type ResolvedValidationRowError,
 } from '@/lib/api/migration/importStaff';
-import { findPositionMapping } from '@/lib/api/master/staff-department-mapping';
-import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks';
-import { careerTrackApi, employmentStatusApi, jobGradeApi, nationalTypeApi } from '@/lib/api/master/code-name-master';
+import { usePositionMappingOptions, useStaffDepartmentMappings } from '@/lib/api/master/staff-department-mapping.hooks';
+import {
+    careerTrackApi,
+    employmentStatusApi,
+    jobGradeApi,
+    jobGradeLabel,
+    nationalTypeApi,
+    positionLevelApi,
+    staffDivisionApi,
+    staffJobTitleApi,
+    staffUnitApi,
+} from '@/lib/api/master/code-name-master';
+import { useStaffDepartments } from '@/lib/api/master/organization.hooks';
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks';
 import { useStations } from '@/lib/api/hooks/useStations';
 import { useStaffsTypesAll } from '@/lib/api/hooks/useStaffsTypes';
@@ -142,6 +165,25 @@ interface StaffExcelImportModalProps {
     onImportSuccess?: () => void;
     initialFile?: File | null;
 }
+
+/** Rows drawn at once. Every cell carries a tooltip, so drawing a whole large sheet freezes the browser. */
+const ROWS_PER_PAGE = 50;
+
+/** Active master rows as choices. The masters hold the same name under old and new codes, so each name is listed once. */
+function toUniqueNameOptions(
+    rows?: Array<{ id: number; code: string | null; name: string | null; isdelete?: boolean }> | null
+): MasterOption[] {
+    const byName = new Map<string, MasterOption>();
+    for (const row of rows ?? []) {
+        const name = row.name?.trim() || row.code?.trim();
+        if (row.isdelete || !name || byName.has(name.toLowerCase())) continue;
+        byName.set(name.toLowerCase(), { id: row.id, code: row.code, name });
+    }
+    return Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A row without a Position can still be imported (its mapping id is sent as null), so that problem only warns. */
+const isBlockingField = ({ field }: { field: string }) => field !== 'Position';
 
 function findMatchingOption(
     val: string | undefined,
@@ -501,15 +543,44 @@ export function StaffExcelImportModal({
     /** "sheet:count" keys of row-error banners the user closed; a new count shows the banner again. */
     /** Issue details under the sheet toolbar; collapsed so a long list never pushes the table off screen. */
     const [issuesExpanded, setIssuesExpanded] = useState(false);
+    const [positionWarningsExpanded, setPositionWarningsExpanded] = useState(false);
+    const [confirmNoPositionOpen, setConfirmNoPositionOpen] = useState(false);
+    /** Table page (from 0) and the sheet it belongs to; another sheet starts at its first page. */
+    const [tablePage, setTablePage] = useState<{ sheetName: string; page: number } | null>(null);
+    const tableScrollRef = useRef<HTMLDivElement>(null);
 
     // Master data lookups
     const { options: positionsList } = usePositionMappingOptions();
-    const { data: nationalTypesResp } = useCodeNameMasterList(nationalTypeApi);
-    const { data: jobGradesResp } = useCodeNameMasterList(jobGradeApi);
-    const { data: careerTracksResp } = useCodeNameMasterList(careerTrackApi);
-    const { data: employmentStatusesResp } = useCodeNameMasterList(employmentStatusApi);
-    const { staffTypes: staffTypesRaw } = useStaffsTypesAll();
-    const { data: stationsResp } = useStations();
+    const positionsQuery = useStaffDepartmentMappings();
+    const nationalTypesQuery = useCodeNameMasterList(nationalTypeApi);
+    const jobGradesQuery = useCodeNameMasterList(jobGradeApi);
+    const careerTracksQuery = useCodeNameMasterList(careerTrackApi);
+    const employmentStatusesQuery = useCodeNameMasterList(employmentStatusApi);
+    const { data: nationalTypesResp } = nationalTypesQuery;
+    const { data: jobGradesResp } = jobGradesQuery;
+    const { data: careerTracksResp } = careerTracksQuery;
+    const { data: employmentStatusesResp } = employmentStatusesQuery;
+    const { data: unitsResp } = useCodeNameMasterList(staffUnitApi);
+    const { data: divisionsResp } = useCodeNameMasterList(staffDivisionApi);
+    const { data: departmentsResp } = useStaffDepartments();
+    const { data: jobTitlesResp } = useCodeNameMasterList(staffJobTitleApi);
+    const { data: levelsResp } = useCodeNameMasterList(positionLevelApi);
+    const staffTypesQuery = useStaffsTypesAll();
+    const { staffTypes: staffTypesRaw } = staffTypesQuery;
+    const stationsQuery = useStations();
+    const { data: stationsResp } = stationsQuery;
+    // A master that is still loading, or failed to load, says nothing about the sheet: without this every row
+    // would be reported as "not in the master list".
+    const pendingMasters = [
+        { label: 'Position', query: positionsQuery },
+        { label: 'ID Type', query: nationalTypesQuery },
+        { label: 'Job Grade', query: jobGradesQuery },
+        { label: 'Career Track', query: careerTracksQuery },
+        { label: 'Employment Status', query: employmentStatusesQuery },
+        { label: 'Staff Category', query: staffTypesQuery },
+        { label: 'Station', query: stationsQuery },
+    ].filter(({ query }) => !query.data);
+    const pendingMasterLabels = pendingMasters.map((m) => m.label).join(', ');
     const { data: aircraftLicenses } = useAircraftTypeLicenses();
     const { data: combinationsData = [] } = useCombinations();
     const combinationsList = useMemo(() => {
@@ -562,8 +633,13 @@ export function StaffExcelImportModal({
         () => (nationalTypesResp?.responseData ?? []).filter((r) => !r.isdelete),
         [nationalTypesResp]
     );
-    const jobGradesList = useMemo(
-        () => (jobGradesResp?.responseData ?? []).filter((r) => !r.isdelete),
+    // The grade itself ("2.1") is the code; the name ("Senior Officer / Senior Specialist") is shared by several
+    // grades, so showing or saving it would lose which grade was meant.
+    const jobGradesList = useMemo<MasterOption[]>(
+        () =>
+            (jobGradesResp?.responseData ?? [])
+                .filter((r) => !r.isdelete)
+                .map((r) => ({ id: r.id, code: r.code, name: jobGradeLabel(r) })),
         [jobGradesResp]
     );
     const careerTracksList = useMemo(
@@ -593,24 +669,62 @@ export function StaffExcelImportModal({
         [nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList]
     );
 
-    /** Staff Info columns on this row that hold a value missing from its master list. Position is required, the others may be blank. */
-    const getStaffInfoProblems = useCallback(
-        (sheet: ParsedSheet, row: ParsedStaffRow): string[] =>
-            sheet.headers.flatMap((header) => {
-                const key = normalizeKey(header);
-                const value = (row.data[header] ?? '').trim();
-                if (POSITION_COLUMNS.includes(key)) return findPositionMapping(value, positionsList) ? [] : ['Position'];
-                const master = optionalMasterFor(key);
-                if (!master || !value || value === '-') return [];
-                return findMasterOption(value, master.rows) ? [] : [master.label];
-            }),
-        [positionsList, optionalMasterFor]
-    );
+    const unitsList = useMemo(() => toUniqueNameOptions(unitsResp?.responseData), [unitsResp]);
+    const divisionsList = useMemo(() => toUniqueNameOptions(divisionsResp?.responseData), [divisionsResp]);
+    const departmentsList = useMemo(() => toUniqueNameOptions(departmentsResp?.responseData), [departmentsResp]);
+    const jobTitlesList = useMemo(() => toUniqueNameOptions(jobTitlesResp?.responseData), [jobTitlesResp]);
+    const levelsList = useMemo(() => toUniqueNameOptions(levelsResp?.responseData), [levelsResp]);
+
+    /** The master list behind a column that decides the Position; null for any other column. */
+    const organizationMasterFor = (normalizedHeader: string): { label: string; rows: MasterOption[] } | null => {
+        if (UNIT_COLUMNS.includes(normalizedHeader)) return { label: 'Under Units', rows: unitsList };
+        if (DIVISION_COLUMNS.includes(normalizedHeader)) return { label: 'Division', rows: divisionsList };
+        if (DEPARTMENT_COLUMNS.includes(normalizedHeader)) return { label: 'Department', rows: departmentsList };
+        if (JOB_TITLE_COLUMNS.includes(normalizedHeader)) return { label: 'Job Title', rows: jobTitlesList };
+        if (LEVEL_COLUMNS.includes(normalizedHeader)) return { label: 'Level', rows: levelsList };
+        return null;
+    };
 
     const stationsList = useMemo(() => {
         const list = stationsResp?.responseData ?? [];
         return list.filter((s) => !s.isdelete);
     }, [stationsResp]);
+
+    /** Staff Info columns on this row that need attention: values missing from their master list, and a Position that cannot be worked out. */
+    const getStaffInfoProblems = useCallback(
+        (sheet: ParsedSheet, row: ParsedStaffRow): Array<{ field: string; header: string }> => {
+            const pending = pendingMasterLabels.split(', ');
+            return sheet.headers
+                .flatMap((header) => {
+                    const key = normalizeKey(header);
+                    const value = (row.data[header] ?? '').trim();
+                    if (POSITION_COLUMNS.includes(key)) {
+                        return resolveStaffPosition(row.data, indexHeaders(sheet.headers), positionsList) ? [] : [{ field: 'Position', header }];
+                    }
+                    // Blank is fine, the import then uses the default station; an unknown one would be saved as no station
+                    if (STATION_COLUMNS.includes(key)) {
+                        return !value || findMatchingOption(value, stationsList) ? [] : [{ field: 'Station', header }];
+                    }
+                    const master = optionalMasterFor(key);
+                    if (!master || !value || value === '-') return [];
+                    return findMasterOption(value, master.rows) ? [] : [{ field: master.label, header }];
+                })
+                .filter(({ field }) => !pending.includes(field));
+        },
+        [positionsList, optionalMasterFor, stationsList, pendingMasterLabels]
+    );
+
+    /** What is wrong with one of those columns, in words. */
+    const describeStaffInfoProblem = useCallback(
+        (sheet: ParsedSheet, row: ParsedStaffRow, { field, header }: { field: string; header: string }): string =>
+            (field === 'Position' &&
+                describePositionProblem(row.data, indexHeaders(sheet.headers), positionsList, {
+                    jobTitles: jobTitlesList,
+                    levels: levelsList,
+                })) ||
+            `${field} "${row.data[header]?.trim() ?? ''}" is not in the master list.`,
+        [positionsList, jobTitlesList, levelsList]
+    );
 
     const amelCategoriesList = useMemo(() => {
         const list = amelCategories ?? [];
@@ -1118,6 +1232,18 @@ export function StaffExcelImportModal({
 
     const activeSheet = sheets[activeSheetIndex];
     const activeSheetSection = activeSheet ? sectionForSheet(activeSheet.name) : null;
+    const activeHeaderIndex = useMemo(() => indexHeaders(activeSheet?.headers ?? []), [activeSheet?.headers]);
+    const pageCount = Math.max(1, Math.ceil((activeSheet?.rows.length ?? 0) / ROWS_PER_PAGE));
+    const currentPage =
+        activeSheet && tablePage?.sheetName === activeSheet.name ? Math.min(tablePage.page, pageCount - 1) : 0;
+    const pageStart = currentPage * ROWS_PER_PAGE;
+
+    const goToPage = (page: number) => {
+        if (isRowEditOpen) return warnRowEditOpen();
+        setTablePage({ sheetName: activeSheet.name, page });
+        tableScrollRef.current?.scrollTo({ top: 0 });
+    };
+
     const totalRows = useMemo(() => {
         return sheets.reduce((sum, s) => {
             const sec = sectionForSheet(s.name);
@@ -1151,6 +1277,9 @@ export function StaffExcelImportModal({
         setIsValidating(false);
         setValidationResult(null);
         setIssuesExpanded(false);
+        setPositionWarningsExpanded(false);
+        setConfirmNoPositionOpen(false);
+        setTablePage(null);
         setServerRowErrors([]);
         if (fileInputRef.current) {
             fileInputRef.current.value = '';
@@ -1266,6 +1395,20 @@ export function StaffExcelImportModal({
 
     const saveEditRow = useCallback(() => {
         if (editingRowIndex === null) return;
+
+        // An unfinished date ("01/04") would otherwise be guessed into some other date. Text the file came with is let through.
+        const savedRow = sheetsRef.current[activeSheetIndex]?.rows.find((r) => r.rowIndex === editingRowIndex);
+        const badDate = Object.keys(editingRowData).find(
+            (h) =>
+                isDateColumn(h) &&
+                !isAcceptedDateText(editingRowData[h] ?? '') &&
+                editingRowData[h] !== formatExcelDate(savedRow?.data[h], true)
+        );
+        if (badDate) {
+            toast.error(`${badDate}: enter a valid date as DD/MM/YYYY.`);
+            return;
+        }
+
         setSheets((prevSheets) => {
             return prevSheets.map((sheet, sIdx) => {
                 if (sIdx !== activeSheetIndex) return sheet;
@@ -1280,7 +1423,7 @@ export function StaffExcelImportModal({
                         if (val.trim().toLowerCase() === 'never' || val.trim().toLowerCase() === 'never expire') {
                             normalizedData[k] = 'Never';
                         } else if (isDateColumn(k)) {
-                            normalizedData[k] = formatExcelDate(val, true);
+                            normalizedData[k] = parseTypedDate(val) ?? formatExcelDate(val, true);
                         }
                     }
                 });
@@ -1434,6 +1577,8 @@ export function StaffExcelImportModal({
                 };
             });
         });
+        // The new row goes last, so show the page it lands on
+        setTablePage({ sheetName: activeSheet.name, page: Math.floor((newRowIndex - 1) / ROWS_PER_PAGE) });
         setEditingRowIndex(newRowIndex);
         setEditingRowData(emptyData);
     }, [activeSheet, activeSheetIndex, activeSheetSection, warnRowEditOpen]);
@@ -1449,7 +1594,9 @@ export function StaffExcelImportModal({
         // SheetJS names a column with no header "__EMPTY", "__EMPTY_1", … — this happens when the sheet's
         // range reaches past the last real column (e.g. a formatted but blank cell). Drop those that hold no data.
         let headers = sourceHeaders.filter(
-            (h) => !isBlankHeaderColumn(h) || jsonData.some((row) => String(row[h] ?? '').trim() !== '')
+            (h) =>
+                h !== REVIEW_REMARK_HEADER && // from an exported review file; worked out again here
+                (!isBlankHeaderColumn(h) || jsonData.some((row) => String(row[h] ?? '').trim() !== ''))
         );
         const section = sectionForSheet(sheetName);
         if (section === 'trainingRecords') {
@@ -1484,6 +1631,19 @@ export function StaffExcelImportModal({
             }
         }
 
+        // Position is worked out from Job Title and Level, so older files without them get the columns to fill in
+        if (section === 'staffInfo') {
+            const posIdx = headers.findIndex((h) => POSITION_COLUMNS.includes(normalizeKey(h)));
+            if (posIdx >= 0) {
+                const has = (columns: string[]) => headers.some((h) => columns.includes(normalizeKey(h)));
+                const missing = [
+                    ...(has(JOB_TITLE_COLUMNS) ? [] : ['Job Title']),
+                    ...(has(LEVEL_COLUMNS) ? [] : ['Level']),
+                ];
+                headers = [...headers.slice(0, posIdx), ...missing, ...headers.slice(posIdx)];
+            }
+        }
+
         // Employee ID columns are read from the formatted text (w) to preserve leading zeros
         const isEmployeeIdHeader = (h: string) => {
             const nk = normalizeKey(h);
@@ -1491,9 +1651,9 @@ export function StaffExcelImportModal({
         };
 
         // Helper: get formatted text from worksheet cell (preserves leading zeros)
-        const getFormattedCellValue = (rowIdx: number, colIdx: number): string | null => {
-            const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
-            const cellAddress = XLSX.utils.encode_cell({ r: rowIdx + 1 + range.s.r, c: colIdx + range.s.c }); // +1 for header row
+        const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
+        const getFormattedCellValue = (sheetRow: number, colIdx: number): string | null => {
+            const cellAddress = XLSX.utils.encode_cell({ r: sheetRow, c: colIdx + range.s.c });
             const cell = worksheet[cellAddress];
             if (!cell) return null;
             // Use formatted text (w) if available, otherwise fall back to value (v)
@@ -1502,7 +1662,11 @@ export function StaffExcelImportModal({
             return null;
         };
 
-        const rows: ParsedStaffRow[] = jsonData.map((row, index) => ({
+        // The template pre-fills columns such as Nationality down to row 10,000; those rows hold no staff
+        const dataRows = jsonData.filter((row) => !isTemplateFillerRow(row, section));
+        if (dataRows.length === 0) return null;
+
+        const rows: ParsedStaffRow[] = dataRows.map((row, index) => ({
             rowIndex: index + 1,
             data: headers.reduce((acc, header) => {
                 if (header === stationHeader) {
@@ -1510,10 +1674,11 @@ export function StaffExcelImportModal({
                     return acc;
                 }
                 const isDate = isDateColumn(header);
-                // For Employee ID columns, use the formatted text from worksheet to preserve leading zeros
+                // For Employee ID columns, use the formatted text from worksheet to preserve leading zeros.
+                // __rowNum__ is SheetJS's own worksheet row: the array index drifts once blank rows are skipped.
                 const colIdx = sourceColIndex.get(header);
                 if (colIdx !== undefined && isEmployeeIdHeader(header)) {
-                    const formatted = getFormattedCellValue(index, colIdx);
+                    const formatted = getFormattedCellValue(row.__rowNum__, colIdx);
                     acc[header] = formatted !== null ? formatted : formatExcelDate(row[header] ?? '', isDate);
                 } else {
                     acc[header] = formatExcelDate(row[header] ?? '', isDate);
@@ -1551,6 +1716,7 @@ export function StaffExcelImportModal({
             }
 
             setSheets(parsedSheets);
+            setTablePage(null);
             setActiveSheetIndex(0);
             setHasFile(true);
         } catch (error) {
@@ -1589,7 +1755,7 @@ export function StaffExcelImportModal({
 
             if (section === 'staffInfo') {
                 sheet.rows.forEach((r) => {
-                    if (getStaffInfoProblems(sheet, r).length > 0) badRows.add(r.rowIndex);
+                    if (getStaffInfoProblems(sheet, r).some(isBlockingField)) badRows.add(r.rowIndex);
                 });
             }
 
@@ -1633,6 +1799,12 @@ export function StaffExcelImportModal({
         [getStaffInfoProblems, amelCategoriesList, coursesList, aircraftRowMappings]
     );
 
+    /** Worked out once per data change: matching every row against the master lists is too slow to repeat on each render. */
+    const unmappedRowsBySheet = useMemo(
+        () => new Map(sheets.map((sheet) => [sheet, getUnmappedRows(sheet)])),
+        [sheets, getUnmappedRows]
+    );
+
     const getSheetErrors = useCallback(
         (sheet: ParsedSheet): number => {
             const badRows = new Set<number>(unknownEmployeeRowsBySheet.get(sheet.name) ?? []);
@@ -1642,12 +1814,12 @@ export function StaffExcelImportModal({
             for (const rowIndex of serverRowErrorsBySheet.get(sheet.name)?.keys() ?? []) {
                 badRows.add(rowIndex);
             }
-            for (const rowIndex of getUnmappedRows(sheet)) {
+            for (const rowIndex of unmappedRowsBySheet.get(sheet) ?? []) {
                 badRows.add(rowIndex);
             }
             return badRows.size;
         },
-        [getUnmappedRows, unknownEmployeeRowsBySheet, nameMismatchCells, serverRowErrorsBySheet]
+        [unmappedRowsBySheet, unknownEmployeeRowsBySheet, nameMismatchCells, serverRowErrorsBySheet]
     );
 
     /** Server row errors on the active sheet, in row order. */
@@ -1674,10 +1846,40 @@ export function StaffExcelImportModal({
     }, [activeSheet, nameMismatchIssues]);
 
     /** Only the master-data misses, for the "unmapped" chip (getSheetErrors also counts name / ID / server issues). */
-    const activeSheetUnmapped = useMemo(() => {
-        if (!activeSheet) return 0;
-        return getUnmappedRows(activeSheet).size;
-    }, [activeSheet, getUnmappedRows]);
+    const activeSheetUnmappedRows = activeSheet ? Array.from(unmappedRowsBySheet.get(activeSheet) ?? []) : [];
+    const activeSheetUnmapped = activeSheetUnmappedRows.length;
+    /** Staff Info: the columns actually at fault, and the rows grouped by what is wrong with them. */
+    const staffInfoProblems = useMemo(() => {
+        const fields = new Set<string>();
+        const blocking = new Map<string, number[]>();
+        const position = new Map<string, number[]>();
+        let positionCount = 0;
+        if (activeSheet && activeSheetSection === 'staffInfo') {
+            for (const row of activeSheet.rows) {
+                for (const problem of getStaffInfoProblems(activeSheet, row)) {
+                    const isBlocking = isBlockingField(problem);
+                    if (isBlocking) fields.add(problem.field);
+                    else positionCount++;
+                    const rowsByReason = isBlocking ? blocking : position;
+                    const reason = describeStaffInfoProblem(activeSheet, row, problem);
+                    const rows = rowsByReason.get(reason) ?? [];
+                    rows.push(row.rowIndex);
+                    rowsByReason.set(reason, rows);
+                }
+            }
+        }
+        // Most rows first: fixing one master value or Organization Chart position clears all of its rows
+        const toLines = (rowsByReason: Map<string, number[]>) =>
+            Array.from(rowsByReason)
+                .sort(([, a], [, b]) => b.length - a.length)
+                .map(([reason, rows]) => `${reason} ${rows.length === 1 ? 'Row' : `${rows.length} rows:`} ${rows.join(', ')}`);
+        return {
+            fields: Array.from(fields).join(', '),
+            lines: toLines(blocking),
+            positionCount,
+            positionLines: toLines(position),
+        };
+    }, [activeSheet, activeSheetSection, getStaffInfoProblems, describeStaffInfoProblem]);
 
     /**
      * Run the local checks and build the request body.
@@ -1686,6 +1888,11 @@ export function StaffExcelImportModal({
      * Returns null, after telling the user why, when the sheets are not ready.
      */
     const prepareImportPayload = useCallback((): { payload: ImportStaffRequest; sources: ImportPayloadSources } | null => {
+        if (pendingMasterLabels) {
+            toast.error(`Master data is not loaded: ${pendingMasterLabels}. Please wait, or press Retry.`);
+            return null;
+        }
+
         // Validate Position, Category, Course Code, and Aircraft License before submitting
         const invalidStaffInfo: string[] = [];
         const invalidCategoryRows: string[] = [];
@@ -1696,8 +1903,8 @@ export function StaffExcelImportModal({
             const section = sectionForSheet(sheet.name);
             if (section === 'staffInfo') {
                 sheet.rows.forEach((r) => {
-                    const problems = getStaffInfoProblems(sheet, r);
-                    if (problems.length > 0) invalidStaffInfo.push(`row ${r.rowIndex} (${problems.join(', ')})`);
+                    const problems = getStaffInfoProblems(sheet, r).filter(isBlockingField);
+                    if (problems.length > 0) invalidStaffInfo.push(`row ${r.rowIndex} (${problems.map((p) => p.field).join(', ')})`);
                 });
             }
             if (section === 'amelLicense') {
@@ -1822,12 +2029,105 @@ export function StaffExcelImportModal({
             return null;
         }
         return { payload, sources };
-    }, [sheets, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
+    }, [sheets, pendingMasterLabels, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
 
     // Any edit to the sheets makes the last validation stale.
     useEffect(() => {
         setValidationResult(null);
     }, [sheets, aircraftRowMappings]);
+
+    const [isExportingReview, setIsExportingReview] = useState(false);
+
+    /** Everything stopping one row, whichever check found it. */
+    const getRowProblems = (sheet: ParsedSheet, row: ParsedStaffRow): ReviewProblem[] => {
+        const section = sectionForSheet(sheet.name);
+        const headerOf = (...keys: string[]) => sheet.headers.find((h) => keys.includes(normalizeKey(h))) ?? null;
+        const problems: ReviewProblem[] = [];
+
+        if (section === 'staffInfo') {
+            for (const problem of getStaffInfoProblems(sheet, row)) {
+                problems.push({ header: problem.header, reason: describeStaffInfoProblem(sheet, row, problem), warning: !isBlockingField(problem) });
+            }
+        } else if (unmappedRowsBySheet.get(sheet)?.has(row.rowIndex)) {
+            const [field, header] =
+                section === 'amelLicense'
+                    ? ['Category', headerOf('category')]
+                    : section === 'trainingRecords'
+                        ? ['Course Code', headerOf('coursecode')]
+                        : ['Aircraft License', headerOf('aircraftlicense')];
+            const value = header ? row.data[header]?.trim() : '';
+            problems.push({ header, reason: value ? `${field} "${value}" is not in the master list.` : `${field} is blank.` });
+        }
+        if (unknownEmployeeRowsBySheet.get(sheet.name)?.has(row.rowIndex)) {
+            problems.push({
+                header: headerOf('employeeid'),
+                reason: 'Employee ID is not in the Staff Info tab and was not found in the system.',
+            });
+        }
+        if (nameMismatchCells.get(sheet.name)?.has(row.rowIndex)) {
+            for (const issue of nameMismatchIssues) {
+                if (issue.sheetName !== sheet.name || issue.rowIndex !== row.rowIndex) continue;
+                problems.push({
+                    header: issue.column === 'fullNameTh' ? headerOf('fullnamethai', 'fullnameth') : headerOf('fullnameenglish', 'fullnameen'),
+                    reason: `Name does not match Employee ID "${issue.employeeId}", on file as "${issue.expected}".`,
+                });
+            }
+        }
+        for (const reason of serverRowErrorsBySheet.get(sheet.name)?.get(row.rowIndex) ?? []) {
+            problems.push({ header: null, reason });
+        }
+        return problems;
+    };
+
+    /** Download the sheets as they are now, with what can and cannot be imported marked on them. */
+    const handleExportReview = async () => {
+        if (isRowEditOpen) return warnRowEditOpen();
+        if (pendingMasterLabels || !employeeIdsLoaded) {
+            toast.error(
+                pendingMasterLabels
+                    ? `Master data is not loaded: ${pendingMasterLabels}. Please wait, or press Retry.`
+                    : 'Still checking existing staff. Please try again in a moment.'
+            );
+            return;
+        }
+        setIsExportingReview(true);
+        try {
+            const workbook = await buildStaffImportReview(
+                sheets.map((sheet) => {
+                    const headerIndex = indexHeaders(sheet.headers);
+                    const isStaffInfo = sectionForSheet(sheet.name) === 'staffInfo';
+                    return {
+                        name: sheet.name,
+                        headers: sheet.headers,
+                        rows: sheet.rows.map((row) => {
+                            // Position as the table shows it, not the text the file came with
+                            const position = isStaffInfo ? resolveStaffPosition(row.data, headerIndex, positionsList)?.positionName : '';
+                            return {
+                                values: sheet.headers.map((h) =>
+                                    isStaffInfo && position && POSITION_COLUMNS.includes(normalizeKey(h)) ? position : row.data[h] ?? ''
+                                ),
+                                problems: getRowProblems(sheet, row),
+                            };
+                        }),
+                    };
+                })
+            );
+            const buffer = await workbook.xlsx.writeBuffer();
+            const url = URL.createObjectURL(
+                new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+            );
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${fileName.replace(/\.xlsx?$/i, '')} - Review.xlsx`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+            console.error('Failed to export the review file:', error);
+            toast.error('Failed to export the file');
+        } finally {
+            setIsExportingReview(false);
+        }
+    };
 
     const handleValidate = useCallback(async () => {
         if (editingRowIndexRef.current !== null) {
@@ -1883,6 +2183,32 @@ export function StaffExcelImportModal({
     }, [prepareImportPayload, sheets, cancelEditRow]);
 
     const canImport = validationResult?.isValid === true;
+
+    /** Staff that would be imported without a Position, and how many of them are already in the system. */
+    const staffWithoutPosition = useMemo(() => {
+        let total = 0;
+        let existing = 0;
+        for (const sheet of sheets) {
+            if (sectionForSheet(sheet.name) !== 'staffInfo') continue;
+            const headerIndex = indexHeaders(sheet.headers);
+            for (const row of sheet.rows) {
+                if (resolveStaffPosition(row.data, headerIndex, positionsList)) continue;
+                total++;
+                const id = row.data[headerIndex.get('employeeid') ?? ''] ?? '';
+                if (knownEmployeeIds.has(normalizeEmployeeId(id))) existing++;
+            }
+        }
+        return { total, existing };
+    }, [sheets, positionsList, knownEmployeeIds]);
+
+    const requestImport = () => {
+        if (isRowEditOpen) return warnRowEditOpen();
+        if (canImport && staffWithoutPosition.total > 0) {
+            setConfirmNoPositionOpen(true);
+            return;
+        }
+        handleImport();
+    };
 
     const handleImport = useCallback(async () => {
         if (editingRowIndexRef.current !== null) {
@@ -2161,12 +2487,35 @@ export function StaffExcelImportModal({
                                 </Button>
                             </div>
 
+                            {pendingMasters.length > 0 && (
+                                <div role="status" className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                                    {pendingMasters.some((m) => m.query.isFetching) ? (
+                                        <>
+                                            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                                            Loading master data: {pendingMasterLabels}...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <AlertTriangle className="h-4 w-4 shrink-0" />
+                                            Could not load master data: {pendingMasterLabels}. These columns are not checked yet.
+                                            <button
+                                                type="button"
+                                                onClick={() => pendingMasters.forEach((m) => m.query.refetch())}
+                                                className="ml-auto cursor-pointer font-semibold underline"
+                                            >
+                                                Retry
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            )}
+
                             {/* All issues for this sheet in one compact bar; details expand into a scrollable box */}
                             {(() => {
                                 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
                                 const unmappedField =
                                     activeSheetSection === 'staffInfo'
-                                        ? 'Position, ID Type, Job Grade, Career Track, Employment Status or Staff Category'
+                                        ? staffInfoProblems.fields
                                         : activeSheetSection === 'amelLicense'
                                             ? 'Category'
                                             : activeSheetSection === 'aircraftLicense'
@@ -2207,10 +2556,12 @@ export function StaffExcelImportModal({
                                         key: 'unmapped',
                                         count: activeSheetUnmapped,
                                         label: `${activeSheetUnmapped} unmapped ${unmappedField}`,
-                                        title: `Invalid or unmapped ${unmappedField}`,
-                                        lines: [{
+                                        title: activeSheetSection === 'staffInfo'
+                                            ? `Not in the master list: ${unmappedField}`
+                                            : `Invalid or unmapped ${unmappedField}`,
+                                        lines: activeSheetSection === 'staffInfo' ? staffInfoProblems.lines.map((text) => ({ row: null, text })) : [{
                                             row: null,
-                                            text: `${plural(activeSheetUnmapped, 'row has', 'rows have')} a value that is not in the master list. Rows are marked in the table — edit or expand them to pick a valid option.`,
+                                            text: `${plural(activeSheetUnmapped, 'row has', 'rows have')} a value that is not in the master list. Edit or expand them to pick a valid option. Rows: ${activeSheetUnmappedRows.join(', ')}`,
                                         }],
                                     },
                                 ].filter(Boolean) as {
@@ -2248,7 +2599,7 @@ export function StaffExcelImportModal({
                                             </span>
                                         </button>
                                         {issuesExpanded && (
-                                            <div className="max-h-36 overflow-auto border-t border-red-200 dark:border-red-800 px-3 py-2 space-y-2.5">
+                                            <div className="max-h-60 overflow-auto border-t border-red-200 dark:border-red-800 px-3 py-2 space-y-2.5">
                                                 {groups.map((g) => (
                                                     <div key={g.key}>
                                                         <p className="font-semibold">{g.title}</p>
@@ -2269,11 +2620,45 @@ export function StaffExcelImportModal({
                                     </div>
                                 );
                             })()}
+
+                            {/* Rows without a Position: a warning, they can still be imported */}
+                            {staffInfoProblems.positionCount > 0 && (
+                                <div className="rounded-md border border-amber-200 bg-amber-50 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPositionWarningsExpanded((v) => !v)}
+                                        aria-expanded={positionWarningsExpanded}
+                                        className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left"
+                                    >
+                                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                                        <span className="font-semibold">
+                                            {staffInfoProblems.positionCount} {staffInfoProblems.positionCount === 1 ? 'row' : 'rows'} without a Position
+                                        </span>
+                                        <span>These can still be imported.</span>
+                                        <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] font-medium">
+                                            {positionWarningsExpanded ? 'Hide details' : 'Show details'}
+                                            <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', positionWarningsExpanded && 'rotate-180')} />
+                                        </span>
+                                    </button>
+                                    {positionWarningsExpanded && (
+                                        <div className="max-h-60 overflow-auto border-t border-amber-200 px-3 py-2 dark:border-amber-800">
+                                            <p className="font-semibold">
+                                                Position is set by Job Title + Level. Correct the row, or add the position in Master Data &gt; Organization Chart.
+                                            </p>
+                                            <ul className="mt-0.5 space-y-0.5">
+                                                {staffInfoProblems.positionLines.map((line) => (
+                                                    <li key={line}>{line}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         {/* Scrollable Table with Fixed Header */}
                         <TooltipProvider delayDuration={0}>
-                            <div className="flex-1 min-h-[200px] overflow-auto border rounded-lg">
+                            <div ref={tableScrollRef} className="flex-1 min-h-[200px] overflow-auto border rounded-lg">
                                 <table className="w-full text-xs caption-bottom border-separate border-spacing-0">
                                     <thead className="sticky top-0 z-40 bg-slate-100 dark:bg-slate-800 shadow-sm">
                                         <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
@@ -2320,7 +2705,7 @@ export function StaffExcelImportModal({
                                                 </td>
                                             </tr>
                                         ) : (
-                                            activeSheet.rows.map((row) => {
+                                            activeSheet.rows.slice(pageStart, pageStart + ROWS_PER_PAGE).map((row) => {
                                                 const isEditing = editingRowIndex === row.rowIndex;
                                                 const section = activeSheetSection;
                                                 const isExpanded = expandedAircraftRows.has(row.rowIndex);
@@ -2400,146 +2785,93 @@ export function StaffExcelImportModal({
 
                                                                         return (
                                                                             <td key={idx} className="text-xs px-2 py-1 border-b min-w-[140px]">
-                                                                                <select
-                                                                                    aria-label={header}
+                                                                                <SearchSelectCell
+                                                                                    label={header}
                                                                                     value={isBlank ? '' : resolvedVal}
-                                                                                    onChange={(e) =>
-                                                                                        setEditingRowData((prev) => ({
-                                                                                            ...prev,
-                                                                                            [header]: e.target.value,
-                                                                                        }))
-                                                                                    }
-                                                                                    className={cn(
-                                                                                        'w-full h-8 px-2 py-1 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 font-normal transition-all',
-                                                                                        isInvalid
-                                                                                            ? 'border-red-400 dark:border-red-500 focus:ring-red-400/40 text-red-600 dark:text-red-400'
-                                                                                            : 'border-blue-400 dark:border-blue-600 focus:ring-blue-400/40'
-                                                                                    )}
-                                                                                >
-                                                                                    <option value="">-- Select Title --</option>
-                                                                                    {isInvalid && (
-                                                                                        <option value={currentVal} disabled>
-                                                                                            {currentVal} (Invalid - please select)
-                                                                                        </option>
-                                                                                    )}
-                                                                                    {staffTitles.map((t) => {
+                                                                                    invalid={isInvalid}
+                                                                                    placeholder="-- Select Title --"
+                                                                                    clearLabel="-- None --"
+                                                                                    options={staffTitles.map((t) => {
                                                                                         const hasDuplicateTh =
-                                                                                            isThaiTitleCol &&
-                                                                                            staffTitles.some(
-                                                                                                (o) => o.id !== t.id && o.nameTh === t.nameTh
-                                                                                            );
-                                                                                        const optVal =
-                                                                                            isThaiTitleCol && !hasDuplicateTh
-                                                                                                ? t.nameTh
-                                                                                                : t.nameEn;
-                                                                                        const optLabel =
-                                                                                            t.nameTh && t.nameEn
-                                                                                                ? `${t.nameEn} (${t.nameTh})`
-                                                                                                : t.nameEn || t.nameTh;
-                                                                                        return (
-                                                                                            <option key={t.id} value={optVal}>
-                                                                                                {optLabel}
-                                                                                            </option>
-                                                                                        );
+                                                                                            isThaiTitleCol && staffTitles.some((o) => o.id !== t.id && o.nameTh === t.nameTh);
+                                                                                        return {
+                                                                                            value: isThaiTitleCol && !hasDuplicateTh ? t.nameTh : t.nameEn,
+                                                                                            label: t.nameTh && t.nameEn ? `${t.nameEn} (${t.nameTh})` : t.nameEn || t.nameTh,
+                                                                                        };
                                                                                     })}
-                                                                                </select>
+                                                                                    onChange={(value) => setEditingRowData((prev) => ({ ...prev, [header]: value }))}
+                                                                                />
                                                                             </td>
                                                                         );
                                                                     }
 
-                                                                    // ID Type, Job Grade, Career Track, Employment Status, Staff Category: optional
-                                                                    if (optionalMaster) {
+                                                                    // ID Type, Job Grade, Career Track, Employment Status, Staff Category: optional.
+                                                                    // Under Units, Division, Department, Job Title, Level: together they decide the Position.
+                                                                    const organizationMaster = section === 'staffInfo' ? organizationMasterFor(normH) : null;
+                                                                    const selectMaster = optionalMaster ?? organizationMaster;
+                                                                    if (selectMaster) {
                                                                         const currentVal = (editingRowData[header] ?? '').trim();
                                                                         const isBlank = !currentVal || currentVal === '-';
-                                                                        const matched = findMasterOption(currentVal, optionalMaster.rows);
+                                                                        const matched = findMasterOption(currentVal, selectMaster.rows);
                                                                         const isInvalid = !isBlank && !matched;
 
                                                                         return (
                                                                             <td key={idx} className="text-xs px-2 py-1 border-b min-w-[180px]">
-                                                                                <select
-                                                                                    aria-label={optionalMaster.label}
+                                                                                <SearchSelectCell
+                                                                                    label={selectMaster.label}
                                                                                     value={isBlank ? '' : matched ? matched.name : currentVal}
-                                                                                    onChange={(e) =>
+                                                                                    invalid={isInvalid}
+                                                                                    placeholder="-- None --"
+                                                                                    clearLabel="-- None --"
+                                                                                    options={selectMaster.rows.map((r) => ({ value: r.name, label: r.name }))}
+                                                                                    onChange={(value) =>
                                                                                         setEditingRowData((prev) => ({
                                                                                             ...prev,
-                                                                                            [header]: e.target.value,
+                                                                                            [header]: value,
+                                                                                            // The file's Position text no longer describes this row
+                                                                                            ...(organizationMaster
+                                                                                                ? Object.fromEntries(
+                                                                                                    activeSheet.headers
+                                                                                                        .filter((h) => POSITION_COLUMNS.includes(normalizeKey(h)))
+                                                                                                        .map((h) => [h, ''])
+                                                                                                )
+                                                                                                : {}),
                                                                                         }))
                                                                                     }
-                                                                                    className={cn(
-                                                                                        'w-full h-8 px-2 py-1 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 font-normal transition-all',
-                                                                                        isInvalid
-                                                                                            ? 'border-red-400 dark:border-red-500 focus:ring-red-400/40 text-red-600 dark:text-red-400'
-                                                                                            : 'border-blue-400 dark:border-blue-600 focus:ring-blue-400/40'
-                                                                                    )}
-                                                                                >
-                                                                                    <option value="">-- None --</option>
-                                                                                    {isInvalid && (
-                                                                                        <option value={currentVal} disabled>
-                                                                                            {currentVal} (Invalid - please select)
-                                                                                        </option>
-                                                                                    )}
-                                                                                    {optionalMaster.rows.map((pos) => (
-                                                                                        <option key={pos.id} value={pos.name}>
-                                                                                            {pos.name}
-                                                                                        </option>
-                                                                                    ))}
-                                                                                </select>
+                                                                                />
                                                                             </td>
                                                                         );
                                                                     }
 
+                                                                    // Read-only: follows Under Units, Division, Department, Job Title and Level
                                                                     if (isPositionCol) {
-                                                                        const currentVal = editingRowData[header] ?? '';
-                                                                        const matchedPos = findPositionMapping(
-                                                                            currentVal,
+                                                                        const matchedPos = resolveStaffPosition(
+                                                                            editingRowData,
+                                                                            activeHeaderIndex,
                                                                             positionsList
                                                                         );
-                                                                        const isInvalid = !currentVal || !matchedPos;
-
                                                                         return (
                                                                             <td
                                                                                 key={idx}
-                                                                                className={cn(
-                                                                                    'text-xs px-2 py-1 border-b',
-                                                                                    isTruncated
-                                                                                        ? 'min-w-[200px]'
-                                                                                        : 'min-w-[140px]'
-                                                                                )}
+                                                                                className="text-xs px-3 py-1 border-b min-w-[200px] max-w-[260px]"
+                                                                                title={
+                                                                                    matchedPos
+                                                                                        ? matchedPos.label
+                                                                                        : describePositionProblem(editingRowData, activeHeaderIndex, positionsList, {
+                                                                                            jobTitles: jobTitlesList,
+                                                                                            levels: levelsList,
+                                                                                        }) ?? undefined
+                                                                                }
                                                                             >
-                                                                                <select
-                                                                                    value={
-                                                                                        matchedPos
-                                                                                            ? matchedPos.label
-                                                                                            : currentVal
-                                                                                    }
-                                                                                    onChange={(e) =>
-                                                                                        setEditingRowData((prev) => ({
-                                                                                            ...prev,
-                                                                                            [header]: e.target.value,
-                                                                                        }))
-                                                                                    }
+                                                                                <span
+                                                                                    aria-live="polite"
                                                                                     className={cn(
-                                                                                        'w-full h-8 px-2 py-1 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 font-normal transition-all',
-                                                                                        isInvalid
-                                                                                            ? 'border-red-400 dark:border-red-500 focus:ring-red-400/40 text-red-600 dark:text-red-400'
-                                                                                            : 'border-blue-400 dark:border-blue-600 focus:ring-blue-400/40'
+                                                                                        'block truncate',
+                                                                                        matchedPos ? 'font-medium' : 'text-amber-700 dark:text-amber-400'
                                                                                     )}
                                                                                 >
-                                                                                    <option value="" disabled>
-                                                                                        -- Select Position --
-                                                                                    </option>
-                                                                                    {currentVal && !matchedPos && (
-                                                                                        <option value={currentVal} disabled>
-                                                                                            {currentVal} (Invalid - please
-                                                                                            select)
-                                                                                        </option>
-                                                                                    )}
-                                                                                    {positionsList.map((pos) => (
-                                                                                        <option key={pos.id} value={pos.label}>
-{pos.label}
-</option>
-                                                                                    ))}
-                                                                                </select>
+                                                                                    {matchedPos ? matchedPos.positionName || matchedPos.label : 'No matching position'}
+                                                                                </span>
                                                                             </td>
                                                                         );
                                                                     }
@@ -2556,33 +2888,17 @@ export function StaffExcelImportModal({
                                                                                 key={idx}
                                                                                 className="text-xs px-2 py-1 border-b min-w-[140px]"
                                                                             >
-                                                                                <select
+                                                                                <SearchSelectCell
+                                                                                    label="Station"
                                                                                     value={matchedStation?.code || currentVal}
-                                                                                    onChange={(e) =>
-                                                                                        setEditingRowData((prev) => ({
-                                                                                            ...prev,
-                                                                                            [header]: e.target.value,
-                                                                                        }))
-                                                                                    }
-                                                                                    className={cn(
-                                                                                        'w-full h-8 px-2 py-1 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 font-normal transition-all',
-                                                                                        currentVal && !matchedStation
-                                                                                            ? 'border-red-400 dark:border-red-500 focus:ring-red-400/40 text-red-600 dark:text-red-400'
-                                                                                            : 'border-blue-400 dark:border-blue-600 focus:ring-blue-400/40'
-                                                                                    )}
-                                                                                >
-                                                                                    {currentVal && !matchedStation && (
-                                                                                        <option value={currentVal} disabled>
-                                                                                            {currentVal} (Invalid - please
-                                                                                            select)
-                                                                                        </option>
-                                                                                    )}
-                                                                                    {stationsList.map((st) => (
-                                                                                        <option key={st.id} value={st.code}>
-                                                                                            {st.name ? `${st.code} - ${st.name}` : st.code}
-                                                                                        </option>
-                                                                                    ))}
-                                                                                </select>
+                                                                                    invalid={Boolean(currentVal && !matchedStation)}
+                                                                                    placeholder="-- Select Station --"
+                                                                                    options={stationsList.map((st) => ({
+                                                                                        value: st.code,
+                                                                                        label: st.name ? `${st.code} - ${st.name}` : st.code,
+                                                                                    }))}
+                                                                                    onChange={(value) => setEditingRowData((prev) => ({ ...prev, [header]: value }))}
+                                                                                />
                                                                             </td>
                                                                         );
                                                                     }
@@ -2605,40 +2921,14 @@ export function StaffExcelImportModal({
                                                                                         : 'min-w-[140px]'
                                                                                 )}
                                                                             >
-                                                                                <select
-                                                                                    value={
-                                                                                        matchedCat
-                                                                                            ? matchedCat.name
-                                                                                            : currentVal
-                                                                                    }
-                                                                                    onChange={(e) =>
-                                                                                        setEditingRowData((prev) => ({
-                                                                                            ...prev,
-                                                                                            [header]: e.target.value,
-                                                                                        }))
-                                                                                    }
-                                                                                    className={cn(
-                                                                                        'w-full h-8 px-2 py-1 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 font-normal transition-all',
-                                                                                        isInvalid
-                                                                                            ? 'border-red-400 dark:border-red-500 focus:ring-red-400/40 text-red-600 dark:text-red-400'
-                                                                                            : 'border-blue-400 dark:border-blue-600 focus:ring-blue-400/40'
-                                                                                    )}
-                                                                                >
-                                                                                    <option value="" disabled>
-                                                                                        -- Select Category --
-                                                                                    </option>
-                                                                                    {currentVal && !matchedCat && (
-                                                                                        <option value={currentVal} disabled>
-                                                                                            {currentVal} (Invalid - please
-                                                                                            select)
-                                                                                        </option>
-                                                                                    )}
-                                                                                    {amelCategoriesList.map((cat) => (
-                                                                                        <option key={cat.id} value={cat.name}>
-                                                                                            {formatAmelCategoryLabel(cat)}
-                                                                                        </option>
-                                                                                    ))}
-                                                                                </select>
+                                                                                <SearchSelectCell
+                                                                                    label="Category"
+                                                                                    value={matchedCat ? matchedCat.name : currentVal}
+                                                                                    invalid={isInvalid}
+                                                                                    placeholder="-- Select Category --"
+                                                                                    options={amelCategoriesList.map((cat) => ({ value: cat.name, label: formatAmelCategoryLabel(cat) }))}
+                                                                                    onChange={(value) => setEditingRowData((prev) => ({ ...prev, [header]: value }))}
+                                                                                />
                                                                             </td>
                                                                         );
                                                                     }
@@ -2661,17 +2951,14 @@ export function StaffExcelImportModal({
                                                                                         : 'min-w-[160px]'
                                                                                 )}
                                                                             >
-                                                                                <select
-                                                                                    value={
-                                                                                        matchedCourse
-                                                                                            ? matchedCourse.courseCode
-                                                                                            : currentVal
-                                                                                    }
-                                                                                    onChange={(e) => {
-                                                                                        const selectedCode = e.target.value;
-                                                                                        const matched = coursesList.find(
-                                                                                            (c) => c.courseCode === selectedCode
-                                                                                        );
+                                                                                <SearchSelectCell
+                                                                                    label="Course Code"
+                                                                                    value={matchedCourse ? matchedCourse.courseCode : currentVal}
+                                                                                    invalid={isInvalid}
+                                                                                    placeholder="-- Select Course Code --"
+                                                                                    options={coursesList.map((c) => ({ value: c.courseCode, label: `${c.courseCode} — ${c.courseName}` }))}
+                                                                                    onChange={(selectedCode) => {
+                                                                                        const matched = coursesList.find((c) => c.courseCode === selectedCode);
                                                                                         const tcHeader = activeSheet.headers.find((h) => {
                                                                                             const nh = normalizeKey(h);
                                                                                             return nh === 'trainingcourse' || nh === 'coursename';
@@ -2679,36 +2966,10 @@ export function StaffExcelImportModal({
                                                                                         setEditingRowData((prev) => ({
                                                                                             ...prev,
                                                                                             [header]: selectedCode,
-                                                                                            ...(matched && tcHeader
-                                                                                                ? { [tcHeader]: matched.courseName }
-                                                                                                : {}),
+                                                                                            ...(matched && tcHeader ? { [tcHeader]: matched.courseName } : {}),
                                                                                         }));
                                                                                     }}
-                                                                                    className={cn(
-                                                                                        'w-full h-8 px-2 py-1 text-xs bg-background border rounded-md focus:outline-none focus:ring-2 font-normal transition-all',
-                                                                                        isInvalid
-                                                                                            ? 'border-red-400 dark:border-red-500 focus:ring-red-400/40 text-red-600 dark:text-red-400'
-                                                                                            : 'border-blue-400 dark:border-blue-600 focus:ring-blue-400/40'
-                                                                                    )}
-                                                                                >
-                                                                                    <option value="" disabled>
-                                                                                        -- Select Course Code --
-                                                                                    </option>
-                                                                                    {currentVal && !matchedCourse && (
-                                                                                        <option value={currentVal} disabled>
-                                                                                            {currentVal} (Invalid - please
-                                                                                            select)
-                                                                                        </option>
-                                                                                    )}
-                                                                                    {coursesList.map((c) => (
-                                                                                        <option
-                                                                                            key={c.id}
-                                                                                            value={c.courseCode}
-                                                                                        >
-                                                                                            {c.courseCode} — {c.courseName}
-                                                                                        </option>
-                                                                                    ))}
-                                                                                </select>
+                                                                                />
                                                                             </td>
                                                                         );
                                                                     }
@@ -2754,24 +3015,29 @@ export function StaffExcelImportModal({
                                                                                             Never Expires
                                                                                         </span>
                                                                                     ) : (
-                                                                                        <input
-                                                                                            type="text"
+                                                                                        <DateCell
+                                                                                            label={header}
                                                                                             value={editingRowData[header] ?? ''}
-                                                                                            onChange={(e) =>
-                                                                                                setEditingRowData((prev) => ({
-                                                                                                    ...prev,
-                                                                                                    [header]: e.target.value,
-                                                                                                }))
-                                                                                            }
-                                                                                            onKeyDown={(e) => {
-                                                                                                if (e.key === 'Enter') saveEditRow();
-                                                                                                if (e.key === 'Escape') cancelEditRow();
-                                                                                            }}
-                                                                                            placeholder="DD/MM/YYYY"
-                                                                                            className="flex-1 h-8 px-2.5 py-1 text-xs bg-background border border-blue-400 dark:border-blue-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400/40 font-normal transition-all"
+                                                                                            onChange={(value) => setEditingRowData((prev) => ({ ...prev, [header]: value }))}
+                                                                                            onEnter={saveEditRow}
+                                                                                            onEscape={cancelEditRow}
                                                                                         />
                                                                                     )}
                                                                                 </div>
+                                                                            </td>
+                                                                        );
+                                                                    }
+
+                                                                    if (isDateColumn(header)) {
+                                                                        return (
+                                                                            <td key={idx} className="text-xs px-2 py-1 border-b min-w-[150px]">
+                                                                                <DateCell
+                                                                                    label={header}
+                                                                                    value={editingRowData[header] ?? ''}
+                                                                                    onChange={(value) => setEditingRowData((prev) => ({ ...prev, [header]: value }))}
+                                                                                    onEnter={saveEditRow}
+                                                                                    onEscape={cancelEditRow}
+                                                                                />
                                                                             </td>
                                                                         );
                                                                     }
@@ -2996,9 +3262,9 @@ export function StaffExcelImportModal({
                                                                         <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap max-w-[220px]">
                                                                             {isBlank ? (
                                                                                 <span className="text-muted-foreground">-</span>
-                                                                            ) : matched ? (
-                                                                                <span className="block max-w-[220px] truncate" title={matched.name}>
-                                                                                    {matched.name}
+                                                                            ) : matched || pendingMasters.some((m) => m.label === optionalMaster.label) ? (
+                                                                                <span className="block max-w-[220px] truncate" title={matched?.name ?? val}>
+                                                                                    {matched?.name ?? val}
                                                                                 </span>
                                                                             ) : (
                                                                                 <span
@@ -3014,14 +3280,43 @@ export function StaffExcelImportModal({
                                                                     );
                                                                 }
 
+                                                                if (
+                                                                    section === 'staffInfo' &&
+                                                                    STATION_COLUMNS.includes(normH) &&
+                                                                    rawVal?.trim() &&
+                                                                    stationsQuery.data &&
+                                                                    !findMatchingOption(rawVal, stationsList)
+                                                                ) {
+                                                                    return (
+                                                                        <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap">
+                                                                            <span
+                                                                                onClick={() => startEditRow(row)}
+                                                                                title={`Station "${rawVal}" is not in the master list. Click to select.`}
+                                                                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 transition-colors"
+                                                                            >
+                                                                                <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                                                                                <span className="max-w-[180px] truncate">{rawVal}</span>
+                                                                            </span>
+                                                                        </td>
+                                                                    );
+                                                                }
+
+                                                                if (isPositionCol && !positionsQuery.data) {
+                                                                    return (
+                                                                        <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap text-muted-foreground">
+                                                                            {rawVal || '-'}
+                                                                        </td>
+                                                                    );
+                                                                }
+
                                                                 if (isPositionCol) {
-                                                                    const matchedPos = findPositionMapping(
-                                                                        rawVal,
+                                                                    const matchedPos = resolveStaffPosition(
+                                                                        row.data,
+                                                                        activeHeaderIndex,
                                                                         positionsList
                                                                     );
-                                                                    const isInvalid = !rawVal || !matchedPos;
 
-                                                                    if (isInvalid) {
+                                                                    if (!matchedPos) {
                                                                         return (
                                                                             <td
                                                                                 key={idx}
@@ -3031,9 +3326,9 @@ export function StaffExcelImportModal({
                                                                                     <TooltipTrigger asChild>
                                                                                         <span
                                                                                             onClick={() => startEditRow(row)}
-                                                                                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 transition-colors"
+                                                                                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400 border border-amber-200 dark:border-amber-800 cursor-pointer hover:bg-amber-100 transition-colors"
                                                                                         >
-                                                                                            <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                                                                                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                                                                                             <span className="max-w-[180px] truncate">
                                                                                                 {rawVal || 'Missing Position'}
                                                                                             </span>
@@ -3043,16 +3338,17 @@ export function StaffExcelImportModal({
                                                                                         side="top"
                                                                                         className="z-[9999] max-w-sm text-xs bg-slate-900 text-slate-50 dark:bg-slate-800 dark:text-slate-100 px-2.5 py-1.5 rounded shadow-md"
                                                                                     >
-                                                                                        {rawVal
-                                                                                            ? `Invalid Position: "${rawVal}" does not match one position in the Organization Chart. Click to select the right one.`
-                                                                                            : 'Position is required. Click to select.'}
+                                                                                        {describePositionProblem(row.data, activeHeaderIndex, positionsList, {
+                                                                                            jobTitles: jobTitlesList,
+                                                                                            levels: levelsList,
+                                                                                        })}
                                                                                     </TooltipContent>
                                                                                 </Tooltip>
                                                                             </td>
                                                                         );
                                                                     }
 
-                                                                    const displayVal = matchedPos.label;
+                                                                    const displayVal = matchedPos.positionName || matchedPos.label;
 
                                                                     return (
                                                                         <td
@@ -3389,6 +3685,39 @@ export function StaffExcelImportModal({
                                 </table>
                             </div>
                         </TooltipProvider>
+
+                        {pageCount > 1 && (
+                            <div className="flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
+                                <span className="tabular-nums">
+                                    Rows {pageStart + 1}–{Math.min(pageStart + ROWS_PER_PAGE, activeSheet.rows.length)} of {activeSheet.rows.length}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 px-2"
+                                        aria-label="Previous page"
+                                        disabled={currentPage === 0}
+                                        onClick={() => goToPage(currentPage - 1)}
+                                    >
+                                        <ChevronLeft className="w-4 h-4" />
+                                    </Button>
+                                    <span className="tabular-nums">Page {currentPage + 1} of {pageCount}</span>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-7 px-2"
+                                        aria-label="Next page"
+                                        disabled={currentPage === pageCount - 1}
+                                        onClick={() => goToPage(currentPage + 1)}
+                                    >
+                                        <ChevronRight className="w-4 h-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
                     </>
                 )}
 
@@ -3630,6 +3959,22 @@ export function StaffExcelImportModal({
                         <Button
                             size="md"
                             variant="outline"
+                            onClick={handleExportReview}
+                            disabled={isExportingReview || isValidating || isImporting || totalRows === 0}
+                            title="Download these rows with the errors marked and explained"
+                        >
+                            {isExportingReview ? (
+                                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                            ) : (
+                                <Download className="w-3.5 h-3.5 mr-1.5" />
+                            )}
+                            Export
+                        </Button>
+                    )}
+                    {hasFile && !importResult && (
+                        <Button
+                            size="md"
+                            variant="outline"
                             onClick={handleValidate}
                             disabled={isValidating || isImporting || totalRows === 0}
                         >
@@ -3650,7 +3995,7 @@ export function StaffExcelImportModal({
                         <Button
                             size="md"
                             color="success"
-                            onClick={handleImport}
+                            onClick={requestImport}
                             disabled={!canImport || isImporting || isValidating || totalRows === 0}
                             title={canImport ? undefined : 'Validate the data first. Import is enabled once validation passes.'}
                         >
@@ -3670,6 +4015,32 @@ export function StaffExcelImportModal({
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+
+        <AlertDialog open={confirmNoPositionOpen} onOpenChange={setConfirmNoPositionOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>
+                        Import {staffWithoutPosition.total} staff without a Position?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Their Under Units, Division, Department, Job Title and Level will not be saved either, because all of them come from the Position.
+                        {staffWithoutPosition.existing > 0 &&
+                            ` ${staffWithoutPosition.existing} of them ${staffWithoutPosition.existing === 1 ? 'is' : 'are'} already in the system and may lose the Position they have now.`}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Go back</AlertDialogCancel>
+                    <AlertDialogAction
+                        onClick={() => {
+                            setConfirmNoPositionOpen(false);
+                            handleImport();
+                        }}
+                    >
+                        Import anyway
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
         <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
             <AlertDialogContent>

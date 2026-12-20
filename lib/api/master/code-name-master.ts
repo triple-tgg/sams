@@ -143,6 +143,10 @@ export const careerTrackApi = createCodeNameMasterApi("/master/staffCareerTracks
 
 export const jobGradeApi = createCodeNameMasterApi("/master/staffJobGrades", "job grade");
 
+/** A job grade as people read it: the code ("2.1"). Its name is a level that several grades share. */
+export const jobGradeLabel = (row: { code: string | null; name: string | null }): string =>
+  row.code?.trim() || row.name?.trim() || "";
+
 export const nationalTypeApi = createCodeNameMasterApi("/master/staffNationalTypes", "national type");
 
 export const employmentStatusApi = createCodeNameMasterApi("/master/staffEmploymentStatuses", "employment status");

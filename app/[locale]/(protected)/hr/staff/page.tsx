@@ -33,8 +33,10 @@ import {
 import { cn } from '@/lib/utils'
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
 import { useMenuPermission } from '@/hooks/use-menu-permission'
-import { isAmo145Staff, type QAStaffItem } from '@/lib/api/qa/staff-management'
-import { useStaffDepartments, useStaffDepartmentPositions } from '@/lib/api/master/organization.hooks'
+import { isAmo145Staff, staffPositionName, type QAStaffItem } from '@/lib/api/qa/staff-management'
+import { useStaffDepartmentMappings } from '@/lib/api/master/staff-department-mapping.hooks'
+import { toPositionMappingOptions } from '@/lib/api/master/staff-department-mapping'
+import { useStaffDepartments } from '@/lib/api/master/organization.hooks'
 import { useStaffsTypesAll } from '@/lib/api/hooks/useStaffsTypes'
 import { PermissionActionGuard } from '@/components/partials/auth/PermissionActionGuard'
 import { StaffExcelImportModal } from './components/StaffExcelImportModal'
@@ -93,7 +95,8 @@ export default function HRStaffListPage() {
     const [filterStatus, setFilterStatus] = useState<string>("all")
 
     const { data: departmentData, isLoading: isLoadingDepartments } = useStaffDepartments()
-    const { data: positionData, isLoading: isLoadingPositions } = useStaffDepartmentPositions()
+    // Positions are Department Mappings (Position IDs), named by their Position Display
+    const { data: mappingData, isLoading: isLoadingPositions } = useStaffDepartmentMappings()
     const { staffTypes: staffTypesList, isLoading: isLoadingStaffTypes } = useStaffsTypesAll()
 
     const departments = useMemo(
@@ -102,11 +105,14 @@ export default function HRStaffListPage() {
     )
 
     const positions = useMemo(() => {
-        const activePositions = (positionData?.responseData ?? []).filter((position) => !position.isdelete)
-        if (filterDepartment === '0') return activePositions
         const departmentId = Number(filterDepartment)
-        return activePositions.filter((position) => position.staffDepartmentId === departmentId)
-    }, [filterDepartment, positionData])
+        return toPositionMappingOptions(mappingData?.responseData)
+            .filter((option) => departmentId === 0 || option.mapping.staffDepartmentId === departmentId)
+            .sort((a, b) =>
+                (a.positionName || a.label).localeCompare(b.positionName || b.label) ||
+                a.positionId.localeCompare(b.positionId)
+            )
+    }, [filterDepartment, mappingData])
 
     const extraFilterCount = useMemo(() => {
         let count = 0
@@ -146,7 +152,8 @@ export default function HRStaffListPage() {
             keyword: debouncedSearch,
             name: '',
             employeeId: '',
-            staffDepartmentPositionId: Number(filterPosition),
+            staffDepartmentPositionId: 0,
+            staffDepartmentMappingId: Number(filterPosition) || undefined,
             departmentId: Number(filterDepartment),
             stationId: 0,
             staffstypeId: Number(filterStaffType),
@@ -158,6 +165,14 @@ export default function HRStaffListPage() {
     )
 
     const staffList = data?.responseData ?? []
+
+    // Position Display lives on the Department Mapping
+    const mappingById = useMemo(
+        () => new Map((mappingData?.responseData ?? []).map((m) => [m.id, m])),
+        [mappingData]
+    )
+    const positionOf = (staff: QAStaffItem) =>
+        staffPositionName(staff, staff.staffDepartmentMappingId ? mappingById.get(staff.staffDepartmentMappingId) : null)
     const totalAll = data?.totalAll ?? 0
     const totalPages = Math.ceil(totalAll / perPage)
 
@@ -323,14 +338,17 @@ export default function HRStaffListPage() {
                                     onValueChange={(val) => { setFilterPosition(val); setPage(1); }}
                                     disabled={isLoadingPositions}
                                 >
-                                    <SelectTrigger className="h-9 w-auto min-w-[130px] max-w-[160px] bg-white text-xs">
+                                    <SelectTrigger className="h-9 w-auto min-w-[130px] max-w-[200px] bg-white text-xs [&>span]:min-w-0 [&>span]:truncate [&>span]:whitespace-nowrap">
                                         <SelectValue placeholder="Position" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="0">All Positions</SelectItem>
                                         {positions.map((position) => (
                                             <SelectItem key={position.id} value={position.id.toString()}>
-                                                {position.name}
+                                                {position.positionName || position.label}
+                                                {position.positionId && (
+                                                    <span className="ml-1.5 text-muted-foreground">{position.positionId}</span>
+                                                )}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -451,7 +469,10 @@ export default function HRStaffListPage() {
                                                         <SelectItem value="0">All Positions</SelectItem>
                                                         {positions.map((position) => (
                                                             <SelectItem key={position.id} value={position.id.toString()}>
-                                                                {position.name}
+                                                                {position.positionName || position.label}
+                                                                {position.positionId && (
+                                                                    <span className="ml-1.5 text-muted-foreground">{position.positionId}</span>
+                                                                )}
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -571,7 +592,7 @@ export default function HRStaffListPage() {
 
                             {filterPosition !== '0' && (
                                 <span className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700 gap-1.5 font-normal py-0.5 pl-2 pr-1 text-xs text-slate-700 dark:text-slate-200">
-                                    <span>Position: <strong className="font-semibold">{positions.find(p => p.id.toString() === filterPosition)?.name || filterPosition}</strong></span>
+                                    <span>Position: <strong className="font-semibold">{(() => { const p = positions.find((o) => o.id.toString() === filterPosition); return p ? p.positionName || p.label : filterPosition })()}</strong></span>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -756,18 +777,18 @@ export default function HRStaffListPage() {
 
                                                     {/* Position */}
                                                     <TableCell className="text-sm max-w-[200px]">
-                                                        {staff.positionObj?.name || staff.jobTitle ? (
+                                                        {positionOf(staff) ? (
                                                             <Tooltip>
                                                                 <TooltipTrigger asChild>
                                                                     <span className="block truncate cursor-default">
-                                                                        {staff.positionObj?.name || staff.jobTitle}
+                                                                        {positionOf(staff)}
                                                                     </span>
                                                                 </TooltipTrigger>
                                                                 <TooltipContent
                                                                     side="top"
                                                                     className="z-[9999] max-w-sm text-xs font-normal bg-slate-900 text-slate-50 dark:bg-slate-800 dark:text-slate-100 shadow-md px-2.5 py-1.5 rounded"
                                                                 >
-                                                                    {staff.positionObj?.name || staff.jobTitle}
+                                                                    {positionOf(staff)}
                                                                 </TooltipContent>
                                                             </Tooltip>
                                                         ) : (

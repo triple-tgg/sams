@@ -80,6 +80,7 @@ export const useQAStaffList = (
             params.name,
             params.employeeId,
             params.staffDepartmentPositionId ?? params.positionId,
+            params.staffDepartmentMappingId ?? 0,
             params.departmentId,
             params.stationId,
             params.staffstypeId,

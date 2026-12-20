@@ -38,13 +38,9 @@ export const getStaffsTypesAll = async (): Promise<StaffsTypesResponse> => {
     return response.data;
   } catch (error: any) {
     console.error('Error fetching all staff types:', error);
-
-    // Return fallback response structure on error
-    return {
-      message: "error",
-      responseData: [],
-      error: error?.response?.data?.message || error?.message || "Failed to fetch all staff types"
-    };
+    // Thrown, not returned as an empty list: callers would take it for a master with no staff types,
+    // and React Query would cache it for 30 minutes instead of retrying
+    throw new Error(error?.response?.data?.message || error?.message || "Failed to fetch all staff types");
   }
 };
 

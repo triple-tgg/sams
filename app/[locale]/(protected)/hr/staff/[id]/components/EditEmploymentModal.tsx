@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { X, Briefcase } from 'lucide-react'
 import { StaffData } from '../types'
 import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
-import { careerTrackApi, employmentStatusApi, jobGradeApi } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi, jobGradeLabel } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
 import { PositionMappingDetails } from '../../components/PositionMappingDetails'
@@ -136,7 +136,7 @@ export function EditEmploymentModal({ isOpen, onClose, staff, onSave }: EditEmpl
 
     const jobGradeOptions = useMemo(() => [
         { value: '', label: '-- Select Job Grade --' },
-        ...(jobGradeData?.responseData ?? []).filter(g => !g.isdelete).map(g => ({ value: g.id.toString(), label: g.name || g.code })),
+        ...(jobGradeData?.responseData ?? []).filter(g => !g.isdelete).map(g => ({ value: g.id.toString(), label: jobGradeLabel(g) })),
     ], [jobGradeData])
 
     const careerTrackOptions = useMemo(() => [

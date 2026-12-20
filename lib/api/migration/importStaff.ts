@@ -5,7 +5,7 @@ import {
     type TemplateDownload,
 } from "@/lib/api/lineMaintenances/aircraftSchedMappingTemplate";
 import { getQAStaffList } from "@/lib/api/qa/staff-management";
-import { findPositionMapping, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
+import { findPositionMapping, mappingRefName, type MappingRef, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
 import { resolveStaffTitleId, type StaffTitle } from "@/lib/api/master/staff-titles";
 import {
     parseAndSplitAircraftLicense,
@@ -177,7 +177,7 @@ export function pickColumn(
     return "";
 }
 
-function indexHeaders(headers: string[]): Map<string, string> {
+export function indexHeaders(headers: string[]): Map<string, string> {
     const map = new Map<string, string>();
     for (const header of headers) {
         const key = normalizeKey(header);
@@ -239,7 +239,31 @@ export function buildLookupIndex(
 
 // Staff Info headers (normalized). The first name is the current template's, the rest are older files'.
 export const POSITION_COLUMNS = ["companyposition", "position"];
+export const UNIT_COLUMNS = ["underunits", "underunit", "unit"];
+export const DIVISION_COLUMNS = ["division"];
+export const DEPARTMENT_COLUMNS = ["department"];
+export const JOB_TITLE_COLUMNS = ["jobtitle"];
+export const LEVEL_COLUMNS = ["level", "positionlevel"];
 export const STATION_COLUMNS = ["stationid", "station"];
+/** Staff Info columns that hold a default rather than something entered for a person. */
+const STAFF_INFO_DEFAULT_COLUMNS = ["nationality", ...STATION_COLUMNS];
+
+/**
+ * True for a row nobody filled in: every cell is blank, or on Staff Info only
+ * default columns hold a value. The template fills Nationality down to row
+ * 10,000, so without this each of those rows would count as a staff member.
+ */
+export function isTemplateFillerRow(
+    row: Record<string, unknown>,
+    section: keyof ImportStaffRequest | null
+): boolean {
+    return Object.entries(row).every(
+        ([header, value]) =>
+            String(value ?? "").trim() === "" ||
+            (section === "staffInfo" && STAFF_INFO_DEFAULT_COLUMNS.includes(normalizeKey(header)))
+    );
+}
+
 export const ID_TYPE_COLUMNS = ["idtype", "nationaltype"];
 export const JOB_GRADE_COLUMNS = ["jobgrade"];
 export const CAREER_TRACK_COLUMNS = ["careertrack"];
@@ -257,6 +281,99 @@ export function findMasterOption<T extends MasterOption>(value: string | null | 
     return (
         rows.find((r) => r.code?.trim().toLowerCase() === wanted || r.name?.trim().toLowerCase() === wanted) ?? null
     );
+}
+
+/**
+ * The Department Mapping a Staff Info row belongs to.
+ *
+ * Job Title + Level pick it, the same rule as the template's Position formula. Unit, Division and Department
+ * must agree when filled in: only the mapping id is sent, so a disagreement would move the person silently.
+ * The Position text is read only when the row has neither Job Title nor Level (older files).
+ */
+export function resolveStaffPosition(
+    data: Record<string, string>,
+    headers: Map<string, string>,
+    options: PositionMappingOption[]
+): PositionMappingOption | null {
+    const clean = (v?: string | null) => (v ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+    const read = (columns: string[]) => {
+        const text = clean(pickColumn(data, headers, columns));
+        return text === "-" ? "" : text;
+    };
+    const jobTitle = read(JOB_TITLE_COLUMNS);
+    const level = read(LEVEL_COLUMNS);
+    if (!jobTitle && !level) return findPositionMapping(pickColumn(data, headers, POSITION_COLUMNS), options);
+    if (!jobTitle || !level) return null;
+
+    const unit = read(UNIT_COLUMNS);
+    const division = read(DIVISION_COLUMNS);
+    const department = read(DEPARTMENT_COLUMNS);
+    const is = (ref: MappingRef | null | undefined, text: string) =>
+        clean(ref?.name) === text || clean(ref?.code) === text;
+    const found = options.filter(
+        ({ mapping: m }) =>
+            is(m.staffJobTitleObj, jobTitle) &&
+            is(m.staffDepartmentPositionLevelObj, level) &&
+            (!unit || is(m.staffUnitObj, unit)) &&
+            (!division || is(m.staffDivisionObj, division)) &&
+            (!department || is(m.staffDepartmentObj, department))
+    );
+    return found.length === 1 ? found[0] : null;
+}
+
+/**
+ * Why resolveStaffPosition finds nothing for a row, in words that say what to fix. Null when it does find one.
+ * An empty master list means it has not loaded, so nothing is reported as missing from it.
+ */
+export function describePositionProblem(
+    data: Record<string, string>,
+    headers: Map<string, string>,
+    options: PositionMappingOption[],
+    masters: { jobTitles: MasterOption[]; levels: MasterOption[] }
+): string | null {
+    if (resolveStaffPosition(data, headers, options)) return null;
+
+    const read = (columns: string[]) => {
+        const text = pickColumn(data, headers, columns).replace(/\s+/g, " ");
+        return text === "-" ? "" : text;
+    };
+    const jobTitle = read(JOB_TITLE_COLUMNS);
+    const level = read(LEVEL_COLUMNS);
+    if (!jobTitle && !level) {
+        const position = read(POSITION_COLUMNS);
+        return position
+            ? `Position "${position}" does not match one position in the Organization Chart. Select Job Title and Level.`
+            : "Job Title and Level are blank.";
+    }
+    if (!jobTitle) return `Job Title is blank (Level "${level}").`;
+    if (!level) return `Level is blank (Job Title "${jobTitle}").`;
+
+    const pair = `${jobTitle} + ${level}`;
+    const is = (ref: MappingRef | null | undefined, text: string) =>
+        [ref?.name, ref?.code].some((v) => v?.trim().replace(/\s+/g, " ").toLowerCase() === text.toLowerCase());
+    const sameTitle = options.filter((o) => is(o.mapping.staffJobTitleObj, jobTitle));
+    const samePair = sameTitle.filter((o) => is(o.mapping.staffDepartmentPositionLevelObj, level));
+
+    if (samePair.length > 0) {
+        const places = samePair.map(({ mapping: m }) =>
+            [m.staffUnitObj, m.staffDivisionObj, m.staffDepartmentObj].map(mappingRefName).filter(Boolean).join(" / ")
+        );
+        const where = Array.from(new Set(places.filter(Boolean))).join(" or ");
+        return `${pair}: Under Units, Division and Department do not match one position in the Organization Chart${where ? ` (set up under ${where})` : ""}.`;
+    }
+    if (masters.jobTitles.length > 0 && !masters.jobTitles.some((r) => is({ ...r, code: r.code ?? null }, jobTitle))) {
+        return `${pair}: Job Title is not in the master list.`;
+    }
+    if (masters.levels.length > 0 && !masters.levels.some((r) => is({ ...r, code: r.code ?? null }, level))) {
+        return `${pair}: Level is not in the master list.`;
+    }
+    if (sameTitle.length > 0) {
+        const levels = Array.from(
+            new Set(sameTitle.map((o) => mappingRefName(o.mapping.staffDepartmentPositionLevelObj)).filter(Boolean))
+        ).join(", ");
+        return `${pair}: this Level is not in the Organization Chart for this Job Title${levels ? ` (only ${levels})` : ""}.`;
+    }
+    return `${pair}: this Job Title is not in the Organization Chart.`;
 }
 
 const EMPTY_PAYLOAD = (): ImportStaffRequest => ({
@@ -361,7 +478,7 @@ export function buildImportStaffPayload(
 
             if (section === "staffInfo") {
                 const positionName = get(data, POSITION_COLUMNS);
-                const positionMapping = findPositionMapping(positionName, lookups.positions);
+                const positionMapping = resolveStaffPosition(data, headers, lookups.positions);
                 const staffDepartmentMappingId = positionMapping?.id ?? null;
                 if (positionName && staffDepartmentMappingId === null) {
                     warnings.push(`${sheet.name} row ${rowIndex}: position "${positionName}" does not match one Department Mapping`);

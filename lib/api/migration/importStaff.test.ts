@@ -13,6 +13,10 @@ import {
     sectionForSheet,
     isMasterDataSheet,
     isBlankHeaderColumn,
+    isTemplateFillerRow,
+    indexHeaders,
+    resolveStaffPosition,
+    describePositionProblem,
     buildLookupIndex,
     buildImportStaffPayload,
     countImportStaffPayloadRows,
@@ -198,6 +202,15 @@ describe("buildImportStaffPayload", () => {
         expect(payload.staffInfo[0]).toMatchObject({ staffNationalTypeId: null, staffJobGradeId: null, staffCareerTrackId: null, staffEmploymentStatusId: null, staffstypeid: null });
         expect(warnings).toHaveLength(1);
         expect(warnings[0]).toContain('"99"');
+    });
+
+    it("accepts a blank Job Grade and Career Track without a warning", () => {
+        const { payload, warnings } = buildImportStaffPayload(
+            [sheet("Staff Info", ["Employee ID", "Job Grade", "Career Track"], [["0068", "", ""]])],
+            { ...LOOKUPS, jobGrades: [{ id: 3, code: "2.1", name: "2.1" }], careerTracks: [{ id: 1, code: "OFFICER", name: "Officer" }] }
+        );
+        expect(payload.staffInfo[0]).toMatchObject({ staffJobGradeId: null, staffCareerTrackId: null });
+        expect(warnings.filter((w) => /job grade|career track/i.test(w))).toEqual([]);
     });
 
     it("never reads a job grade as an id or drops its dot", () => {
@@ -980,6 +993,93 @@ describe("master data sheets", () => {
         expect(isMasterDataSheet("Staff Info")).toBe(false);
         expect(sectionForSheet("_Education")).toBeNull();
         expect(sectionForSheet("Education")).toBe("education");
+    });
+});
+
+describe("resolveStaffPosition", () => {
+    const ref = (name: string) => ({ id: 1, code: null, name });
+    const org = (id: number, jobTitle: string, level: string, department: string) => ({
+        ...mapping(id, `POS-${id}`, null, level),
+        displayPosition: "Senior Commercial",
+        staffUnitObj: ref("CCO"),
+        staffJobTitleObj: ref(jobTitle),
+        staffDepartmentObj: ref(department),
+    }) as StaffDepartmentMapping;
+    const options = toPositionMappingOptions([
+        org(98, "Commercial", "Senior Manager", "Commercial"),
+        org(99, "Commercial", "Senior Officer", "Commercial"),
+    ]);
+    const resolve = (data: Record<string, string>) =>
+        resolveStaffPosition(data, indexHeaders(Object.keys(data)), options)?.id ?? null;
+
+    it("picks the mapping by Job Title and Level, even when the display name is shared", () => {
+        expect(resolve({ "Job Title": "Commercial", Level: "Senior Manager", Position: "Senior Commercial" })).toBe(98);
+        expect(resolve({ "Job Title": " commercial ", Level: "Senior Officer", Department: "Commercial" })).toBe(99);
+    });
+
+    it("finds nothing when a filled column disagrees or a required one is blank", () => {
+        expect(resolve({ "Job Title": "Commercial", Level: "Senior Manager", Department: "Marketing" })).toBeNull();
+        expect(resolve({ "Job Title": "Commercial", Level: "", Position: "POS-98" })).toBeNull();
+        expect(resolve({ "Job Title": "Commercial", Level: "Officer", Position: "POS-98" })).toBeNull();
+    });
+
+    it("reads the Position text when the row has no Job Title and Level", () => {
+        expect(resolve({ Position: "POS-98" })).toBe(98);
+        expect(resolve({ "Job Title": "", Level: "", Position: "POS-99" })).toBe(99);
+    });
+
+    it("explains why no position was found", () => {
+        const masters = {
+            jobTitles: [{ id: 1, code: "JT1", name: "Commercial" }, { id: 2, code: "JT2", name: "Legal" }],
+            levels: [{ id: 1, code: "L1", name: "Officer" }, { id: 2, code: "L2", name: "Senior Manager" }],
+        };
+        const why = (data: Record<string, string>, m = masters) =>
+            describePositionProblem(data, indexHeaders(Object.keys(data)), options, m);
+
+        expect(why({ "Job Title": "Commercial", Level: "Senior Manager" })).toBeNull();
+        expect(why({ "Job Title": "Commercial", Level: "Officer" })).toContain("(only Senior Manager, Senior Officer");
+        expect(why({ "Job Title": "Legal", Level: "Officer" })).toContain("this Job Title is not in the Organization Chart");
+        expect(why({ "Job Title": "QA", Level: "Officer" })).toContain("Job Title is not in the master list");
+        expect(why({ "Job Title": "Commercial", Level: "Boss" })).toContain("Level is not in the master list");
+        expect(why({ "Job Title": "Commercial", Level: "Senior Manager", Department: "Legal" })).toContain("set up under CCO / Commercial");
+        expect(why({ "Job Title": "Commercial", Level: "" })).toContain("Level is blank");
+        expect(why({ "Job Title": "", Level: "", Position: "" })).toBe("Job Title and Level are blank.");
+        // Masters still loading: do not claim a value is missing from them
+        expect(why({ "Job Title": "QA", Level: "Officer" }, { jobTitles: [], levels: [] })).toContain("not in the Organization Chart");
+    });
+
+    it("still sends a row whose position is not found, with a null mapping id", () => {
+        const { payload } = buildImportStaffPayload(
+            [sheet("Staff Info", ["Employee ID", "Job Title", "Level", "Position"], [["0068", "QA", "Officer", ""]])],
+            { positions: options }
+        );
+        expect(payload.staffInfo).toHaveLength(1);
+        expect(payload.staffInfo[0].staffDepartmentMappingId).toBeNull();
+    });
+
+    it("sends the resolved mapping in the payload", () => {
+        const { payload } = buildImportStaffPayload(
+            [sheet("Staff Info", ["Employee ID", "Job Title", "Level", "Position"], [["0068", "Commercial", "Senior Manager", ""]])],
+            { positions: options }
+        );
+        expect(payload.staffInfo[0].staffDepartmentMappingId).toBe(98);
+    });
+});
+
+describe("template filler rows", () => {
+    it("drops Staff Info rows that hold only the template defaults", () => {
+        expect(isTemplateFillerRow({ "Employee ID": "", Position: "  ", Nationality: "Thai" }, "staffInfo")).toBe(true);
+        expect(isTemplateFillerRow({ "Employee ID": "", "Station ID": "BKK", Nationality: "Thai" }, "staffInfo")).toBe(true);
+    });
+
+    it("keeps a row with anything entered, even without an Employee ID", () => {
+        expect(isTemplateFillerRow({ "Employee ID": "", "Full Name (English)": "A B", Nationality: "Thai" }, "staffInfo")).toBe(false);
+        expect(isTemplateFillerRow({ "Employee ID": 0 }, "staffInfo")).toBe(false);
+    });
+
+    it("drops only fully blank rows on other sheets", () => {
+        expect(isTemplateFillerRow({ "Employee ID": "", Category: "" }, "amelLicense")).toBe(true);
+        expect(isTemplateFillerRow({ "Employee ID": "", Station: "BKK" }, "amelLicense")).toBe(false);
     });
 });
 

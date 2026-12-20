@@ -103,6 +103,19 @@ export const isAmo145Staff = (
     staff?: Pick<QAStaffItem, "staffDepartmentPositionAmo145Obj" | "staffDepartmentAmo145Obj"> | null
 ): boolean => !!(staff?.staffDepartmentPositionAmo145Obj || staff?.staffDepartmentAmo145Obj);
 
+/**
+ * Position shown for a staff member: the Department Mapping's Position Display first (mappings no
+ * longer carry a master Position), then the staff's positionObj, then the free-text job title.
+ * The mapping is used only when it is the staff member's own mapping.
+ */
+export function staffPositionName(
+    staff: Pick<QAStaffItem, "staffDepartmentMappingId" | "positionObj" | "jobTitle">,
+    mapping?: Pick<StaffDepartmentMapping, "id" | "displayPosition"> | null
+): string {
+    const display = mapping && mapping.id === staff.staffDepartmentMappingId ? mapping.displayPosition?.trim() : "";
+    return display || staff.positionObj?.name?.trim() || staff.jobTitle?.trim() || "";
+}
+
 export interface StaffAmo145Info {
     /** null = not known yet: the mapping is still loading or could not be loaded */
     isAmo145: boolean | null;

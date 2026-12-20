@@ -13,6 +13,7 @@ import {
     getQAStaffList,
     isAmo145Staff,
     resolveStaffAmo145,
+    staffPositionName,
     formatEducationYears,
     uploadStaffFile,
     upsertStaff,
@@ -281,5 +282,34 @@ describe("staff API fields (2026-12-18 / 2026-12-19)", () => {
         await getQAStaffList({ ...base, staffDepartmentMappingId: 12 });
         expect(axiosMock.post.mock.calls[0][1]).not.toHaveProperty("staffDepartmentMappingId");
         expect(axiosMock.post.mock.calls[1][1].staffDepartmentMappingId).toBe(12);
+    });
+});
+
+describe("staffPositionName", () => {
+    const staff = (over: Partial<StaffByIdData> = {}) =>
+        makeStaff({ staffDepartmentMappingId: 82, positionObj: null, jobTitle: null, ...over });
+
+    it("prefers the mapping's Position Display", () => {
+        expect(
+            staffPositionName(staff({ positionObj: { id: 1, name: "Mechanic" } as StaffByIdData["positionObj"] }), {
+                id: 82,
+                displayPosition: "  B1 Engineer Senior  ",
+            })
+        ).toBe("B1 Engineer Senior");
+    });
+
+    it("ignores a mapping that is not the staff member's own", () => {
+        expect(staffPositionName(staff({ jobTitle: "Planner" }), { id: 99, displayPosition: "Other" })).toBe("Planner");
+    });
+
+    it("falls back to positionObj, then the job title, then empty", () => {
+        expect(
+            staffPositionName(staff({ positionObj: { id: 1, name: "Mechanic" } as StaffByIdData["positionObj"] }), {
+                id: 82,
+                displayPosition: " ",
+            })
+        ).toBe("Mechanic");
+        expect(staffPositionName(staff({ jobTitle: "Planner" }))).toBe("Planner");
+        expect(staffPositionName(staff())).toBe("");
     });
 });
