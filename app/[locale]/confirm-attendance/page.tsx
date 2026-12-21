@@ -87,7 +87,7 @@ function SuccessCard({ data, emailStatus, attendanceTypeName }: { data: ConfirmA
                         </tr>
                         <tr>
                             <td className="text-slate-400 font-medium align-top pr-3">Venue:</td>
-                            <td className="text-slate-800 font-medium">{schedule.venue || '-'}</td>
+                            <td className="text-slate-800 font-medium">{schedule.trainingVenueObj?.name || schedule.venue || '-'}</td>
                         </tr>
                         {schedule.linkUrl && (
                             <tr>
@@ -180,7 +180,7 @@ function AlreadyConfirmedCard({ data }: { data: ConfirmAttendanceItem }) {
                 <p className="text-xs text-amber-600 mt-1">
                     {formatDisplayDate(schedule.startDate)}
                 </p>
-                <p className="text-xs text-amber-600">{schedule.venue || schedule.trainingAttendanceTypeObj?.name || '-'}</p>
+                <p className="text-xs text-amber-600">{schedule.trainingVenueObj?.name || schedule.venue || schedule.trainingAttendanceTypeObj?.name || '-'}</p>
             </div>
             <p className="mt-6 text-xs text-slate-400">You can safely close this page.</p>
         </div>

@@ -38,7 +38,8 @@ export interface SchedulerSessionData {
   endDate: string;
   instructorName: string;
   courseInstructorId: number;
-  venueName: string;
+  venueId?: number | null;
+  venueName?: string | null;
   targetDepartmentId: number;
   targetDepartmentName: string;
   trainingDataStatusesId: number;
@@ -76,7 +77,15 @@ export interface SchedulerSessionDetail {
   endDate: string;
   instructor: string;
   courseInstructorId: number;
-  venue: string;
+  /** Training Venues master id (null = no venue, e.g. online only) */
+  venueId?: number | null;
+  trainingVenueObj?: {
+    id: number;
+    code: string;
+    name: string;
+    description: string | null;
+    isdelete?: boolean;
+  } | null;
   targetDepartmentId: number;
   trainingDataStatusesId: number;
   maxParticipants: number;
@@ -159,7 +168,8 @@ export interface SchedulerUpsertRequest {
   courseObjective: string;
   linkUrl: string;
   linkMaterials: string;
-  venue: string;
+  /** Training Venues master id; null when the session has no venue */
+  venueId: number | null;
   targetDepartmentId: number;
   trainingDataStatusesId: number;
   maxParticipants: number;
@@ -183,10 +193,10 @@ export const upsertScheduler = async (reqData: SchedulerUpsertRequest): Promise<
   }
 };
 
-/** Lightweight status-only update via the same upsert endpoint */
+/** Status-only update */
 export const updateSchedulerStatus = async (data: { trainingScheduleId: number; trainingDataStatusesId: number }): Promise<SchedulerUpsertResponse> => {
   try {
-    const res = await axiosConfig.post('/training/scheduler/upsert', data);
+    const res = await axiosConfig.post('/training/scheduler/update-status', data);
     return res.data;
   } catch (error: any) {
     console.error("Error updating scheduler status:", error);

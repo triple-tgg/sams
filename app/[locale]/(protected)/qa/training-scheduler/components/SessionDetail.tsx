@@ -34,7 +34,7 @@ export function SessionDetail({ session: s, onClose, onEdit, onDelete }: Session
     const enrolled = detail?.enrolledCount ?? s.enrolled
     const maxParticipants = detail?.maxParticipants ?? s.maxParticipants
     const instructor = detail?.instructor ?? s.instructor
-    const venue = detail?.venue ?? s.venue
+    const venue = detail?.trainingVenueObj?.name ?? s.venue
     const trainingAttendanceTypeId = detail?.trainingAttendanceTypeObj?.id ?? s.trainingAttendanceTypeId ?? 1
     const attendanceTypeName = detail?.trainingAttendanceTypeObj?.name ?? (trainingAttendanceTypeId === 2 ? 'Online' : 'Onsite')
     const link = detail?.link ?? s.link ?? ''

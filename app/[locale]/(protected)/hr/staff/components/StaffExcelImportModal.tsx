@@ -182,8 +182,14 @@ function toUniqueNameOptions(
     return Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** A row without a Position can still be imported (its mapping id is sent as null), so that problem only warns. */
+/**
+ * A row without a Position can still be imported, so that problem only warns. Its mapping id is sent as null:
+ * the API then creates new staff without one and keeps the one existing staff have. Never 0, which it rejects.
+ */
 const isBlockingField = ({ field }: { field: string }) => field !== 'Position';
+
+/** Staff Info title columns (normalized): English, or Thai in older files. */
+const TITLE_COLUMNS = ['title', 'titleen', 'titleth', 'titlethai'];
 
 function findMatchingOption(
     val: string | undefined,
@@ -560,15 +566,22 @@ export function StaffExcelImportModal({
     const { data: jobGradesResp } = jobGradesQuery;
     const { data: careerTracksResp } = careerTracksQuery;
     const { data: employmentStatusesResp } = employmentStatusesQuery;
-    const { data: unitsResp } = useCodeNameMasterList(staffUnitApi);
-    const { data: divisionsResp } = useCodeNameMasterList(staffDivisionApi);
-    const { data: departmentsResp } = useStaffDepartments();
-    const { data: jobTitlesResp } = useCodeNameMasterList(staffJobTitleApi);
-    const { data: levelsResp } = useCodeNameMasterList(positionLevelApi);
+    const unitsQuery = useCodeNameMasterList(staffUnitApi);
+    const divisionsQuery = useCodeNameMasterList(staffDivisionApi);
+    const { data: unitsResp } = unitsQuery;
+    const { data: divisionsResp } = divisionsQuery;
+    const departmentsQuery = useStaffDepartments();
+    const jobTitlesQuery = useCodeNameMasterList(staffJobTitleApi);
+    const levelsQuery = useCodeNameMasterList(positionLevelApi);
+    const { data: departmentsResp } = departmentsQuery;
+    const { data: jobTitlesResp } = jobTitlesQuery;
+    const { data: levelsResp } = levelsQuery;
     const staffTypesQuery = useStaffsTypesAll();
     const { staffTypes: staffTypesRaw } = staffTypesQuery;
     const stationsQuery = useStations();
     const { data: stationsResp } = stationsQuery;
+    const staffTitlesQuery = useStaffTitles();
+    const { data: staffTitles = [] } = staffTitlesQuery;
     // A master that is still loading, or failed to load, says nothing about the sheet: without this every row
     // would be reported as "not in the master list".
     const pendingMasters = [
@@ -579,6 +592,12 @@ export function StaffExcelImportModal({
         { label: 'Employment Status', query: employmentStatusesQuery },
         { label: 'Staff Category', query: staffTypesQuery },
         { label: 'Station', query: stationsQuery },
+        { label: 'Title', query: staffTitlesQuery },
+        { label: 'Under Units', query: unitsQuery },
+        { label: 'Division', query: divisionsQuery },
+        { label: 'Department', query: departmentsQuery },
+        { label: 'Job Title', query: jobTitlesQuery },
+        { label: 'Level', query: levelsQuery },
     ].filter(({ query }) => !query.data);
     const pendingMasterLabels = pendingMasters.map((m) => m.label).join(', ');
     const { data: aircraftLicenses } = useAircraftTypeLicenses();
@@ -602,7 +621,6 @@ export function StaffExcelImportModal({
             });
     }, [combinationsData]);
     const { data: amelCategories } = useAmelCategories();
-    const { data: staffTitles = [] } = useStaffTitles();
     const { data: coursesResp } = useCourseList();
 
     // Aircraft License split combinations mapping & expand state
@@ -675,6 +693,9 @@ export function StaffExcelImportModal({
     const jobTitlesList = useMemo(() => toUniqueNameOptions(jobTitlesResp?.responseData), [jobTitlesResp]);
     const levelsList = useMemo(() => toUniqueNameOptions(levelsResp?.responseData), [levelsResp]);
 
+    /** Of those, the columns whose value must be in its master list (blank is allowed). */
+    const CHECKED_ORGANIZATION_FIELDS = ['Under Units', 'Division', 'Department', 'Job Title', 'Level'];
+
     /** The master list behind a column that decides the Position; null for any other column. */
     const organizationMasterFor = (normalizedHeader: string): { label: string; rows: MasterOption[] } | null => {
         if (UNIT_COLUMNS.includes(normalizedHeader)) return { label: 'Under Units', rows: unitsList };
@@ -691,6 +712,21 @@ export function StaffExcelImportModal({
     }, [stationsResp]);
 
     /** Staff Info columns on this row that need attention: values missing from their master list, and a Position that cannot be worked out. */
+    /**
+     * The row's Title, as the import reads it: the English column, or the Thai one when that is blank.
+     * Required, because the API rejects a row without one.
+     */
+    const titleProblem = (sheet: ParsedSheet, row: ParsedStaffRow): Array<{ field: string; header: string }> => {
+        const headers = sheet.headers.filter((h) => TITLE_COLUMNS.includes(normalizeKey(h)));
+        if (headers.length === 0) return [];
+        const filled = headers.find((h) => {
+            const value = row.data[h]?.trim();
+            return value && value !== '-';
+        });
+        if (!filled) return [{ field: 'Title', header: headers[0] }];
+        return resolveStaffTitleId(row.data[filled], staffTitles) ? [] : [{ field: 'Title', header: filled }];
+    };
+
     const getStaffInfoProblems = useCallback(
         (sheet: ParsedSheet, row: ParsedStaffRow): Array<{ field: string; header: string }> => {
             const pending = pendingMasterLabels.split(', ');
@@ -701,17 +737,24 @@ export function StaffExcelImportModal({
                     if (POSITION_COLUMNS.includes(key)) {
                         return resolveStaffPosition(row.data, indexHeaders(sheet.headers), positionsList) ? [] : [{ field: 'Position', header }];
                     }
-                    // Blank is fine, the import then uses the default station; an unknown one would be saved as no station
+                    if (TITLE_COLUMNS.includes(key)) return []; // checked once per row, below
+                    // Required: a blank or unknown station would be saved as some other station, or none
                     if (STATION_COLUMNS.includes(key)) {
-                        return !value || findMatchingOption(value, stationsList) ? [] : [{ field: 'Station', header }];
+                        return value && findMatchingOption(value, stationsList) ? [] : [{ field: 'Station', header }];
                     }
-                    const master = optionalMasterFor(key);
+                    const organization = organizationMasterFor(key);
+                    const master =
+                        optionalMasterFor(key) ??
+                        (organization && CHECKED_ORGANIZATION_FIELDS.includes(organization.label) ? organization : null);
                     if (!master || !value || value === '-') return [];
                     return findMasterOption(value, master.rows) ? [] : [{ field: master.label, header }];
                 })
+                .concat(titleProblem(sheet, row))
                 .filter(({ field }) => !pending.includes(field));
         },
-        [positionsList, optionalMasterFor, stationsList, pendingMasterLabels]
+        // organizationMasterFor is rebuilt each render; the lists it reads are the real inputs
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [positionsList, optionalMasterFor, stationsList, staffTitles, pendingMasterLabels, unitsList, divisionsList, departmentsList, jobTitlesList, levelsList]
     );
 
     /** What is wrong with one of those columns, in words. */
@@ -722,7 +765,9 @@ export function StaffExcelImportModal({
                     jobTitles: jobTitlesList,
                     levels: levelsList,
                 })) ||
-            `${field} "${row.data[header]?.trim() ?? ''}" is not in the master list.`,
+            (row.data[header]?.trim() && row.data[header].trim() !== '-'
+                ? `${field} "${row.data[header].trim()}" is not in the master list.`
+                : `${field} is blank.`),
         [positionsList, jobTitlesList, levelsList]
     );
 
@@ -1618,7 +1663,7 @@ export function StaffExcelImportModal({
             }
         }
 
-        // Staff Info always gets a Station column; blanks default to BKK below.
+        // Staff Info always gets a Station column, so a file without one shows every row as missing it.
         let stationHeader: string | null = null;
         if (section === 'staffInfo') {
             stationHeader = headers.find((h) => STATION_COLUMNS.includes(normalizeKey(h))) ?? null;
@@ -1670,7 +1715,8 @@ export function StaffExcelImportModal({
             rowIndex: index + 1,
             data: headers.reduce((acc, header) => {
                 if (header === stationHeader) {
-                    acc[header] = String(row[header] ?? '').trim() || DEFAULT_IMPORT_STATION;
+                    // Left blank when blank: Station is required, and filling in BKK here would hide that
+                    acc[header] = String(row[header] ?? '').trim();
                     return acc;
                 }
                 const isDate = isDateColumn(header);
@@ -2184,7 +2230,7 @@ export function StaffExcelImportModal({
 
     const canImport = validationResult?.isValid === true;
 
-    /** Staff that would be imported without a Position, and how many of them are already in the system. */
+    /** Staff that would be imported without a Position, and how many of them are already in the system (the API keeps their current one). */
     const staffWithoutPosition = useMemo(() => {
         let total = 0;
         let existing = 0;
@@ -2790,7 +2836,6 @@ export function StaffExcelImportModal({
                                                                                     value={isBlank ? '' : resolvedVal}
                                                                                     invalid={isInvalid}
                                                                                     placeholder="-- Select Title --"
-                                                                                    clearLabel="-- None --"
                                                                                     options={staffTitles.map((t) => {
                                                                                         const hasDuplicateTh =
                                                                                             isThaiTitleCol && staffTitles.some((o) => o.id !== t.id && o.nameTh === t.nameTh);
@@ -3168,7 +3213,14 @@ export function StaffExcelImportModal({
                                                                 const normH = normalizeKey(header);
                                                                 const isPositionCol =
                                                                     section === 'staffInfo' && POSITION_COLUMNS.includes(normH);
-                                                                const optionalMaster = section === 'staffInfo' ? optionalMasterFor(normH) : null;
+                                                                const checkedOrganization = section === 'staffInfo' ? organizationMasterFor(normH) : null;
+                                                                const optionalMaster =
+                                                                    section === 'staffInfo'
+                                                                        ? optionalMasterFor(normH) ??
+                                                                          (checkedOrganization && CHECKED_ORGANIZATION_FIELDS.includes(checkedOrganization.label)
+                                                                              ? checkedOrganization
+                                                                              : null)
+                                                                        : null;
                                                                 const isCategoryCol =
                                                                     section === 'amelLicense' && normH === 'category';
                                                                 const isCourseCodeCol =
@@ -3280,22 +3332,40 @@ export function StaffExcelImportModal({
                                                                     );
                                                                 }
 
+                                                                const titleIssue =
+                                                                    section === 'staffInfo' && TITLE_COLUMNS.includes(normH)
+                                                                        ? getStaffInfoProblems(activeSheet, row).find((p) => p.field === 'Title' && p.header === header)
+                                                                        : undefined;
+                                                                if (titleIssue) {
+                                                                    return (
+                                                                        <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap">
+                                                                            <span
+                                                                                onClick={() => startEditRow(row)}
+                                                                                title={`${describeStaffInfoProblem(activeSheet, row, titleIssue)} Click to select.`}
+                                                                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 transition-colors"
+                                                                            >
+                                                                                <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                                                                                <span className="max-w-[180px] truncate">{rawVal?.trim() || 'Missing Title'}</span>
+                                                                            </span>
+                                                                        </td>
+                                                                    );
+                                                                }
+
                                                                 if (
                                                                     section === 'staffInfo' &&
                                                                     STATION_COLUMNS.includes(normH) &&
-                                                                    rawVal?.trim() &&
                                                                     stationsQuery.data &&
-                                                                    !findMatchingOption(rawVal, stationsList)
+                                                                    !(rawVal?.trim() && findMatchingOption(rawVal, stationsList))
                                                                 ) {
                                                                     return (
                                                                         <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap">
                                                                             <span
                                                                                 onClick={() => startEditRow(row)}
-                                                                                title={`Station "${rawVal}" is not in the master list. Click to select.`}
+                                                                                title={rawVal?.trim() ? `Station "${rawVal}" is not in the master list. Click to select.` : 'Station is blank. Click to select.'}
                                                                                 className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 transition-colors"
                                                                             >
                                                                                 <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
-                                                                                <span className="max-w-[180px] truncate">{rawVal}</span>
+                                                                                <span className="max-w-[180px] truncate">{rawVal?.trim() || 'Missing Station'}</span>
                                                                             </span>
                                                                         </td>
                                                                     );
@@ -4023,9 +4093,10 @@ export function StaffExcelImportModal({
                         Import {staffWithoutPosition.total} staff without a Position?
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        Their Under Units, Division, Department, Job Title and Level will not be saved either, because all of them come from the Position.
+                        {staffWithoutPosition.total > staffWithoutPosition.existing &&
+                            `${staffWithoutPosition.total - staffWithoutPosition.existing} new staff will be created without a Position, so their Under Units, Division, Department, Job Title and Level stay empty too. `}
                         {staffWithoutPosition.existing > 0 &&
-                            ` ${staffWithoutPosition.existing} of them ${staffWithoutPosition.existing === 1 ? 'is' : 'are'} already in the system and may lose the Position they have now.`}
+                            `${staffWithoutPosition.existing} ${staffWithoutPosition.existing === 1 ? 'is' : 'are'} already in the system and keep the Position they have now.`}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

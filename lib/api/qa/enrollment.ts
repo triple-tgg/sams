@@ -162,7 +162,10 @@ export interface ConfirmAttendanceSchedule {
   startDate: string;
   endDate: string;
   instructor: string;
-  venue: string;
+  /** Legacy free-text venue; newer responses send venueId + trainingVenueObj */
+  venue?: string | null;
+  venueId?: number | null;
+  trainingVenueObj?: { id: number; code: string; name: string } | null;
   targetDepartmentId: number;
   trainingDataStatusesId: number;
   maxParticipants: number;

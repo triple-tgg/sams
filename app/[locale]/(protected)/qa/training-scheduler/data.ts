@@ -28,9 +28,8 @@ export const INSTRUCTORS: Instructor[] = [
     { id: 5, name: 'External Instructor', dept: 'External' },
 ]
 
-// ─── Venues & Departments ──────────────────────────────────────────────────
+// ─── Departments ───────────────────────────────────────────────────────────
 
-export const VENUES = ['Training Room A', 'Training Room B', 'Hangar 1 – Classroom', 'Hangar 2 – Classroom', 'Online (MS Teams)', 'External Facility']
 export const DEPTS = ['All Departments', 'Executive', 'Maintenance', 'Compliance Monitoring', 'Safety Management', 'Technical Services', 'Store & Purchase']
 export const CATEGORIES = ['All', 'Core', 'Aircraft Familiarization', 'Aircraft Type', 'Specialized', 'Compliance']
 

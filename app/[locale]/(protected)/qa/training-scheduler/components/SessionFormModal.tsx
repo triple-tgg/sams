@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { SessionFormData, STATUS_CONFIG } from '../types'
 import type { AttendanceType } from '@/lib/api/master/attendanceTypes'
-import { VENUES } from '../data'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { useQuery } from '@tanstack/react-query'
 import { getCourseList, type CourseData } from '@/lib/api/qa/course'
@@ -18,8 +17,93 @@ import dynamic from 'next/dynamic'
 import type { TrainingDataStatus } from '@/lib/api/master/trainingDataStatuses'
 import 'react-quill-new/dist/quill.snow.css'
 import { useInstructorList } from '@/lib/api/qa/instructor.hooks'
+import { useTrainingVenueList } from '@/lib/api/master/training-venues.hooks'
 
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false })
+
+interface VenueSelectProps {
+    venueId: number | null
+    /** Name already saved on the session; shown when the venue is no longer active in the master */
+    venueName: string
+    onChange: (venueId: number | null, venueName: string) => void
+}
+
+/** Searchable venue picker fed by Master Data > Training Venues */
+function VenueSelect({ venueId, venueName, onChange }: VenueSelectProps) {
+    const [open, setOpen] = useState(false)
+    const { data: venueResp, isLoading, isError, refetch } = useTrainingVenueList()
+
+    const venues = useMemo(
+        () => (venueResp?.responseData ?? [])
+            .filter(v => !v.isdelete)
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        [venueResp],
+    )
+    const selected = venues.find(v => v.id === venueId)
+    const label = selected?.name ?? (venueId ? venueName || `Venue #${venueId}` : '')
+
+    return (
+        <>
+            <Popover open={open} onOpenChange={setOpen} modal={true}>
+                <PopoverTrigger asChild>
+                    <button
+                        type="button"
+                        role="combobox"
+                        aria-expanded={open}
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/10 cursor-pointer flex items-center justify-between gap-2"
+                    >
+                        <span className={cn('truncate', !label && 'text-muted-foreground')}>
+                            {label || (isLoading ? 'Loading venues...' : 'Select venue...')}
+                        </span>
+                        <ChevronsUpDown className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0 w-[460px]" align="start">
+                    <Command>
+                        <CommandInput placeholder="Search venue..." />
+                        <CommandList className="max-h-[320px] overflow-y-auto" data-vaul-no-drag>
+                            <CommandEmpty>{isLoading ? 'Loading venues...' : 'No venue found.'}</CommandEmpty>
+                            <CommandGroup>
+                                {venueId !== null && (
+                                    <CommandItem
+                                        value="__clear_venue__"
+                                        onSelect={() => { onChange(null, ''); setOpen(false) }}
+                                        className="text-muted-foreground"
+                                    >
+                                        <span className="ml-6">No venue</span>
+                                    </CommandItem>
+                                )}
+                                {venues.map(v => (
+                                    <CommandItem
+                                        key={v.id}
+                                        value={`${v.code} ${v.name}`}
+                                        onSelect={() => { onChange(v.id, v.name); setOpen(false) }}
+                                        className="flex items-start gap-2"
+                                    >
+                                        <Check className={cn('mr-1 w-4 h-4 shrink-0 mt-0.5', v.id === venueId ? 'opacity-100' : 'opacity-0')} />
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="text-[11px] font-mono text-muted-foreground">{v.code}</span>
+                                            <span className="text-sm leading-tight">{v.name}</span>
+                                        </div>
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+            {isError && (
+                <p className="text-[11px] text-red-500 mt-1">
+                    Could not load venues.{' '}
+                    <button type="button" className="underline" onClick={() => refetch()}>Retry</button>
+                </p>
+            )}
+            {venueId !== null && !selected && !isLoading && !isError && (
+                <p className="text-[11px] text-amber-600 mt-1">This venue is no longer active in Training Venues. Pick another venue.</p>
+            )}
+        </>
+    )
+}
 
 interface SessionFormModalProps {
     form: SessionFormData
@@ -314,7 +398,7 @@ export function SessionFormModal({ form, setForm, isEdit, onSave, onClose, onCou
                         </div>
                         <div>
                             <label className="text-xs font-medium text-muted-foreground block mb-1.5">Attendance Type</label>
-                            <select value={form.trainingAttendanceTypeId || 1} onChange={e => { f('trainingAttendanceTypeId', Number(e.target.value)); f('venue', ''); f('linkUrl', '') }}
+                            <select value={form.trainingAttendanceTypeId || 1} onChange={e => { setForm(p => ({ ...p, trainingAttendanceTypeId: Number(e.target.value), venue: '', venueId: null, linkUrl: '' })) }}
                                 className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/10 cursor-pointer">
                                 {attendanceTypes.length > 0 ? (
                                     attendanceTypes.map((at: AttendanceType) => (
@@ -351,8 +435,11 @@ export function SessionFormModal({ form, setForm, isEdit, onSave, onClose, onCou
                                 {(isOnsite || isBoth) && (
                                     <div>
                                         <label className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />Location (Venue)</label>
-                                        <input type="text" value={form.venue || ''} onChange={e => f('venue', e.target.value)} placeholder="e.g. BKK Base Room 1"
-                                            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                                        <VenueSelect
+                                            venueId={form.venueId ?? null}
+                                            venueName={form.venue || ''}
+                                            onChange={(id, name) => setForm(p => ({ ...p, venueId: id, venue: name }))}
+                                        />
                                     </div>
                                 )}
 
@@ -360,8 +447,11 @@ export function SessionFormModal({ form, setForm, isEdit, onSave, onClose, onCou
                                 {!isOnline && !isOnsite && !isBoth && (
                                     <div>
                                         <label className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />Location (Venue)</label>
-                                        <input type="text" value={form.venue || ''} onChange={e => f('venue', e.target.value)} placeholder="e.g. BKK Base Room 1"
-                                            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                                        <VenueSelect
+                                            venueId={form.venueId ?? null}
+                                            venueName={form.venue || ''}
+                                            onChange={(id, name) => setForm(p => ({ ...p, venueId: id, venue: name }))}
+                                        />
                                     </div>
                                 )}
                             </>

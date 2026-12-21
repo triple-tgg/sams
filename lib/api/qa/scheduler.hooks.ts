@@ -47,7 +47,8 @@ export function mapSchedulerDetailToSession(d: SchedulerSessionDetail): Session 
       ? `${d.courseInstructorObj.title ?? ''} ${d.courseInstructorObj.name ?? ''}`.trim()
       : (d.instructor ?? ""),
     courseInstructorId: d.courseInstructorObj?.id ?? d.courseInstructorId ?? 0,
-    venue: d.venue ?? "",
+    venue: d.trainingVenueObj?.name ?? "",
+    venueId: d.venueId ?? d.trainingVenueObj?.id ?? null,
     dept: "",
     maxParticipants: d.maxParticipants ?? 0,
     enrolled: d.enrolledCount ?? 0,
