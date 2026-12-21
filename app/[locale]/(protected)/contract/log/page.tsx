@@ -61,14 +61,14 @@ function ChangeTable({ fields, showBefore }: { fields: FieldChange[]; showBefore
     );
 }
 
-function LogEventCard({ event, canLoadOlder }: { event: ContractLogEvent; canLoadOlder: boolean }) {
+function LogEventCard({ event, canLoadOlder, isNewest = false }: { event: ContractLogEvent; canLoadOlder: boolean; isNewest?: boolean }) {
     const { contractLog } = event.after;
     const hasBefore = Boolean(event.before);
     const nothingChanged = hasBefore && event.contractFields.length === 0 && event.pricing.length === 0;
 
     return (
         <div className="rounded-lg border bg-card p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2" data-tour={isNewest ? "contract.log.first-event" : undefined}>
                 <EventTag event={event} />
                 <span className="text-sm font-medium">{formatAuditStamp(contractLog.createdDate, contractLog.createdBy) || "-"}</span>
             </div>
@@ -137,7 +137,7 @@ function ContractLogContent() {
         <Card>
             <CardHeader className="pb-4">
                 <div>
-                    <Button variant="ghost" size="sm" className="-ml-2 mb-2 h-8" onClick={() => router.push(`/${locale}/contract`)}>
+                    <Button variant="ghost" size="sm" className="-ml-2 mb-2 h-8" onClick={() => router.push(`/${locale}/contract`)} data-tour="contract.log.back">
                         <ArrowLeft className="mr-1.5 h-4 w-4" />
                         Back to Contracts
                     </Button>
@@ -168,7 +168,7 @@ function ContractLogContent() {
                     <p className="py-10 text-center text-sm text-muted-foreground">No log entries for this contract.</p>
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2" data-tour="contract.log.toolbar">
                             <p className="text-sm text-muted-foreground">
                                 {events.length} {events.length === 1 ? "save" : "saves"} · {data?.entries.length ?? 0} of {data?.total ?? 0} log records loaded · newest first
                             </p>
@@ -185,8 +185,13 @@ function ContractLogContent() {
                         </div>
 
                         <div className="space-y-3">
-                            {events.map((event) => (
-                                <LogEventCard key={event.after.contractLog.id} event={event} canLoadOlder={Boolean(hasNextPage)} />
+                            {events.map((event, index) => (
+                                <LogEventCard
+                                    key={event.after.contractLog.id}
+                                    event={event}
+                                    canLoadOlder={Boolean(hasNextPage)}
+                                    isNewest={index === 0}
+                                />
                             ))}
                         </div>
 

@@ -311,9 +311,13 @@ export default function FlightRosterPage() {
                     title="Flight Roster"
                     subtitle={`${stationCode || 'All stations'} · weekly`}
                 >
-                    <StationSelect stations={stations} value={stationCode} onChange={setStationCode} allowAll />
-                    <WeekNav weekStart={weekStart} onChange={setWeekStart} />
-                    <div className="flex items-center gap-2">
+                    <div data-tour="roster.flight-roster.station">
+                        <StationSelect stations={stations} value={stationCode} onChange={setStationCode} allowAll />
+                    </div>
+                    <div data-tour="roster.flight-roster.week">
+                        <WeekNav weekStart={weekStart} onChange={setWeekStart} />
+                    </div>
+                    <div className="flex items-center gap-2" data-tour="roster.flight-roster.view">
                         <span className="text-sm text-slate-700 dark:text-white">View :</span>
                         <div className="flex items-center gap-1 rounded-lg bg-slate-200 p-1 dark:bg-slate-700">
                             {VIEW_OPTIONS.map(({ value, title, Icon }) => (
@@ -338,6 +342,7 @@ export default function FlightRosterPage() {
                     </div>
                     {perm.canCreate && (<button
                         type="button"
+                        data-tour="roster.flight-roster.add-flight"
                         onClick={() => setOpenAddFlight(true)}
                         className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#075CA2] px-3.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#075CA2]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#075CA2]/50"
                     >
@@ -346,7 +351,7 @@ export default function FlightRosterPage() {
                     </button>)}
                 </RosterHeader>
 
-                <div className="grid grid-cols-2 gap-3 px-5 py-4 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 px-5 py-4 md:grid-cols-4" data-tour="roster.flight-roster.stats">
                     <StatTile
                         label="Flights"
                         value={isLoading ? <Loader2 className="h-6 w-6 animate-spin text-[#075CA2]/60" /> : active.length}
@@ -370,7 +375,7 @@ export default function FlightRosterPage() {
                     />
                 </div>
 
-                <div className="space-y-2.5 border-t border-border px-5 py-3">
+                <div className="space-y-2.5 border-t border-border px-5 py-3" data-tour="roster.flight-roster.filters">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             <SlidersHorizontal className="h-4 w-4 text-[#075CA2]" />
@@ -625,7 +630,11 @@ export default function FlightRosterPage() {
                     </div>
                 )}
             </Card>
-            {view !== 'table' && !isLoading && visible.length > 0 && <TimelineLegend />}
+            {view !== 'table' && !isLoading && visible.length > 0 && (
+                <div data-tour="roster.flight-roster.legend">
+                    <TimelineLegend />
+                </div>
+            )}
             <p className="px-1 text-xs text-muted-foreground">
                 Times are local. Week {dayjs(weekStart).format('DD MMM')} – {dayjs(weekStart).add(6, 'day').format('DD MMM YYYY')}.
             </p>

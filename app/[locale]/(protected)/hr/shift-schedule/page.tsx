@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
+  Download,
+  FileSpreadsheet,
+  FileUp,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
   List,
+  Loader2,
   Moon,
   Pencil,
   Plus,
@@ -26,6 +30,19 @@ import { Label } from "@/components/ui/label";
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 import { MENU_REF } from "@/lib/permission-codes";
+import { useApiTemplateDownload } from "@/hooks/use-api-template-download";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  checkAssignmentsAgainstSaved,
+  fetchSavedAssignmentsFor,
+  importTimetableAssignments,
+  parseTimetableAssignmentsFile,
+  type ImportPreview,
+  type TimetableAssignmentImportItem,
+} from "@/lib/api/migration/hrTimeLeaveImport";
+import ExcelImportPreviewDialog, { type ImportPreviewColumn } from "../_components/ExcelImportPreviewDialog";
+import { useExcelImportFile } from "../_components/useExcelImportFile";
+import { exportTimetableAssignments, getTimetableAssignmentsTemplate } from "@/lib/api/migration/hrTimeLeaveFiles";
 import { cn } from "@/lib/utils";
 import { isOvernight, toTimeInput, type StaffTimeTable } from "@/lib/api/master/staff-time-table";
 import { useStaffTimeTables } from "@/lib/api/master/staff-time-table.hooks";
@@ -47,10 +64,23 @@ import {
   useDeleteAssignment,
   useStaffOptions,
   useUpsertAssignment,
+  timeLeaveKeys,
 } from "@/lib/api/hr/time-leave.hooks";
 import ShiftAssignDialog, { timeTableLabel, type ShiftAssignValues } from "./ShiftAssignDialog";
 
 const MENU_CODE = MENU_REF.HR_SHIFT_SCHEDULE;
+
+const IMPORT_COLUMNS: ImportPreviewColumn[] = [
+  { key: "employee", label: "Employee" },
+  { key: "employeeId", label: "Employee ID" },
+  { key: "onDate", label: "Date", className: "whitespace-nowrap" },
+  { key: "timetable", label: "Timetable" },
+  { key: "timeTableCode", label: "Code" },
+];
+
+/** Import rows against the shifts already saved on the dates in the file */
+const checkImport = async (p: ImportPreview<TimetableAssignmentImportItem>) =>
+  checkAssignmentsAgainstSaved(p, await fetchSavedAssignmentsFor(p));
 const STAFF_PER_PAGE = 20;
 const LIST_PER_PAGE = 20;
 
@@ -82,6 +112,10 @@ const weekRangeLabel = (keys: string[]) => {
 
 const ShiftSchedulePage = () => {
   const perm = useMenuPermission(MENU_CODE);
+  const queryClient = useQueryClient();
+  const excelImport = useExcelImportFile(parseTimetableAssignmentsFile, checkImport);
+  const { downloadTemplate, isDownloading: isDownloadingTemplate } = useApiTemplateDownload(getTimetableAssignmentsTemplate);
+  const { downloadTemplate: downloadExport, isDownloading: isExporting } = useApiTemplateDownload(exportTimetableAssignments);
   const [view, setView] = useState<View>("week");
   const [anchor, setAnchor] = useState(() => new Date());
   const [search, setSearch] = useState("");
@@ -250,7 +284,7 @@ const ShiftSchedulePage = () => {
               Which time table each staff member works on each day. Click a day to assign or change a shift.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="hr.shift-schedule.header-actions">
             <div className="flex rounded-md border p-0.5">
               {(
                 [
@@ -284,6 +318,47 @@ const ShiftSchedulePage = () => {
               />
               Refresh
             </Button>
+            <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
+              <Button variant="outline" size="sm" onClick={downloadExport} disabled={isExporting}>
+                {isExporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                )}
+                Export
+              </Button>
+            </PermissionActionGuard>
+            <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+              <Button variant="outline" size="sm" onClick={downloadTemplate} disabled={isDownloadingTemplate}>
+                {isDownloadingTemplate ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Template
+              </Button>
+              <input
+                ref={excelImport.inputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={excelImport.onFileChange}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={excelImport.pickFile}
+                disabled={excelImport.isReading}
+                data-tour="hr.shift-schedule.import"
+              >
+                {excelImport.isReading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileUp className="mr-2 h-4 w-4" />
+                )}
+                Import Excel
+              </Button>
+            </PermissionActionGuard>
             <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
               <Button size="sm" onClick={() => setDialog({ open: true, existing: null })}>
                 <Plus className="mr-2 h-4 w-4" />
@@ -296,7 +371,7 @@ const ShiftSchedulePage = () => {
         <CardContent>
           {view === "week" ? (
             <>
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3" data-tour="hr.shift-schedule.week-filters">
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="w-full max-w-[280px]">
                     <label className="mb-1 block text-xs font-medium text-muted-foreground">Staff</label>
@@ -341,7 +416,7 @@ const ShiftSchedulePage = () => {
               ) : (
                 <div className="overflow-x-auto rounded-md border">
                   <Table className="table-fixed">
-                    <TableHeader>
+                    <TableHeader data-tour="hr.shift-schedule.grid-header">
                       <TableRow>
                         <TableHead className="sticky left-0 z-10 w-[220px] bg-background">Staff</TableHead>
                         {weekKeys.map((key) => {
@@ -608,6 +683,18 @@ const ShiftSchedulePage = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <ExcelImportPreviewDialog
+        open={excelImport.open}
+        onOpenChange={excelImport.setOpen}
+        title="Import Shift Assignments"
+        itemLabel={{ one: "shift assignment", many: "shift assignments" }}
+        fileName={excelImport.fileName}
+        preview={excelImport.preview}
+        columns={IMPORT_COLUMNS}
+        onImport={importTimetableAssignments}
+        onImported={() => queryClient.invalidateQueries({ queryKey: timeLeaveKeys.assignments })}
+      />
     </div>
   );
 };

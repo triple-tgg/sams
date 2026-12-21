@@ -1,6 +1,7 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getQAStaffList, type QAStaffItem } from "@/lib/api/qa/staff-management";
+import { useMemo } from "react";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getQAStaffList, getStaffById, type QAStaffItem } from "@/lib/api/qa/staff-management";
 import {
   deleteAssignment,
   getAssignments,
@@ -68,6 +69,36 @@ export function useStaffOptions() {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
+}
+
+/** Label for a staff member who is not in the active list, e.g. "0037 · Jane Doe (inactive)" */
+export function inactiveStaffLabel(s: { id: number; employeeId?: string | null; fullNameEn?: string | null; name?: string | null; isActive?: boolean }) {
+  const base = [s.employeeId, s.fullNameEn || s.name].filter(Boolean).join(" · ") || `Staff ${s.id}`;
+  return s.isActive === false ? `${base} (inactive)` : base;
+}
+
+/**
+ * Labels for staff ids that are not in the active list (inactive or left staff still have leave
+ * and shifts). Each id is fetched once by id and cached; ids that fail stay out of the map.
+ */
+export function useStaffLabelsById(ids: number[]): Map<number, string> {
+  const unique = useMemo(() => [...new Set(ids.filter((id) => id > 0))].sort((a, b) => a - b), [ids]);
+  const results = useQueries({
+    queries: unique.map((id) => ({
+      queryKey: ["staff-by-id", id] as const,
+      queryFn: async () => {
+        const res = await getStaffById(id);
+        return res.responseData ? inactiveStaffLabel(res.responseData) : null;
+      },
+      staleTime: 10 * 60_000,
+      retry: false,
+      refetchOnWindowFocus: false,
+    })),
+  });
+  const labels = results.map((r) => r.data ?? null);
+  const key = labels.join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => new Map(unique.flatMap((id, i) => (labels[i] ? [[id, labels[i]!] as [number, string]] : []))), [unique, key]);
 }
 
 // ── Shift assignments ──

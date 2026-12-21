@@ -737,7 +737,7 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
                             : 'Aircraft licences and customer authorizations per person'
                     }
                 />
-                <div className={cn('grid grid-cols-2 gap-3 px-5 py-4', isMech ? 'md:grid-cols-3' : 'md:grid-cols-4')}>
+                <div className={cn('grid grid-cols-2 gap-3 px-5 py-4', isMech ? 'md:grid-cols-3' : 'md:grid-cols-4')} data-tour="roster.staff.kpis">
                     {!isMech && (
                         <StatTile label="Valid CS" value={csSummaryData?.validCs ?? 0} unit="people" />
                     )}
@@ -759,7 +759,7 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
             <Card className="overflow-hidden">
                 <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as CertifyingStaffTab)} className="w-full">
                     {/* Tab Bar Header */}
-                    <div className="border-b border-border bg-card px-5 pt-3">
+                    <div className="border-b border-border bg-card px-5 pt-3" data-tour="roster.staff.tabs">
                         <TabsList className="h-auto bg-transparent p-0 gap-6 border-b-0">
                             <TabsTrigger
                                 value="amel"
@@ -789,7 +789,7 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
                        ══════════════════════════════════════════════════════════════ */}
                     <TabsContent value="amel" className="m-0 focus-visible:outline-none">
                         {/* Filter bar for AMEL */}
-                        <div className="border-b border-border bg-card px-4 py-3 space-y-3">
+                        <div className="border-b border-border bg-card px-4 py-3 space-y-3" data-tour="roster.staff.filters">
                             <div className="flex flex-wrap items-center gap-3">
                                 <div className="relative min-w-[200px] max-w-[300px] flex-1">
                                     <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -866,7 +866,7 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
                         </div>
 
                         {/* Title Subheader matching Image 1 */}
-                        <div className="flex items-center justify-between border-b border-border bg-slate-50 dark:bg-slate-800/50 px-4 py-2">
+                        <div className="flex items-center justify-between border-b border-border bg-slate-50 dark:bg-slate-800/50 px-4 py-2" data-tour="roster.staff.matrix-title">
                             <div className="flex items-center gap-2">
                                 <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
                                     {isMech ? 'SAMS AMEL MECH STAFFS' : 'SAMS AMEL CERTIFYING STAFFS'}
@@ -1114,7 +1114,7 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
                         )}
 
                         {/* AMEL Legend & Pagination Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-2.5 text-xs text-muted-foreground bg-card">
+                        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-2.5 text-xs text-muted-foreground bg-card" data-tour="roster.staff.legend">
                             {/* Legend */}
                             <div className="flex items-center gap-4 text-[11px]">
                                 <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">

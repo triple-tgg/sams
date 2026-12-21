@@ -257,7 +257,7 @@ const ReportFormFilter: React.FC<ReportFormFilterProps> = ({
       <Form {...form}>
         <div className="space-y-4">
           {/* Date Range Inputs */}
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-4" data-tour="report.page.filters">
             <FormField
               control={form.control}
               name="dateStart"
@@ -348,7 +348,7 @@ const ReportFormFilter: React.FC<ReportFormFilterProps> = ({
             />
             {/* Quick Select Buttons */}
             <div className="col-span-3 flex justify-end items-center">
-              <div className="flex flex-wrap gap-2 pt-2 border-t justify-end">
+              <div className="flex flex-wrap gap-2 pt-2 border-t justify-end" data-tour="report.page.quick-range">
                 <Button
                   type="button"
                   variant="outline"

@@ -219,7 +219,7 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
           </CardTitle>
           <p className="text-sm text-muted-foreground mt-1">{config.subtitle}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" data-tour="master-data.organization.header-actions">
           <Button variant="outline" size="sm" onClick={() => refetchMappings()} disabled={isFetching}>
             <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
             Refresh
@@ -235,7 +235,7 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
           <p className="text-sm text-muted-foreground py-10 text-center">You do not have access to this page.</p>
         ) : (
           <Tabs value={active} onValueChange={setTab}>
-            <TabsList className="mb-4">
+            <TabsList className="mb-4" data-tour="master-data.organization.tabs">
               {tabs.map((tab) => (
                 <TabsTrigger key={tab} value={tab}>
                   {tab === "departments" ? "Departments" : config.tabs.find((t) => t.tab === tab)?.label}
@@ -243,7 +243,7 @@ export default function OrganizationSetupPage({ kind }: { kind: OrganizationKind
               ))}
             </TabsList>
 
-            <div className="mb-4 flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+            <div className="mb-4 flex items-start gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground" data-tour="master-data.organization.note">
               <Info className="h-4 w-4 text-primary shrink-0 mt-px" />
               <span>
                 Each list here is a master. Which position belongs to which department, its level, job title, unit

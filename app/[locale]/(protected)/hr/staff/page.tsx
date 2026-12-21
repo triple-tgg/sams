@@ -199,7 +199,7 @@ export default function HRStaffListPage() {
                             </p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2" data-tour="hr.staff.header-actions">
                         <input
                             ref={importFileInputRef}
                             type="file"
@@ -258,7 +258,7 @@ export default function HRStaffListPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                     {/* Search bar and Filters */}
-                    <div className="px-5 py-3 border-b bg-muted/30 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+                    <div className="px-5 py-3 border-b bg-muted/30 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between" data-tour="hr.staff.filters">
                         <div className="relative flex-1 min-w-[180px] max-w-sm">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
@@ -663,7 +663,7 @@ export default function HRStaffListPage() {
                             {/* Table */}
                             <TooltipProvider delayDuration={150}>
                                 <Table>
-                                    <TableHeader>
+                                    <TableHeader data-tour="hr.staff.table-header">
                                         <TableRow>
                                             <TableHead className="whitespace-nowrap min-w-[220px]">
                                                 <button

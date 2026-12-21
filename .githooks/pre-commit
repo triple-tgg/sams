@@ -1,0 +1,20 @@
+#!/bin/sh
+# Opt-in pre-commit check for tutorials (Product Tour Agent).
+# Enable once per clone:   git config core.hooksPath .githooks
+# Skip once:               git commit --no-verify
+#
+# Runs the static tutorial validation only when staged files can affect a
+# tutorial (UI, routes, permissions, texts, tutorial code). Takes a few seconds.
+
+if git diff --cached --name-only | grep -Eq '^(app/|components/|hooks/|providers/|lib/tutorials/|lib/permission-codes\.ts|lib/route-permissions\.ts|lib/menus\.ts|messages/)'; then
+  echo "Tutorials: validating targets, routes, texts and permissions…"
+  NODE_NO_WARNINGS=1 npm run -s tutorial:validate 2>/dev/null
+  status=$?
+  if [ $status -ne 0 ]; then
+    echo ""
+    echo "Tutorial validation failed. Fix the tutorial (or the removed data-tour target) before committing."
+    echo "See .agents/product-tour/WORKFLOW.md. Bypass once with: git commit --no-verify"
+    exit $status
+  fi
+fi
+exit 0

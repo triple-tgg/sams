@@ -52,7 +52,7 @@ export default function AuthorizationPage() {
                 <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 space-y-4 sm:space-y-6 min-w-0">
                     {/* ── Tab Bar ── */}
                     <div className="overflow-x-auto no-scrollbar -mx-4 sm:mx-0 border-b border-border">
-                        <div className="flex items-stretch min-w-full sm:w-max">
+                        <div className="flex items-stretch min-w-full sm:w-max" data-tour="qa.authorization.tabs">
                             {TABS.map(tab => (
                                 <button
                                     key={tab.key}

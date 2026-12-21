@@ -32,7 +32,7 @@ const CardList = (props: Props) => {
         </div>
       )}
 
-      <ul className="space-y-3 h-full">
+      <ul className="space-y-3 h-full" data-tour="report.page.report-list">
         {props.values.map((item) => (
           <li
             className="flex items-center gap-3 border-b border-default-100 dark:border-default-300 last:border-b-0 pb-3 last:pb-0"

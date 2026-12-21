@@ -196,7 +196,7 @@ const TrainingVenuesPage = () => {
               Places where training courses are held.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-tour="master-data.training-venues.header-actions">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
@@ -221,7 +221,7 @@ const TrainingVenuesPage = () => {
           ) : (
             <>
               {/* Search */}
-              <div className="flex items-end gap-3 mb-4">
+              <div className="flex items-end gap-3 mb-4" data-tour="master-data.training-venues.search">
                 <div className="flex-1 max-w-[320px]">
                   <label className="text-xs font-medium text-muted-foreground mb-1 block">Search</label>
                   <div className="relative">
@@ -245,7 +245,7 @@ const TrainingVenuesPage = () => {
               {/* Table */}
               <div className="rounded-md border overflow-x-auto">
                 <Table>
-                  <TableHeader>
+                  <TableHeader data-tour="master-data.training-venues.table-header">
                     <TableRow>
                       <TableHead className="w-[60px]">No.</TableHead>
                       <TableHead className="w-[140px]">Code</TableHead>

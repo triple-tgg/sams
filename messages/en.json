@@ -5768,5 +5768,1164 @@
         }
       }
     }
+  },
+  "Tutorials": {
+    "ui": {
+      "launcher": "Tutorials",
+      "launcherAria": "Open tutorials",
+      "onThisPage": "On this page",
+      "otherTutorials": "Other tutorials",
+      "noTutorials": "No tutorials are available for your role yet.",
+      "start": "Start",
+      "resume": "Resume",
+      "replay": "Replay",
+      "whatsNewBadge": "What's new",
+      "updatedBadge": "Updated",
+      "newBadge": "New",
+      "completedBadge": "Completed",
+      "inProgressBadge": "In progress",
+      "stepCounter": "Step {current} of {total}",
+      "next": "Next",
+      "previous": "Back",
+      "skip": "Skip tour",
+      "close": "Close",
+      "finish": "Finish",
+      "skipStep": "Skip this step",
+      "waitingForTarget": "Waiting for this part of the page to load…",
+      "targetMissing": "This part of the page isn't available right now (it may still be loading, hidden on this screen size, or not available to your role).",
+      "actionRequired": "Do the step above to continue.",
+      "actionDone": "Done — you can continue.",
+      "stoppedTitle": "Tutorial stopped",
+      "stoppedRouteTimeout": "The next page didn't load in time. You can start the tutorial again from the Tutorials menu.",
+      "stoppedPermission": "Your access changed, so this tutorial was closed.",
+      "type": {
+        "first-time-onboarding": "Getting started",
+        "page-introduction": "Page introduction",
+        "feature-introduction": "Feature",
+        "guided-tour": "Guided tour",
+        "interactive": "Hands-on",
+        "cross-page-workflow": "Workflow",
+        "whats-new": "What's new",
+        "contextual-help": "Help"
+      }
+    },
+    "app-getting-started": {
+      "title": "Getting started with SAMS",
+      "description": "A short tour of the menu, your profile and where to find tutorials.",
+      "steps": {
+        "welcome": {
+          "title": "Welcome to SAMS",
+          "content": "This short tour shows you how to move around the system. You can close it at any time and replay it from the Tutorials menu."
+        },
+        "navigation": {
+          "title": "Main menu",
+          "content": "Open any module from this menu. You only see the menus your role has access to."
+        },
+        "profile": {
+          "title": "Your profile",
+          "content": "Open your profile, account settings and sign out from here."
+        },
+        "tutorials": {
+          "title": "Tutorials",
+          "content": "Find tutorials for the page you're on, replay one you've finished, or see what's new."
+        },
+        "flight-list": {
+          "title": "Flight List",
+          "content": "This is Flight List, where flight schedules and their maintenance service records (THF) are managed. Open Tutorials here for a full tour of this page."
+        }
+      }
+    },
+    "whats-new-tutorials": {
+      "title": "New: Tutorials",
+      "description": "Step-by-step tours are now available.",
+      "steps": {
+        "launcher": {
+          "title": "New: Tutorials",
+          "content": "Step-by-step tours are now available. Open this menu to see the tutorials for the page you're on."
+        }
+      }
+    },
+    "flight-list-introduction": {
+      "title": "Flight List tour",
+      "description": "Filters, the flight list and the actions available to you.",
+      "steps": {
+        "overview": {
+          "title": "Flight List",
+          "content": "Manage flight schedules and maintenance service records here."
+        },
+        "flight-number": {
+          "title": "Flight number",
+          "content": "Type a flight number and press Enter or Search to find it."
+        },
+        "station": {
+          "title": "Station",
+          "content": "Show flights for one station. The list updates as soon as you pick one."
+        },
+        "airline": {
+          "title": "Airline",
+          "content": "Show flights for one airline. The list updates as soon as you pick one."
+        },
+        "date-range": {
+          "title": "Date range",
+          "content": "Pick the dates to show. The list updates after you choose a range."
+        },
+        "search-reset": {
+          "title": "Search and Reset",
+          "content": "Search applies the filters. Reset clears them and shows yesterday and today."
+        },
+        "quick-range": {
+          "title": "Quick range",
+          "content": "Jump to a day, week or month range in one click."
+        },
+        "results": {
+          "title": "Flights",
+          "content": "Your results. Cancelled flights have a red edge; flights with a THF revision requested by Accounting have an amber edge. Row actions are on the right."
+        },
+        "actions": {
+          "title": "Actions",
+          "content": "Add a flight, import flights from Excel, download the import template or open the timeline. You only see the actions your role allows."
+        }
+      }
+    },
+    "flight-list-search-practice": {
+      "title": "Try it: find a flight",
+      "description": "Hands-on: search for a flight. Nothing is changed.",
+      "steps": {
+        "type-flight-number": {
+          "title": "Type a flight number",
+          "content": "Click the box and type a flight number. This only searches — nothing is changed."
+        },
+        "run-search": {
+          "title": "Run the search",
+          "content": "Click Search to show matching flights."
+        },
+        "read-results": {
+          "title": "Check the results",
+          "content": "Flights that match your filters are listed here. If nothing matches, try a wider date range."
+        },
+        "clear-search": {
+          "title": "Start again",
+          "content": "Click Reset to clear the filters whenever you want to start a new search."
+        }
+      }
+    },
+    "thf-create-walkthrough": {
+      "title": "Create a THF",
+      "description": "Open the THF form for a flight and learn each part. Nothing is saved.",
+      "steps": {
+        "find-flight": {
+          "title": "Start from the flight",
+          "content": "A THF is recorded for one flight. Find the flight first: search by flight number, or use the station, airline and date filters."
+        },
+        "open-row-menu": {
+          "title": "Open the row menu",
+          "content": "Click the highlighted ⋯ button. It is on the first flight in the list whose THF you can create or edit. If no flight is highlighted, none of the listed flights has a THF you can open — try other filters."
+        },
+        "choose-thf": {
+          "title": "Open the THF form",
+          "content": "Click Create THF (or Edit THF if the flight already has one). This only opens the form — nothing is saved yet. If the menu has closed, click Back and open it again."
+        },
+        "form-steps": {
+          "title": "Six steps",
+          "content": "A THF has six steps: Flight Info, Services, Equipment, Parts & Tools, Preview and Attach File. A new THF goes through them in order; when you edit a THF you can click any step to jump to it."
+        },
+        "airlines-info": {
+          "title": "Airlines Info",
+          "content": "The flight details are filled in from the Flight List. Check the customer, station and A/C type. Fields marked * are required."
+        },
+        "aircraft-engine": {
+          "title": "Aircraft and engine",
+          "content": "Select Combination (on by default) lists the aircraft-engine combinations for the chosen A/C type and fills in series and engine for you. Turn it off to type them yourself."
+        },
+        "schedule": {
+          "title": "Arrival and departure",
+          "content": "Flight numbers and times are in UTC. STA and STD are required; add ATA and ATD when the actual times are known."
+        },
+        "document-info": {
+          "title": "THF document",
+          "content": "Enter the THF number (required), plus bay, status and any note."
+        },
+        "form-actions": {
+          "title": "Save as you go",
+          "content": "Next Step saves this step and moves on. On the last step, Draft saves without sending and Submit sends the THF. During this tour these buttons are locked, so nothing is saved — close the form with × when you are done."
+        }
+      }
+    },
+    "flight-list-row-actions": {
+      "title": "Flight row actions tour",
+      "description": "What the ⋯ menu on each flight row does.",
+      "steps": {
+        "overview": {
+          "title": "Row actions",
+          "content": "Each flight has a ⋯ menu at the end of its row. It only lists what your role and the THF status allow. This tour opens the menu but never runs an action. If the list is empty, widen the date range first."
+        },
+        "open-menu": {
+          "title": "Open the menu",
+          "content": "Click ⋯ on this row to open its menu. Cancelled flights have no menu."
+        },
+        "menu-items": {
+          "title": "What each item does",
+          "content": "Edit Flight changes the flight details. Create THF starts the THF for a planned flight; Edit THF opens it again and is marked when Accounting asks for a revision or an edit waits for approval. Preview THF shows the THF read-only, and View Attachment opens its file. Once a Pre-Invoice is issued the THF can't be edited; Request Edit asks Accounting to unlock it. Cancel Flight and Delete Flight ask you to confirm first. Press Esc to close the menu."
+        }
+      }
+    },
+    "flight-roster-introduction": {
+      "title": "Flight Roster tour",
+      "description": "See a station's flights for the week and which ones still need staff.",
+      "steps": {
+        "overview": {
+          "title": "Flight Roster",
+          "content": "This page shows one station's flights for a week, and which flights still have no certifying staff (CS) or mechanic (MECH) assigned. All times are local."
+        },
+        "station": {
+          "title": "Station",
+          "content": "Choose the station. The page opens on BKK; pick All stations to see every station."
+        },
+        "week": {
+          "title": "Week",
+          "content": "Use the arrows to move one week back or forward. A week runs Monday to Sunday."
+        },
+        "view": {
+          "title": "View",
+          "content": "Switch between the week timeline, a day timeline (pick the day and time scale) and a table. The table lists assigned staff for each flight, and an Edit button if you may edit flights."
+        },
+        "add-flight": {
+          "title": "Add Flight",
+          "content": "Add a flight that is not in the schedule yet. It opens the same form as on the Flight List."
+        },
+        "stats": {
+          "title": "This week at a glance",
+          "content": "Flights counts the flights shown that are not cancelled. Missing CS and Missing MECH count flights with no certifying staff or no mechanic assigned — they turn red or amber when above zero."
+        },
+        "filters": {
+          "title": "Filters",
+          "content": "Show or hide Planning and Current flights, and click carrier or aircraft chips to narrow the list. Chips without a selection mean all. Reset filters appears when something is filtered."
+        },
+        "legend": {
+          "title": "Reading the timeline",
+          "content": "Each bar is a flight from arrival to departure, coloured by aircraft type. Solid = current, dashed = planning, striped = cancelled, and a red ! marks missing staff. This key appears under the timeline in Week and Day view when there are flights to show."
+        }
+      }
+    },
+    "invoice-introduction": {
+      "title": "Invoice tour",
+      "description": "How completed THFs become pre-invoices and draft invoices. Nothing is changed.",
+      "steps": {
+        "overview": {
+          "title": "Invoice",
+          "content": "Completed THFs are turned into invoices here: map a THF's services to the airline contract to create its Pre-Invoice and Draft Invoice, check the prices, and lock the THF when the job is finished. This tour only shows the page — nothing is changed."
+        },
+        "filters": {
+          "title": "Find THFs",
+          "content": "Set the date range (today by default), then click Search. Airline is optional for THF DOCUMENT but required for PRE-INVOICE and DRAFT-INVOICE. THF Number and Status appear on THF DOCUMENT, Currency on PRE-INVOICE, and Locations / Aircraft are under the filter button."
+        },
+        "tabs": {
+          "title": "Three tabs",
+          "content": "THF DOCUMENT lists completed THFs and their status. PRE-INVOICE shows the priced services for the selected airline. DRAFT-INVOICE opens a print preview of the draft invoice for that airline and period."
+        },
+        "status-summary": {
+          "title": "THF status",
+          "content": "None = done but not mapped yet. Revision Requested = sent back to the THF owner to correct. Revised = corrected. Mapped = Pre-Invoice and Draft Invoice created; it can be re-mapped until locked. Locked = job completed. Unlock Requested (shown only when there are requests) = Maintenance asked to edit a THF and waits for approval. Hover a status for details."
+        },
+        "thf-table": {
+          "title": "Work on THFs",
+          "content": "Tick THFs and click Create Invoice to map them, or use a row's ⋯ menu: Preview THF, Create Invoice, Request Revision, Review Edit Request and Lock THF. Which actions you see depends on your role. These change real records, so the tour does not let you click them."
+        }
+      }
+    },
+    "invoice-pre-invoice-tour": {
+      "title": "Pre-Invoice tour",
+      "description": "Find an airline's Pre-Invoice, read its prices and check a row.",
+      "steps": {
+        "overview": {
+          "title": "Pre-Invoice",
+          "content": "PRE-INVOICE lists the priced services of one airline for the dates you pick. This tour only searches and reads: it never edits a price, locks a THF, exports or prints."
+        },
+        "open-tab": {
+          "title": "Open PRE-INVOICE",
+          "content": "Click PRE-INVOICE. The number on the tab is how many rows the last search found."
+        },
+        "search": {
+          "title": "Pick an airline and search",
+          "content": "Airline is required on this tab. Pick one, set the dates (and Locations or Aircraft under the filter button if you need them), then press Search. Currency filters the loaded rows straight away."
+        },
+        "header-actions": {
+          "title": "Columns and Export",
+          "content": "Columns lets you hide column groups and show date & time, date only or time only; your choice is kept on this browser. Export downloads the rows as an Excel file if your role allows it."
+        },
+        "table": {
+          "title": "The rows",
+          "content": "One row per priced service: flight, THF number, times and checks, then each charge and the Total in the selected currency. Scroll sideways to see every column."
+        },
+        "row-menu": {
+          "title": "Row menu",
+          "content": "Each row's ⋯ menu offers Preview THF, and Audit to see the THF, contract mapping, pricing and overwrite log behind the price. With Invoice › Edit you also get Edit Price (not on a locked THF) and Lock THF, which marks a mapped THF as completed so it can't be re-mapped or sent back for revision."
+        },
+        "totals": {
+          "title": "Totals",
+          "content": "Retention fee total, service total and grand total of every row found, not only this page."
+        },
+        "draft-invoice": {
+          "title": "Draft invoice",
+          "content": "DRAFT-INVOICE opens a print preview of the draft invoice for the same airline and dates. Print appears if your role has Invoice › Export."
+        }
+      }
+    },
+    "hr-staff-list-introduction": {
+      "title": "Staff List tour",
+      "description": "Find staff, open a profile, and see how to add or import staff.",
+      "steps": {
+        "overview": {
+          "title": "Staff List",
+          "content": "Everyone in the company is listed here, with their type, department, position and status. The count under the title shows how many staff match."
+        },
+        "header-actions": {
+          "title": "Add and export",
+          "content": "Export downloads the list to Excel. Template downloads an empty import file; fill it in and use Import Excel, where you review every row before it is saved. New Staff opens the form for one person. You only see the buttons your role allows."
+        },
+        "filters": {
+          "title": "Search and filter",
+          "content": "Type in Search to find a staff member, and narrow the list by staff type, department, position and status. On small screens these are under More Filters. Refresh clears all filters and reloads the list."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Click the Name header to sort A–Z or Z–A. Click a row to open that person's profile. The ⋯ menu has View Profile, and Delete if your role allows it."
+        }
+      }
+    },
+    "hr-staff-income-introduction": {
+      "title": "Staff Income tour",
+      "description": "How income rules work and how to preview a calculation.",
+      "steps": {
+        "overview": {
+          "title": "Staff Income",
+          "content": "Income rules decide the extra pay a staff member gets for licences and type ratings. Each rule has an amount, an optional condition and can be pro-rated by days."
+        },
+        "header-actions": {
+          "title": "Rules",
+          "content": "Refresh reloads the rules. Add Rule creates a new one (if your role allows it)."
+        },
+        "tabs": {
+          "title": "Two tabs",
+          "content": "Income Rules lists every rule. Calculation Preview lets you enter a licence status, THF assignment and number of aircraft ratings to see which rules apply and the total — it is only calculated on screen and nothing is saved."
+        },
+        "rules": {
+          "title": "Rule list",
+          "content": "Category is License or Type Rating. Condition shows when the rule applies (for example ≥ 2), Amount is in baht, and Pro Rate shows the number of days used to pro-rate (÷30d). Use the ⋯ menu to edit or delete a rule if your role allows it."
+        }
+      }
+    },
+    "hr-document-verification-introduction": {
+      "title": "Document Verification tour",
+      "description": "Check documents staff uploaded and approve or reject them.",
+      "steps": {
+        "overview": {
+          "title": "Document Verification",
+          "content": "Documents that staff upload wait here for HR to check them."
+        },
+        "filters": {
+          "title": "Find documents",
+          "content": "Search by staff name and filter by document type and status. Refresh reloads the list."
+        },
+        "table": {
+          "title": "Check a document",
+          "content": "Open the file to look at it, or View Details for the document data. Pending documents can be approved or rejected if your role allows it; a rejection needs a remark that tells the staff member what to fix."
+        }
+      }
+    },
+    "hr-shift-schedule-introduction": {
+      "title": "Shift Schedule tour",
+      "description": "See who works which shift each day, and how shifts are assigned.",
+      "steps": {
+        "overview": {
+          "title": "Shift Schedule",
+          "content": "This page shows which time table (shift) each staff member works on each day."
+        },
+        "header-actions": {
+          "title": "Views and actions",
+          "content": "Switch between the Week grid and a List of assignments. Refresh reloads; Export downloads all shift assignments as an Excel file, Template downloads the blank Excel import template, Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, and Assign Shift opens the form to give someone a shift (each only if your role allows it)."
+        },
+        "week-filters": {
+          "title": "Pick the week",
+          "content": "Search for a staff member, turn on Only staff with shifts this week to hide empty rows, and move with the arrows or This Week."
+        },
+        "grid": {
+          "title": "The week grid",
+          "content": "Each row is a staff member and each column a day. Click an empty day to assign a shift (if your role allows it), or a day that has shifts to see them. In List view you can filter by employee ID, time table code and date."
+        }
+      }
+    },
+    "hr-leave-introduction": {
+      "title": "Leave tour",
+      "description": "Leave requests, their status and how they are approved.",
+      "steps": {
+        "overview": {
+          "title": "Leave",
+          "content": "Staff leave requests and their approval are kept here."
+        },
+        "header-actions": {
+          "title": "Leave actions",
+          "content": "Refresh reloads the list. Export downloads all leave as an Excel file, Template downloads the blank Excel import template, Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, and Add Leave records a leave request for a staff member (each only if your role allows it)."
+        },
+        "filters": {
+          "title": "Filter",
+          "content": "Filter by staff, leave type and status (Pending, Approved, Rejected). Clear appears when a filter is set."
+        },
+        "table": {
+          "title": "Requests",
+          "content": "Click a row to see the details. In the ⋯ menu, a Pending request can be edited, approved or rejected, and leave can be deleted. What you see depends on your role."
+        }
+      }
+    },
+    "qa-training-monitoring-introduction": {
+      "title": "Training Monitoring tour",
+      "description": "Training compliance at a glance: what is valid, expiring or expired.",
+      "steps": {
+        "overview": {
+          "title": "Training Monitoring",
+          "content": "See how up to date staff training is, by course and by month."
+        },
+        "tabs": {
+          "title": "Two views",
+          "content": "Monitoring shows the compliance charts and the expiry calendar. Training lists the training records of each staff member."
+        },
+        "year": {
+          "title": "Pick the year",
+          "content": "Use the arrows to move to the previous or next year. The charts and calendar follow the year you pick."
+        },
+        "kpis": {
+          "title": "Totals",
+          "content": "Total courses and how many records are Valid, Warning or Expired. The charts below break this down by compliance and by course group."
+        },
+        "course-filter": {
+          "title": "Filter by course",
+          "content": "Show the expiry calendar for one course, or for all of them."
+        },
+        "expiry-summary": {
+          "title": "What needs attention",
+          "content": "How many records are already expired, expire in under 30 days (Critical) or in 30–90 days (Warning)."
+        },
+        "months": {
+          "title": "Expiry calendar",
+          "content": "Each card is a month of the year. Click a month to see whose training expires then."
+        }
+      }
+    },
+    "qa-course-management-introduction": {
+      "title": "Course Management tour",
+      "description": "Training courses and which departments need them.",
+      "steps": {
+        "overview": {
+          "title": "Course Management",
+          "content": "Training courses are kept here, together with the training each department needs."
+        },
+        "header-actions": {
+          "title": "Add and import",
+          "content": "Export downloads the course list. Template downloads an empty import file, Import reads a filled-in one, and Add Course opens the form. You only see the buttons your role allows."
+        },
+        "view-toggle": {
+          "title": "Courses or Matrix",
+          "content": "Courses lists every course. Matrix shows which courses each department and position needs."
+        },
+        "sidebar": {
+          "title": "Filter",
+          "content": "Pick a department (and in Courses, a position) and a category to narrow what is shown."
+        },
+        "stats": {
+          "title": "Course totals",
+          "content": "Total courses, how many are Recurrent or Initial, and the number of categories."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type a course code or name to find it. The count on the right shows how many courses match."
+        },
+        "table": {
+          "title": "Course list",
+          "content": "Each row is a course. The edit and delete buttons on the right appear only if your role allows them; deleting asks you to confirm first."
+        }
+      }
+    },
+    "qa-training-scheduler-introduction": {
+      "title": "Training Scheduler tour",
+      "description": "Training sessions on a calendar, list or timeline.",
+      "steps": {
+        "overview": {
+          "title": "Training Scheduler",
+          "content": "Plan training sessions and see what is coming up."
+        },
+        "stats": {
+          "title": "Session totals",
+          "content": "Total sessions, how many are Scheduled, Upcoming in the next 30 days, Completed or Full."
+        },
+        "toolbar": {
+          "title": "Views and new sessions",
+          "content": "Switch between Calendar, List and Timeline. New Session opens the form to schedule one (if your role allows it)."
+        },
+        "month-nav": {
+          "title": "Pick the month",
+          "content": "Filter by course and use the arrows to move between months."
+        },
+        "calendar": {
+          "title": "The calendar",
+          "content": "Sessions appear on their days. Click a session to open its details on the right."
+        }
+      }
+    },
+    "qa-training-session-introduction": {
+      "title": "Training Session tour",
+      "description": "Status, enrolment, e-mails and results of one training session.",
+      "steps": {
+        "overview": {
+          "title": "Training session",
+          "content": "This page manages one training session: its status, who is enrolled, the e-mails and the results. The tour only points things out; it doesn't change the session."
+        },
+        "status": {
+          "title": "Status",
+          "content": "The session moves through Scheduled or Draft, Open Registration, Registration Closed, In Progress, Grading and Completed (or Cancelled); only the allowed next statuses can be picked. A change is saved as soon as you pick it, without asking. Completed needs every staff graded and an evidence file. Once Completed, Issue Certificates appears if your role has Export."
+        },
+        "session-info": {
+          "title": "Session details",
+          "content": "Dates, time, instructor, venue, links and materials, with the capacity bar showing how many seats are taken. The envelope next to the instructor previews and sends the instructor e-mail if your role can edit."
+        },
+        "add-staff": {
+          "title": "Add staff",
+          "content": "While the status is Open Registration and seats are left, search staff here and add them to the session. In any other status this panel is locked."
+        },
+        "enrolled-toolbar": {
+          "title": "Enrolled staff",
+          "content": "Search the enrolled list. Tick staff to send them a registration reminder; the envelope sends the report to their managers and the printer prints the attendance form. You see only the buttons your role allows."
+        },
+        "enrolled-table": {
+          "title": "Status and results",
+          "content": "Each enrolled person's licence, department, status and result. Scores are entered during Grading; after Completed, staff who passed can get a certificate. The row actions also send an e-mail, and Remove works only for staff still in Draft."
+        }
+      }
+    },
+    "qa-instructor-introduction": {
+      "title": "Instructor tour",
+      "description": "Training instructors and how long their qualification is valid.",
+      "steps": {
+        "overview": {
+          "title": "Instructor Management",
+          "content": "Internal and external training instructors and their validity are kept here. If any instructor has expired or expires soon, a warning above the list lets you show only them."
+        },
+        "add": {
+          "title": "Add an instructor",
+          "content": "Add Instructor opens the form for a new instructor."
+        },
+        "stats": {
+          "title": "Totals",
+          "content": "How many instructors there are, and how many are active or inactive."
+        },
+        "filters": {
+          "title": "Filter and search",
+          "content": "Show All, Internal or External instructors, or search by name."
+        },
+        "table": {
+          "title": "Instructor list",
+          "content": "Sort by Instructor Code from its header. The Active switch and the ⋯ menu on each row offer only what your role allows."
+        }
+      }
+    },
+    "qa-authorization-introduction": {
+      "title": "Authorization tour",
+      "description": "Certifying staff authorization compliance (Part-145).",
+      "steps": {
+        "overview": {
+          "title": "Authorization Monitoring",
+          "content": "Track whether certifying staff hold valid SAMS, customer and authority authorizations."
+        },
+        "tabs": {
+          "title": "Tabs",
+          "content": "Dashboard is the summary. Monitoring CRS, Customer and Authority show the details of each authorization source."
+        },
+        "metrics": {
+          "title": "Key numbers",
+          "content": "Staff monitored, valid SAMS authorizations, records that need action (expired, expiring or not issued) and staff who are CRS ready: a valid SAMS authorization and at least one valid customer authorization."
+        },
+        "health": {
+          "title": "Authorization health",
+          "content": "The share of valid records for each source: SAMS, customer and authority."
+        },
+        "expiry": {
+          "title": "Expiry outlook",
+          "content": "How many SAMS authorizations expire in each window of the next 90 days, to plan renewals."
+        }
+      }
+    },
+    "qa-staff-records-introduction": {
+      "title": "Staff Records tour",
+      "description": "Staff work experience and certifying staff documents.",
+      "steps": {
+        "overview": {
+          "title": "Staff Records",
+          "content": "Find a staff member and open their QA documents."
+        },
+        "filters": {
+          "title": "Find staff",
+          "content": "Search by employee name and filter by department and position. On smaller screens the filters are behind the Filters button."
+        },
+        "table": {
+          "title": "Staff list",
+          "content": "Open the ⋮ menu in the Documents column to preview a staff member's Employee Profile, Certifying Staff or Work Experience record."
+        }
+      }
+    },
+    "qa-logbook-records-introduction": {
+      "title": "Logbook Records tour",
+      "description": "Maintenance experience logbook records of each staff member.",
+      "steps": {
+        "overview": {
+          "title": "Logbook Records",
+          "content": "The maintenance tasks staff have performed, as recorded in their experience logbook."
+        },
+        "filters": {
+          "title": "Filter",
+          "content": "Pick a staff member, a date range and a similar-technology group. Reset Filter appears when a filter is set."
+        },
+        "table": {
+          "title": "Records",
+          "content": "Each row is one task: aircraft, ATA chapter, type of task and duration. Scroll sideways for more columns; the Attachment column opens the file."
+        }
+      }
+    },
+    "report-introduction": {
+      "title": "Report tour",
+      "description": "Download Equipment, Parts & Tools and THF Document reports.",
+      "steps": {
+        "overview": {
+          "title": "Report",
+          "content": "Pick a date range and an airline, then download the report you need."
+        },
+        "filters": {
+          "title": "Date range and airline",
+          "content": "From and To dates are required, and From must be on or before To. Pick one airline or All Airlines."
+        },
+        "quick-range": {
+          "title": "Quick ranges",
+          "content": "Today, This Week and This Month fill in both dates for you. Reset goes back to today."
+        },
+        "reports": {
+          "title": "Download a report",
+          "content": "Each report uses the dates and airline above. Download lets you choose Excel (.xlsx) or CSV. You see Download only if your role allows it, and it stays disabled while the date range is not valid."
+        }
+      }
+    },
+    "contract-list-introduction": {
+      "title": "Contract tour",
+      "description": "Airline maintenance contracts: find, check and open them.",
+      "steps": {
+        "overview": {
+          "title": "Contracts",
+          "content": "Maintenance service contracts with customer airlines are kept here."
+        },
+        "new-contract": {
+          "title": "New contract",
+          "content": "New Contract opens a 3-step form: contract information, service rates, and operational contacts."
+        },
+        "filters": {
+          "title": "Filters",
+          "content": "Filter by contract no., customer airline, status, expiry (within 3 or 6 months) and effective dates. The list updates as you type or pick a filter; Search or Enter runs it at once. Clear all resets the filters."
+        },
+        "table": {
+          "title": "Contract list",
+          "content": "A contract that expires within 6 months gets an amber badge, and within 3 months a red one. No Expiry marks contracts without an end date."
+        },
+        "row-actions": {
+          "title": "Row menu",
+          "content": "View opens the contract, and View Log shows its change history. Edit and Delete appear only if your role allows them; Delete asks for your credentials first."
+        }
+      }
+    },
+    "contract-log-introduction": {
+      "title": "Contract Log tour",
+      "description": "The change history of one contract.",
+      "steps": {
+        "overview": {
+          "title": "Contract Log",
+          "content": "Every save of a contract, newest first. Open it from the Contract list: row menu ⋯ › View Log."
+        },
+        "back": {
+          "title": "Back to the list",
+          "content": "Return to the Contract list to pick another contract."
+        },
+        "toolbar": {
+          "title": "Saves",
+          "content": "How many saves are shown and how many log records are loaded. Show unchanged values also lists the fields that did not change."
+        },
+        "event": {
+          "title": "One save",
+          "content": "Each save is tagged Edited or First version, with who saved it and when. Changed values show Before (struck through) and After. Load older at the bottom brings earlier saves."
+        }
+      }
+    },
+    "roster-certifying-staff-introduction": {
+      "title": "Certifying Staff tour",
+      "description": "Who holds which aircraft licence and customer authorization.",
+      "steps": {
+        "overview": {
+          "title": "Certifying Staff",
+          "content": "See, per person, which aircraft and engines they are licensed for and which customer airlines have authorized them."
+        },
+        "kpis": {
+          "title": "Totals",
+          "content": "Valid certifying staff, licence holders, staff on rotation or transfer, and staff without a station."
+        },
+        "tabs": {
+          "title": "Two matrices",
+          "content": "AMEL shows aircraft and engine licences. Aircraft Licence shows customer airline authorizations per aircraft subtype. The number is how many staff each lists."
+        },
+        "filters": {
+          "title": "Find staff",
+          "content": "Search by name, ID or position, and filter by station and A/C type. Under Aircraft-Engine, pick a combination, or turn off Select Combination to type a series and engine code. Clear resets the filters."
+        },
+        "matrix": {
+          "title": "The matrix",
+          "content": "Each row is a person; each column is an engine under an aircraft series. A dot with TRUE means the person is qualified for it. Scroll sideways for more columns."
+        },
+        "legend": {
+          "title": "Legend and pages",
+          "content": "The legend explains the cells. Change rows per page and move between pages here."
+        }
+      }
+    },
+    "roster-mech-staff-introduction": {
+      "title": "Mech Staff tour",
+      "description": "AMEL aircraft and engine licences of mechanics.",
+      "steps": {
+        "overview": {
+          "title": "Mech Staff",
+          "content": "See which aircraft and engines each mechanic holds an AMEL licence for."
+        },
+        "kpis": {
+          "title": "Totals",
+          "content": "Licence holders, staff on rotation or transfer, and staff without a station."
+        },
+        "filters": {
+          "title": "Find staff",
+          "content": "Search by name, ID or position, and filter by station and A/C type. Under Aircraft-Engine, pick a combination, or turn off Select Combination to type a series and engine code. Clear resets the filters."
+        },
+        "matrix": {
+          "title": "The matrix",
+          "content": "Each row is a person; each column is an engine under an aircraft series. A dot with TRUE means the person is qualified for it. Scroll sideways for more columns."
+        },
+        "legend": {
+          "title": "Legend and pages",
+          "content": "The legend explains the cells. Change rows per page and move between pages here."
+        }
+      }
+    },
+    "roster-engine-summary-introduction": {
+      "title": "Engine Summary tour",
+      "description": "Certifying staff coverage per aircraft model and engine.",
+      "steps": {
+        "overview": {
+          "title": "Engine Summary",
+          "content": "How well each aircraft model and engine variant is covered by licensed and certifying staff."
+        },
+        "filters": {
+          "title": "Station and search",
+          "content": "Pick a station, or All Stations, and type in Search to narrow the list."
+        },
+        "kpis": {
+          "title": "Fleet totals",
+          "content": "Fleet models, engine variants, licence holders and active certifying staff."
+        },
+        "table": {
+          "title": "Coverage by engine",
+          "content": "Each model is followed by its engine variants. The status and bar show coverage: green is covered, amber is low, red has no coverage. Click an engine row to see its aircraft-engine combinations."
+        }
+      }
+    },
+    "master-data-career-track-introduction": {
+      "title": "Career Track tour",
+      "description": "The career tracks master list.",
+      "steps": {
+        "overview": {
+          "title": "Career Tracks",
+          "content": "Career tracks that staff can be placed on. Each one has a code, a name and a description."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add Career Track opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code, name or description. Clear empties the search."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Click a row to view it. The ⋯ menu offers View, and Edit or Delete if your role allows them. Last Updated shows who changed it and when."
+        }
+      }
+    },
+    "master-data-employment-status-introduction": {
+      "title": "Employment Status tour",
+      "description": "The employment statuses master list.",
+      "steps": {
+        "overview": {
+          "title": "Employment Statuses",
+          "content": "Statuses that describe how a staff member is employed. Each one has a code, a name and a description."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add Employment Status opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code, name or description. Clear empties the search."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Click a row to view it. The ⋯ menu offers View, and Edit or Delete if your role allows them. Last Updated shows who changed it and when."
+        }
+      }
+    },
+    "master-data-job-grade-introduction": {
+      "title": "Job Grade tour",
+      "description": "The job grades master list.",
+      "steps": {
+        "overview": {
+          "title": "Job Grades",
+          "content": "Grades used to rank staff jobs. Each one has a code, a name and a description."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add Job Grade opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code, name or description. Clear empties the search."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Click a row to view it. The ⋯ menu offers View, and Edit or Delete if your role allows them. Last Updated shows who changed it and when."
+        }
+      }
+    },
+    "master-data-national-type-introduction": {
+      "title": "National Type tour",
+      "description": "The national types master list.",
+      "steps": {
+        "overview": {
+          "title": "National Types",
+          "content": "Nationality types used for staff. Each one has a code, a name and a description."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add National Type opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code, name or description. Clear empties the search."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Click a row to view it. The ⋯ menu offers View, and Edit or Delete if your role allows them. Last Updated shows who changed it and when."
+        }
+      }
+    },
+    "master-data-leave-type-introduction": {
+      "title": "Leave Type tour",
+      "description": "The leave types master list.",
+      "steps": {
+        "overview": {
+          "title": "Leave Types",
+          "content": "Kinds of leave staff can request, e.g. annual, sick or personal leave. Each one has a code, a name and a description."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add Leave Type opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code, name or description. Clear empties the search."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Click a row to view it. The ⋯ menu offers View, and Edit or Delete if your role allows them. Last Updated shows who changed it and when."
+        }
+      }
+    },
+    "master-data-department-introduction": {
+      "title": "Company Organization tour",
+      "description": "Departments and other masters of the Company Organization.",
+      "steps": {
+        "overview": {
+          "title": "Company Organization",
+          "content": "Departments, job titles, levels, units and divisions of the company."
+        },
+        "header-actions": {
+          "title": "Refresh and Organization Chart",
+          "content": "Refresh reloads the counts. Organization Chart opens the page where each Position ID is linked to its department and the other masters."
+        },
+        "tabs": {
+          "title": "One tab per master",
+          "content": "Departments, Job Titles, Levels, Units and Divisions each have a tab. You only see the tabs your role can view."
+        },
+        "note": {
+          "title": "Where the links are made",
+          "content": "These lists are masters only. Which position sits in which department is set in the Organization Chart."
+        },
+        "departments": {
+          "title": "Departments",
+          "content": "Search the department list on the left and pick one to see its details. Add Department appears if your role allows it. The number on each department is how many positions use it in the Organization Chart."
+        }
+      }
+    },
+    "master-data-department-amo145-introduction": {
+      "title": "AMO145 Organization tour",
+      "description": "Departments and other masters of the AMO145 Organization.",
+      "steps": {
+        "overview": {
+          "title": "AMO145 Organization",
+          "content": "Departments, positions and levels of the AMO145 organization."
+        },
+        "header-actions": {
+          "title": "Refresh and Organization Chart",
+          "content": "Refresh reloads the counts. Organization Chart opens the page where each Position ID is linked to its department and the other masters."
+        },
+        "tabs": {
+          "title": "One tab per master",
+          "content": "Departments, Positions and Levels each have a tab. You only see the tabs your role can view."
+        },
+        "note": {
+          "title": "Where the links are made",
+          "content": "These lists are masters only. Which position sits in which department is set in the Organization Chart."
+        },
+        "departments": {
+          "title": "Departments",
+          "content": "Search the department list on the left and pick one to see its details. Add Department appears if your role allows it. The number on each department is how many positions use it in the Organization Chart."
+        }
+      }
+    },
+    "master-data-aircraft-engine-introduction": {
+      "title": "Aircraft-Engine tour",
+      "description": "Aircraft and engine master data used by authorization, training and roster.",
+      "steps": {
+        "overview": {
+          "title": "Aircraft-Engine master data",
+          "content": "One dataset of aircraft and engines that Authorization, the Training Needs Matrix and certificates all refer to."
+        },
+        "data-quality": {
+          "title": "Data check",
+          "content": "Green means the data is consistent. Amber or red lists records that do not match; open it to see each one."
+        },
+        "tabs": {
+          "title": "Three tables",
+          "content": "Aircraft-Engine combinations is the source of truth. Aircraft system config and Engine master hold the parts it is built from. The number is how many rows each has."
+        },
+        "toolbar": {
+          "title": "Search and add",
+          "content": "Search by aircraft model or engine. The add button on the right appears if your role allows it."
+        },
+        "table": {
+          "title": "Combinations",
+          "content": "Each row is one aircraft series with one engine, its display label and similar-technology group. Edit and Delete appear if your role allows them."
+        }
+      }
+    },
+    "master-data-customer-airline-introduction": {
+      "title": "Customer Airline tour",
+      "description": "Customer airlines and their contact e-mails.",
+      "steps": {
+        "overview": {
+          "title": "Customer Airlines",
+          "content": "The airlines you provide maintenance for, with their carrier codes and e-mail contacts."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add Airline opens the form (if your role allows it)."
+        },
+        "filters": {
+          "title": "Search",
+          "content": "Fill in any of code, carrier code, name, e-mail to or e-mail cc, then press Search or Enter. Once a filter is active, Clear resets the fields."
+        },
+        "table": {
+          "title": "The list",
+          "content": "View a row from its menu. Edit and Delete appear if your role allows them; Delete asks for your credentials first."
+        }
+      }
+    },
+    "master-data-authority-introduction": {
+      "title": "Authority tour",
+      "description": "Aviation authorities such as CAAT, FAA or EASA.",
+      "steps": {
+        "overview": {
+          "title": "Authorities",
+          "content": "Aviation authorities that issue licences, with their country and type."
+        },
+        "add": {
+          "title": "Add an authority",
+          "content": "Add Authority opens the form for a new authority."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code or name."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Each row shows the code, name, country and authority type. The row menu offers Edit and Delete if your role allows them."
+        }
+      }
+    },
+    "master-data-station-introduction": {
+      "title": "Station tour",
+      "description": "Stations (airports) where maintenance is done.",
+      "steps": {
+        "overview": {
+          "title": "Stations",
+          "content": "The stations used across flights, roster and reports."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add opens the form for a new station (if your role allows it)."
+        },
+        "filters": {
+          "title": "Search",
+          "content": "Fill in a code or name, then press Search or Enter. Once a filter is active, Clear resets the fields."
+        },
+        "table": {
+          "title": "The list",
+          "content": "View a station from its row menu. Edit and Delete appear if your role allows them."
+        }
+      }
+    },
+    "master-data-time-table-introduction": {
+      "title": "Time Table tour",
+      "description": "Work shifts used by the Shift Schedule.",
+      "steps": {
+        "overview": {
+          "title": "Time Tables",
+          "content": "Work shifts: check-in and check-out times, rest break and work days. The Shift Schedule uses them."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add Time Table opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search and status",
+          "content": "Search by code or name, and filter by status."
+        },
+        "table": {
+          "title": "The list",
+          "content": "Each row shows the working time, rest, hours, work days and late / early limits. The row menu offers Edit and Delete if your role allows them."
+        }
+      }
+    },
+    "master-data-training-venues-introduction": {
+      "title": "Training Venues tour",
+      "description": "Places where training sessions are held.",
+      "steps": {
+        "overview": {
+          "title": "Training Venues",
+          "content": "The venues you can pick when scheduling a training session."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. The add button opens the form (if your role allows it)."
+        },
+        "search": {
+          "title": "Search",
+          "content": "Type to search by code, name or description."
+        },
+        "table": {
+          "title": "The list",
+          "content": "The row menu offers Edit and Delete if your role allows them."
+        }
+      }
+    },
+    "master-data-org-chart-introduction": {
+      "title": "Organization Chart tour",
+      "description": "How each Position ID fits into the organization.",
+      "steps": {
+        "overview": {
+          "title": "Organization Chart",
+          "content": "Links each Position ID to its unit, division, department, position and level."
+        },
+        "header-actions": {
+          "title": "Refresh, chart and add",
+          "content": "Refresh reloads the list. View Chart shows the organization as a chart. Add Mapping links a new Position ID (if your role allows it)."
+        },
+        "filters": {
+          "title": "Filter",
+          "content": "Search by position ID, unit or position, and filter by department and AMO145."
+        },
+        "table": {
+          "title": "Mappings",
+          "content": "Each row is one Position ID with where it sits. The row menu offers Edit and Delete if your role allows them."
+        }
+      }
+    },
+    "master-data-role-introduction": {
+      "title": "Role & Permission tour",
+      "description": "Roles and what each role may do on each menu.",
+      "steps": {
+        "overview": {
+          "title": "Role & Permission",
+          "content": "A role decides which menus a user sees and what they may do there."
+        },
+        "manage-menus": {
+          "title": "Menus",
+          "content": "Manage Menus opens the list of menus that permissions are set on."
+        },
+        "roles": {
+          "title": "Roles",
+          "content": "Pick a role to see its permissions. Add creates a new role (if your role allows it)."
+        },
+        "permission-header": {
+          "title": "Permissions of the role",
+          "content": "Changes are not saved until you click Save Permissions, which appears if your role allows editing."
+        },
+        "permission-columns": {
+          "title": "View, Create, Edit, Delete, Export",
+          "content": "Each menu has five switches. Clicking a column header turns that right on or off for every menu. A parent menu follows its sub menus."
+        }
+      }
+    },
+    "master-data-permission-menu-introduction": {
+      "title": "Permission Menus tour",
+      "description": "The menus that role permissions are set on.",
+      "steps": {
+        "overview": {
+          "title": "Permission Menus",
+          "content": "The menus used for role permissions. The sidebar follows their order."
+        },
+        "add": {
+          "title": "Add a menu",
+          "content": "Add Menu opens the form for a new top-level menu."
+        },
+        "toolbar": {
+          "title": "Search and expand",
+          "content": "Search by menu name or route, expand or collapse all, and refresh."
+        },
+        "columns": {
+          "title": "Menu list",
+          "content": "Each row shows the route, sort order and status. With Edit rights you can drag rows to change the order; sub menus move with their parent, and nothing changes until you click Save Order."
+        }
+      }
+    },
+    "master-data-user-login-introduction": {
+      "title": "User Login tour",
+      "description": "User accounts and their roles.",
+      "steps": {
+        "overview": {
+          "title": "User Login",
+          "content": "The accounts people sign in with, and the role each one has."
+        },
+        "header-actions": {
+          "title": "Refresh and add",
+          "content": "Refresh reloads the list. Add opens the form for a new user (if your role allows it)."
+        },
+        "filters": {
+          "title": "Search",
+          "content": "Fill in a username, e-mail or full name, then press Search or Enter. Once a filter is active, Clear resets the fields."
+        },
+        "table": {
+          "title": "Users",
+          "content": "Each row shows the role and status of an account. The row menu offers View, and Edit or Delete if your role allows them."
+        }
+      }
+    }
   }
 }

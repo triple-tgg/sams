@@ -10,17 +10,18 @@ import { dateKeyOf, fromDateKey, toApiDateTime } from "./staff-time-table-assign
 const BASE = "/staffs/leaves";
 
 /**
- * TEMPORARY: the backend has no leave status master yet (2026-12-19), so the ids are fixed here.
- * Replace with the master once backend confirms the ids or adds an endpoint.
+ * The backend has no leave status endpoint yet, so the ids are fixed here. They match the backend's
+ * status list as given in /migration/leaves-template (sheet _staffLeaveStatus, read 2026-12-22):
+ * 2 PENDING, 3 APPROVED, 4 REJECTED. The backend has no Cancelled status.
+ * Replace with the master once the backend adds an endpoint.
  */
 export const LEAVE_STATUSES = [
-  { id: 1, label: "Pending", tone: "warning" },
-  { id: 2, label: "Approved", tone: "success" },
-  { id: 3, label: "Rejected", tone: "destructive" },
-  { id: 4, label: "Cancelled", tone: "muted" },
+  { id: 2, label: "Pending", tone: "warning" },
+  { id: 3, label: "Approved", tone: "success" },
+  { id: 4, label: "Rejected", tone: "destructive" },
 ] as const;
 
-export const LEAVE_STATUS = { PENDING: 1, APPROVED: 2, REJECTED: 3, CANCELLED: 4 } as const;
+export const LEAVE_STATUS = { PENDING: 2, APPROVED: 3, REJECTED: 4 } as const;
 
 export const leaveStatusOf = (id?: number | null) => LEAVE_STATUSES.find((s) => s.id === id);
 
@@ -126,7 +127,7 @@ export function toLeaveUpsertRequest(values: LeaveFormValues, existing?: StaffLe
   };
 }
 
-/** Body for approving, rejecting or cancelling a leave: everything else is sent back unchanged */
+/** Body for approving or rejecting a leave: everything else is sent back unchanged */
 export function toLeaveReviewRequest(
   leave: StaffLeave,
   statusId: number,

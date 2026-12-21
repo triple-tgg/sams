@@ -11,7 +11,7 @@ const SidebarContent = ({ children }: { children: React.ReactNode }) => {
 
   if (config.sidebar === "two-column") {
     return (
-      <aside className={cn("fixed z-50 h-full xl:flex hidden", {})}>
+      <aside data-tour="app.sidebar.nav" className={cn("fixed z-50 h-full xl:flex hidden", {})}>
         <div className=" relative flex h-full ">{children}</div>
       </aside>
     );
@@ -19,6 +19,7 @@ const SidebarContent = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <aside
+      data-tour="app.sidebar.nav"
       onMouseEnter={() =>
         config.sidebar === "classic" && setHoverConfig({ hovered: true })
       }

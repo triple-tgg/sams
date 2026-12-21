@@ -90,7 +90,7 @@ export default function AircraftEnginePage() {
 
           {/* Tabs */}
           <Tabs value={tab} onValueChange={setTab}>
-            <TabsList className="mb-4 border-b border-border rounded-none p-0 gap-0 w-full justify-start h-auto flex-wrap bg-transparent">
+            <TabsList className="mb-4 border-b border-border rounded-none p-0 gap-0 w-full justify-start h-auto flex-wrap bg-transparent" data-tour="master-data.aircraft-engine.tabs">
               <TabsTrigger
                 value="combo"
                 className="flex items-center gap-2 px-4 py-2.5 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent text-muted-foreground"

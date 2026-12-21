@@ -233,7 +233,10 @@ const InvoicePage = () => {
                     <CardDescription>
                         Manage pre-invoices and draft invoices for airline maintenance services.
                     </CardDescription>
-                    <div className="flex items-center gap-2 ml-auto">
+                    <div
+                        className="flex items-center gap-2 ml-auto"
+                        data-tour={activeTab === "pre-invoice" ? "invoice.pre-invoice.header-actions" : undefined}
+                    >
                         {perm.canExport && hasSearched && activeTab === "pre-invoice" && (
                             <Button variant="outline" color="primary" onClick={handleExport} disabled={preInvoices.length === 0}>
                                 <Download className="h-4 w-4 mr-2" />

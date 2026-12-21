@@ -305,7 +305,7 @@ function PermissionPanel({ role }: { role: RoleItem }) {
     return (
         <div className="flex flex-col h-full">
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/20">
+            <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/20" data-tour="master-data.role.permission-header">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-primary" />
                     <span className="font-semibold text-sm">Permissions for</span>
@@ -322,7 +322,7 @@ function PermissionPanel({ role }: { role: RoleItem }) {
             </div>
 
             {/* Column headers */}
-            <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/10 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2 px-4 py-2 border-b bg-muted/10 text-xs text-muted-foreground" data-tour="master-data.role.permission-columns">
                 <span className="flex-1 font-medium">Menu</span>
                 {cols.map((col) => (
                     <div key={col.field} className="w-8 text-center">
@@ -511,7 +511,7 @@ const RolePermissionPage = () => {
                     <h1 className="text-xl font-bold tracking-tight">Role &amp; Permission</h1>
                     <p className="text-sm text-muted-foreground">Manage roles and their menu permissions</p>
                 </div>
-                <Button asChild size="sm" variant="outline">
+                <Button asChild size="sm" variant="outline" data-tour="master-data.role.manage-menus">
                     <Link href="/master-data/permission-menu">
                         <ListTree className="h-4 w-4 mr-1" />
                         Manage Menus
@@ -523,7 +523,7 @@ const RolePermissionPage = () => {
             <div className="grid grid-cols-[300px_1fr] gap-4 flex-1 min-h-0">
                 {/* ── LEFT: Role list ── */}
                 <Card className="flex flex-col overflow-hidden">
-                    <CardHeader className="py-3 px-4 flex-row items-center justify-between space-y-0 border-b">
+                    <CardHeader className="py-3 px-4 flex-row items-center justify-between space-y-0 border-b" data-tour="master-data.role.role-list">
                         <div className="flex items-center gap-2">
                             <Users className="h-4 w-4 text-primary" />
                             <CardTitle className="text-sm font-semibold">Roles</CardTitle>

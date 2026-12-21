@@ -252,7 +252,7 @@ const DocumentVerificationPage = () => {
         </CardHeader>
         <CardContent className="p-0">
           {/* Search bar and Filters — same style as Staff List */}
-          <div className="px-5 py-3 border-b bg-muted/30 flex flex-col lg:flex-row gap-3 items-center justify-between">
+          <div className="px-5 py-3 border-b bg-muted/30 flex flex-col lg:flex-row gap-3 items-center justify-between" data-tour="hr.document-verification.filters">
             <div className="relative w-full lg:max-w-sm shrink-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -312,7 +312,7 @@ const DocumentVerificationPage = () => {
 
           {/* Table */}
           <Table>
-            <TableHeader>
+            <TableHeader data-tour="hr.document-verification.table-header">
               <TableRow>
                 <TableHead className="whitespace-nowrap min-w-[220px]">
                   Employee Name

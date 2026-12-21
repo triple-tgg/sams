@@ -453,7 +453,7 @@ export const InvoiceFilters = ({
         ) : null;
 
     return (
-        <div className="mb-6 p-4 rounded-lg bg-slate-100 shadow-sm transition-all">
+        <div className="mb-6 p-4 rounded-lg bg-slate-100 shadow-sm transition-all" data-tour="invoice.page.filters">
             {/* Desktop Layout (lg+): Single horizontal row with Dropdown Filter Popover */}
             <div className="hidden lg:flex flex-wrap items-end justify-between gap-3">
                 {/* Left section: THF Number / Airline / Currency */}

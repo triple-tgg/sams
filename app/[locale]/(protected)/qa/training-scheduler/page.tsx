@@ -308,7 +308,7 @@ export default function TrainingSchedulerPage() {
                             <CardDescription className="text-xs sm:text-sm">Schedule and manage training sessions</CardDescription>
 
                             {/* Stat Strip */}
-                            <div className="grid grid-cols-2 gap-2 mt-3 sm:flex sm:items-center sm:gap-6 sm:overflow-x-auto sm:mt-5 no-scrollbar">
+                            <div className="grid grid-cols-2 gap-2 mt-3 sm:flex sm:items-center sm:gap-6 sm:overflow-x-auto sm:mt-5 no-scrollbar" data-tour="qa.training-scheduler.stats">
                                 {[
                                     { label: 'Total Sessions', val: stats.total, color: '#1a56db' },
                                     { label: 'Scheduled', val: stats.scheduled, color: '#3b82f6' },
@@ -331,7 +331,7 @@ export default function TrainingSchedulerPage() {
                     </CardHeader>
 
                     <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 space-y-3 sm:space-y-4 min-w-0">
-                        <div className="flex items-center justify-between gap-2 xl:ml-auto border-t border-border pt-3 sm:pt-4" >
+                        <div className="flex items-center justify-between gap-2 xl:ml-auto border-t border-border pt-3 sm:pt-4" data-tour="qa.training-scheduler.toolbar">
                             {/* View Switcher */}
                             <div className="flex flex-1 sm:flex-none min-w-0 items-center bg-muted rounded-lg p-1 gap-0.5">
                                 {VIEW_OPTIONS.map(({ id, label, icon: Icon }) => (

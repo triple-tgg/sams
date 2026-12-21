@@ -563,7 +563,7 @@ export default function ScheduleDetailPage() {
                                 {sessionStatus}
                             </span>
                         </div>
-                        <div className="flex w-full items-center gap-2 sm:w-auto sm:ml-auto">
+                        <div className="flex w-full items-center gap-2 sm:w-auto sm:ml-auto" data-tour="qa.session.status-actions">
                             {sessionStatus === 'Completed' && (
                                 (perm.canExport && (<button
                                     onClick={() => openCertificateModal()}
@@ -767,7 +767,7 @@ export default function ScheduleDetailPage() {
                                 </div>
 
                                 {/* Capacity Bar */}
-                                <div className="space-y-2 pt-1">
+                                <div className="space-y-2 pt-1" data-tour="qa.session.capacity">
                                     <div className="flex items-center justify-between text-xs">
                                         <div className="flex items-center gap-1.5">
                                             <Users className="w-3.5 h-3.5 text-muted-foreground" />
@@ -845,7 +845,7 @@ export default function ScheduleDetailPage() {
                             {/* Add Staff Panel */}
                             {sessionStatus === 'Open Registration' ? (
                                 <div className="bg-white rounded-xl border border-border overflow-hidden">
-                                    <div className="p-3 bg-slate-50/80 border-b border-border flex items-center gap-2">
+                                    <div className="p-3 bg-slate-50/80 border-b border-border flex items-center gap-2" data-tour="qa.session.add-staff">
                                         <UserPlus className="w-4 h-4 text-primary" />
                                         <span className="text-xs font-bold text-foreground">Add Staff</span>
                                         <span className="text-[10px] text-muted-foreground ml-auto">
@@ -929,7 +929,7 @@ export default function ScheduleDetailPage() {
                                     )}
                                 </div>
                             ) : (
-                                <div className="bg-slate-50 rounded-xl border border-border p-6 sm:p-8 text-center flex flex-col items-center justify-center h-[220px] sm:h-[300px]">
+                                <div className="bg-slate-50 rounded-xl border border-border p-6 sm:p-8 text-center flex flex-col items-center justify-center h-[220px] sm:h-[300px]" data-tour="qa.session.add-staff">
                                     <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center border border-border mb-3 shadow-sm">
                                         <Lock className="w-5 h-5 text-muted-foreground" />
                                     </div>
@@ -941,7 +941,7 @@ export default function ScheduleDetailPage() {
 
                         {/* Right — Enrolled Staff List */}
                         <div className="min-w-0 bg-white rounded-xl border border-border overflow-hidden">
-                            <div className="p-3 sm:p-4 bg-slate-50/80 border-b border-border flex flex-col gap-3">
+                            <div className="p-3 sm:p-4 bg-slate-50/80 border-b border-border flex flex-col gap-3" data-tour="qa.session.enrolled-toolbar">
                                 <div className="flex items-center gap-3">
                                     <Users className="w-4 h-4 text-primary shrink-0" />
                                     <span className="text-sm font-bold text-foreground whitespace-nowrap">Enrolled Staff</span>
@@ -1019,7 +1019,7 @@ export default function ScheduleDetailPage() {
 
                             <div className="max-h-[500px] overflow-auto">
                                 <table className="w-full border-collapse" style={{ minWidth: 780 }}>
-                                    <thead>
+                                    <thead data-tour="qa.session.enrolled-table">
                                         <tr className="bg-slate-50 text-[10px] font-bold text-muted-foreground uppercase tracking-wider border-b border-border sticky top-0 z-20">
                                             <th className="sticky left-0 z-30 bg-slate-50 w-[48px] min-w-[48px] px-0 py-2.5 text-center">
                                                 <input

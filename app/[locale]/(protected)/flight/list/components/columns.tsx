@@ -141,167 +141,177 @@ function FlightActionsMenu({
 
   if (!hasAnyAction) return null;
 
+  const canOpenThf = showThf && !isPendingUnlock && !isCancelled && !isCancelLoading;
+  const canOpenMenu = !isCancelled && !isCancelLoading;
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild disabled={isCancelled || isCancelLoading}>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          disabled={isCancelled || isCancelLoading}
-        >
-          <MoreHorizontal className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {showEdit && (
-          <DropdownMenuItem
-            className="cursor-pointer"
-            disabled={isCancelled}
-            onClick={() => onEditFlight?.(flight)}
+    // Tutorial target (flight-list-row-actions) only on rows whose menu can be opened
+    <span className="inline-flex" data-tour={canOpenMenu ? "flight.list.row-menu-trigger" : undefined}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild disabled={isCancelled || isCancelLoading}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            disabled={isCancelled || isCancelLoading}
+            aria-label="Row actions"
+            // Tutorial target only on rows whose menu has a usable Create / Edit THF item
+            data-tour={canOpenThf ? "flight.list.row-actions" : undefined}
           >
-            <SquarePen className="h-4 w-4 mr-2" />
-            Edit Flight
-          </DropdownMenuItem>
-        )}
-
-        {/* Create / Edit THF */}
-        {showThf && (
-          <DropdownMenuItem
-            className={clsx(
-              "cursor-pointer",
-              isRevisionRequired && "text-amber-600 font-semibold focus:text-amber-600",
-              isPendingUnlock && "opacity-60 pointer-events-none"
-            )}
-            disabled={isCancelled || isPendingUnlock}
-            onClick={() => onCreateTHF?.(flight)}
-          >
-            {isRevisionRequired ? (
-              <>
-                <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" />
-                Edit THF (Revision Required)
-              </>
-            ) : isPendingUnlock ? (
-              <>
-                <Lock className="h-4 w-4 mr-2 text-yellow-600" />
-                Edit THF (Pending Approval)
-              </>
-            ) : (
-              <>
-                <FilePenLine className="h-4 w-4 mr-2" />
-                {flight.state === "plan" ? "Create THF" : "Edit THF"}
-              </>
-            )}
-          </DropdownMenuItem>
-        )}
-
-        {/* Engineer Request Edit: THF has an issued Pre-Invoice but is not LOCKED yet */}
-        {showRequestUnlock && (
-          <DropdownMenuItem
-            className="cursor-pointer text-blue-600 focus:text-blue-600"
-            disabled={isCancelled}
-            onSelect={() => onRequestUnlock?.(flight)}
-            onClick={() => onRequestUnlock?.(flight)}
-          >
-            <LockKeyhole className="h-4 w-4 mr-2" />
-            Request Edit
-          </DropdownMenuItem>
-        )}
-
-        {/* Accounting: Request Revision (in Invoice THF DOCUMENT) */}
-        {showRequestRevision && (
-          <DropdownMenuItem
-            className="cursor-pointer text-amber-600 focus:text-amber-600"
-            disabled={isCancelled}
-            onSelect={() => onRequestRevision?.(flight)}
-            onClick={() => onRequestRevision?.(flight)}
-          >
-            <RotateCcw className="h-4 w-4 mr-2" />
-            Request Revision
-          </DropdownMenuItem>
-        )}
-
-        {/* Accounting: Review Unlock / Edit Request (in Invoice THF DOCUMENT) */}
-        {showReviewUnlock && (
-          <DropdownMenuItem
-            className="cursor-pointer text-blue-600 focus:text-blue-600 font-medium bg-blue-50/50"
-            disabled={isCancelled}
-            onSelect={() => onReviewUnlock?.(flight)}
-            onClick={() => onReviewUnlock?.(flight)}
-          >
-            <LockKeyhole className="h-4 w-4 mr-2 text-blue-600" />
-            Review Edit Request
-          </DropdownMenuItem>
-        )}
-
-        {showPreview && (
-          <DropdownMenuItem
-            className="cursor-pointer"
-            disabled={isCancelled}
-            onClick={() => onPreviewTHF?.(flight)}
-          >
-            <Eye className="h-4 w-4 mr-2" />
-            Preview THF
-          </DropdownMenuItem>
-        )}
-        {showPreInvoice && (
-          <DropdownMenuItem
-            className="cursor-pointer"
-            disabled={isCancelled || isRevisionRequired || isPendingUnlock || isPreInvoiceLoading}
-            onClick={() => onPreInvoice?.(flight)}
-          >
-            <BadgeDollarSign className="h-4 w-4 mr-2" />
-            Create Invoice
-          </DropdownMenuItem>
-        )}
-        {showLock && (
-          <DropdownMenuItem
-            className="cursor-pointer"
-            disabled={isCancelled || isPreInvoiceLoading}
-            onClick={() => onLockTHF?.(flight)}
-          >
-            <Lock className="h-4 w-4 mr-2" />
-            Lock THF
-          </DropdownMenuItem>
-        )}
-        {showAttach && (
-          <DropdownMenuItem
-            className="cursor-pointer"
-            onClick={() => flight.filePath && onAttach?.(flight.filePath)}
-          >
-            <Paperclip className="h-4 w-4 mr-2" />
-            View Attachment
-          </DropdownMenuItem>
-        )}
-        {showCancel && (
-          <>
-            <DropdownMenuSeparator />
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" data-tour="flight.list.row-menu">
+          {showEdit && (
             <DropdownMenuItem
-              className="cursor-pointer text-destructive focus:text-destructive"
+              className="cursor-pointer"
               disabled={isCancelled}
-              onClick={() => onCancel?.(flight)}
+              onClick={() => onEditFlight?.(flight)}
             >
-              <CircleOff className="h-4 w-4 mr-2" />
-              Cancel Flight
+              <SquarePen className="h-4 w-4 mr-2" />
+              Edit Flight
             </DropdownMenuItem>
-          </>
-        )}
-        {showDelete && (
-          <>
-            {!showCancel && <DropdownMenuSeparator />}
+          )}
+
+          {/* Create / Edit THF */}
+          {showThf && (
             <DropdownMenuItem
-              className="cursor-pointer text-destructive focus:text-destructive"
-              // A flight with an issued Pre-Invoice (isMapping) or a LOCKED THF must not be deleted
-              disabled={!flight.flightInfosId || flight.isMapping === true || isThfLocked}
-              onClick={() => onDelete?.(flight)}
+              className={clsx(
+                "cursor-pointer",
+                isRevisionRequired && "text-amber-600 font-semibold focus:text-amber-600",
+                isPendingUnlock && "opacity-60 pointer-events-none"
+              )}
+              disabled={isCancelled || isPendingUnlock}
+              onClick={() => onCreateTHF?.(flight)}
+              data-tour="flight.list.row-thf"
             >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete Flight
+              {isRevisionRequired ? (
+                <>
+                  <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" />
+                  Edit THF (Revision Required)
+                </>
+              ) : isPendingUnlock ? (
+                <>
+                  <Lock className="h-4 w-4 mr-2 text-yellow-600" />
+                  Edit THF (Pending Approval)
+                </>
+              ) : (
+                <>
+                  <FilePenLine className="h-4 w-4 mr-2" />
+                  {flight.state === "plan" ? "Create THF" : "Edit THF"}
+                </>
+              )}
             </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          )}
+
+          {/* Engineer Request Edit: THF has an issued Pre-Invoice but is not LOCKED yet */}
+          {showRequestUnlock && (
+            <DropdownMenuItem
+              className="cursor-pointer text-blue-600 focus:text-blue-600"
+              disabled={isCancelled}
+              onSelect={() => onRequestUnlock?.(flight)}
+              onClick={() => onRequestUnlock?.(flight)}
+            >
+              <LockKeyhole className="h-4 w-4 mr-2" />
+              Request Edit
+            </DropdownMenuItem>
+          )}
+
+          {/* Accounting: Request Revision (in Invoice THF DOCUMENT) */}
+          {showRequestRevision && (
+            <DropdownMenuItem
+              className="cursor-pointer text-amber-600 focus:text-amber-600"
+              disabled={isCancelled}
+              onSelect={() => onRequestRevision?.(flight)}
+              onClick={() => onRequestRevision?.(flight)}
+            >
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Request Revision
+            </DropdownMenuItem>
+          )}
+
+          {/* Accounting: Review Unlock / Edit Request (in Invoice THF DOCUMENT) */}
+          {showReviewUnlock && (
+            <DropdownMenuItem
+              className="cursor-pointer text-blue-600 focus:text-blue-600 font-medium bg-blue-50/50"
+              disabled={isCancelled}
+              onSelect={() => onReviewUnlock?.(flight)}
+              onClick={() => onReviewUnlock?.(flight)}
+            >
+              <LockKeyhole className="h-4 w-4 mr-2 text-blue-600" />
+              Review Edit Request
+            </DropdownMenuItem>
+          )}
+
+          {showPreview && (
+            <DropdownMenuItem
+              className="cursor-pointer"
+              disabled={isCancelled}
+              onClick={() => onPreviewTHF?.(flight)}
+            >
+              <Eye className="h-4 w-4 mr-2" />
+              Preview THF
+            </DropdownMenuItem>
+          )}
+          {showPreInvoice && (
+            <DropdownMenuItem
+              className="cursor-pointer"
+              disabled={isCancelled || isRevisionRequired || isPendingUnlock || isPreInvoiceLoading}
+              onClick={() => onPreInvoice?.(flight)}
+            >
+              <BadgeDollarSign className="h-4 w-4 mr-2" />
+              Create Invoice
+            </DropdownMenuItem>
+          )}
+          {showLock && (
+            <DropdownMenuItem
+              className="cursor-pointer"
+              disabled={isCancelled || isPreInvoiceLoading}
+              onClick={() => onLockTHF?.(flight)}
+            >
+              <Lock className="h-4 w-4 mr-2" />
+              Lock THF
+            </DropdownMenuItem>
+          )}
+          {showAttach && (
+            <DropdownMenuItem
+              className="cursor-pointer"
+              onClick={() => flight.filePath && onAttach?.(flight.filePath)}
+            >
+              <Paperclip className="h-4 w-4 mr-2" />
+              View Attachment
+            </DropdownMenuItem>
+          )}
+          {showCancel && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="cursor-pointer text-destructive focus:text-destructive"
+                disabled={isCancelled}
+                onClick={() => onCancel?.(flight)}
+              >
+                <CircleOff className="h-4 w-4 mr-2" />
+                Cancel Flight
+              </DropdownMenuItem>
+            </>
+          )}
+          {showDelete && (
+            <>
+              {!showCancel && <DropdownMenuSeparator />}
+              <DropdownMenuItem
+                className="cursor-pointer text-destructive focus:text-destructive"
+                // A flight with an issued Pre-Invoice (isMapping) or a LOCKED THF must not be deleted
+                disabled={!flight.flightInfosId || flight.isMapping === true || isThfLocked}
+                onClick={() => onDelete?.(flight)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete Flight
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
   );
 }
 

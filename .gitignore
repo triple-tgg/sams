@@ -37,6 +37,10 @@ yarn-error.log*
 next-env.d.ts
 node_modules
 
-# agent skills
-.agents/
+# agent skills (local) — the Product Tour Agent is part of the repo
+.agents/*
+!.agents/product-tour/
+
+# tutorial reports (CI artifacts / local runs)
+/reports/
 skills-lock.json

@@ -159,7 +159,7 @@ export default function WorkExperienceRecordsPage() {
           </CardHeader>
           <CardContent>
             {/* Filters */}
-            <div className="flex items-center gap-2 mb-6">
+            <div className="flex items-center gap-2 mb-6" data-tour="qa.staff-records.filters">
               <div className="relative flex-1 min-w-0 xl:max-w-sm">
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 z-10" />
                 <Input
@@ -254,7 +254,7 @@ export default function WorkExperienceRecordsPage() {
             <div className="rounded-xl border border-slate-200 overflow-hidden bg-white shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider" data-tour="qa.staff-records.table-header">
                     <tr>
                       <th className="px-6 py-2 w-full">Employee Name</th>
                       <th className="px-6 py-2 whitespace-nowrap">Staff Type</th>

@@ -221,7 +221,7 @@ export default function MonitoringPage() {
 
                 <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 min-w-0">
                     <Tabs defaultValue="calendar">
-                        <TabsList className="mb-3 sm:mb-4 border-b border-border rounded-none p-0 gap-0 w-full justify-start">
+                        <TabsList className="mb-3 sm:mb-4 border-b border-border rounded-none p-0 gap-0 w-full justify-start" data-tour="qa.monitoring.tabs">
                             <TabsTrigger
                                 value="calendar"
                                 className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent text-muted-foreground"
@@ -243,7 +243,7 @@ export default function MonitoringPage() {
                             <TrainingCalendar>
                                 <div className="space-y-6">
                                     {/* ─── Layer 1: KPI Cards ─── */}
-                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
+                                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4" data-tour="qa.monitoring.kpis">
                                         <Card className="p-3 sm:p-4 flex flex-col justify-center">
                                             <p className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-wide">Total Courses</p>
                                             <p className="text-2xl sm:text-3xl font-black mt-1">{kpiStats.totalCourses}</p>

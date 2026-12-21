@@ -77,3 +77,9 @@ describe("toLeaveReviewRequest", () => {
     });
   });
 });
+
+describe("LEAVE_STATUS", () => {
+  it("matches the backend ids (sheet _staffLeaveStatus of /migration/leaves-template)", () => {
+    expect(LEAVE_STATUS).toEqual({ PENDING: 2, APPROVED: 3, REJECTED: 4 });
+  });
+});

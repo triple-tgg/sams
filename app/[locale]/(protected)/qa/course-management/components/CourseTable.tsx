@@ -27,7 +27,7 @@ export function CourseTable({
 }: CourseTableProps) {
     return (
         <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex flex-col gap-2 border-b border-border px-3 py-3 sm:gap-3 sm:px-4 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 border-b border-border px-3 py-3 sm:gap-3 sm:px-4 sm:flex-row sm:items-center" data-tour="qa.course-management.search">
                 <div className="relative w-full sm:max-w-xs">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -53,7 +53,7 @@ export function CourseTable({
                         <col className="w-[130px]" />
                         <col className="w-[112px]" />
                     </colgroup>
-                    <thead className="sticky top-0 z-10 bg-muted/90 backdrop-blur-sm">
+                    <thead className="sticky top-0 z-10 bg-muted/90 backdrop-blur-sm" data-tour="qa.course-management.table-header">
                         <tr className="border-b border-border">
                             <th className="px-4 py-3 text-xs font-semibold text-muted-foreground">No.</th>
                             <th className="px-3 py-3 text-xs font-semibold text-muted-foreground">Code</th>

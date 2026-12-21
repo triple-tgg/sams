@@ -27,7 +27,7 @@ export const InvoiceTabs = ({
             activationMode="manual"
             className="w-full"
         >
-            <TabsList className="bg-transparent border-b border-default-200 rounded-none p-0 gap-0 flex flex-nowrap w-full justify-start overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
+            <TabsList data-tour="invoice.page.tabs" className="bg-transparent border-b border-default-200 rounded-none p-0 gap-0 flex flex-nowrap w-full justify-start overflow-x-auto scrollbar-none [&::-webkit-scrollbar]:hidden">
                 <TabsTrigger
                     value="thf-document"
                     className="shrink-0 relative border-b-2 border-transparent -mb-[1px] data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:font-semibold rounded-none px-3 sm:px-5 py-2.5 sm:pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer"
@@ -39,6 +39,7 @@ export const InvoiceTabs = ({
                 </TabsTrigger>
                 <TabsTrigger
                     value="pre-invoice"
+                    data-tour="invoice.page.tab-pre-invoice"
                     className="shrink-0 relative border-b-2 border-transparent -mb-[1px] data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:font-semibold rounded-none px-3 sm:px-5 py-2.5 sm:pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer"
                 >
                     PRE-INVOICE
@@ -48,6 +49,7 @@ export const InvoiceTabs = ({
                 </TabsTrigger>
                 <TabsTrigger
                     value="draft-invoice"
+                    data-tour="invoice.page.tab-draft-invoice"
                     className="shrink-0 relative border-b-2 border-transparent -mb-[1px] data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:font-semibold rounded-none px-3 sm:px-5 py-2.5 sm:pb-3 text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer"
                 >
                     DRAFT-INVOICE

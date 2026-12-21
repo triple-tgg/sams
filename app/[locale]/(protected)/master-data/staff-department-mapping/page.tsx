@@ -296,7 +296,7 @@ const StaffDepartmentMappingContent = () => {
               Links each Position ID to its unit, department, position and level.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-tour="master-data.org-chart.header-actions">
             <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isFetching}>
               <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
@@ -337,7 +337,7 @@ const StaffDepartmentMappingContent = () => {
               )}
 
               {/* Filters */}
-              <div className="mb-4 flex flex-wrap items-end gap-3">
+              <div className="mb-4 flex flex-wrap items-end gap-3" data-tour="master-data.org-chart.filters">
                 <div className="w-full sm:w-[300px]">
                   <label htmlFor="mapping-search" className="mb-1 block text-xs font-medium text-muted-foreground">
                     Search
@@ -405,7 +405,7 @@ const StaffDepartmentMappingContent = () => {
               {/* Table */}
               <div className="overflow-x-auto rounded-md border">
                 <Table>
-                  <TableHeader>
+                  <TableHeader data-tour="master-data.org-chart.table-header">
                     <TableRow>
                       <TableHead className="w-[50px] px-3">No.</TableHead>
                       <TableHead className="min-w-[100px] px-3">Position ID</TableHead>

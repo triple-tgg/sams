@@ -472,7 +472,7 @@ export function TrainingCalendar({
 
             {/* ── Top Toolbar (Year Nav) ──────────────────────────────── */}
             <div className="flex items-center justify-end mb-4 relative z-20">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2" data-tour="qa.monitoring.year-nav">
                     <button onClick={handlePrevYear} className="bg-transparent border border-[0.5px] border-border rounded-md px-2 py-1 cursor-pointer text-foreground flex items-center hover:bg-muted">
                         <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -488,7 +488,7 @@ export function TrainingCalendar({
 
             {/* ── Bottom Toolbar (Course Filter) ──────────────────────── */}
             <div className="flex items-center mb-4 relative z-20">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2" data-tour="qa.monitoring.course-filter">
                     <Filter className="w-4 h-4 text-muted-foreground" />
                     <CourseCombobox
                         courses={filterCourses}
@@ -499,7 +499,7 @@ export function TrainingCalendar({
             </div>
 
             {/* ── Summary Row ─────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-5" data-tour="qa.monitoring.expiry-summary">
                 {([
                     { count: totals.expiredCount, label: 'Expired', textColor: 'text-[#E24B4A]' },
                     { count: totals.criticalCount, label: 'Critical <30 Days', textColor: 'text-[#EF9F27]' },
@@ -513,7 +513,7 @@ export function TrainingCalendar({
             </div>
 
             {/* ── Calendar Grid ────────────────────────────────────────── */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5" data-tour="qa.monitoring.month-grid">
                 {monthsData.map(({ month, staffList, counts }) => (
                     <MonthCard
                         key={month}

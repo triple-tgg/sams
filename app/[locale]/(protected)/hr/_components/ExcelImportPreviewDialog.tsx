@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, Loader2, XCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import type { ImportPreview } from "@/lib/api/migration/hrTimeLeaveImport";
+
+export interface ImportPreviewColumn {
+  key: string;
+  label: string;
+  className?: string;
+}
+
+interface Props<T> {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  /** What one row is, for texts like "12 shift assignments" */
+  itemLabel: { one: string; many: string };
+  fileName: string;
+  preview: ImportPreview<T> | null;
+  columns: ImportPreviewColumn[];
+  /** Sends the valid rows; resolves with the count the server reports, or null when it sends none */
+  onImport: (items: T[]) => Promise<number | null>;
+  onImported?: () => void;
+}
+
+type Step = "preview" | "importing" | "done";
+const PER_PAGE = 50;
+
+/**
+ * Shows the rows read from an Excel file, with each row's problems, before anything is saved.
+ * Only rows without problems are sent; nothing is saved until the user presses Import.
+ */
+export default function ExcelImportPreviewDialog<T>({
+  open,
+  onOpenChange,
+  title,
+  itemLabel,
+  fileName,
+  preview,
+  columns,
+  onImport,
+  onImported,
+}: Props<T>) {
+  const [step, setStep] = useState<Step>("preview");
+  const [onlyErrors, setOnlyErrors] = useState(false);
+  const [page, setPage] = useState(1);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importedCount, setImportedCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setStep("preview");
+      setOnlyErrors(false);
+      setPage(1);
+      setImportError(null);
+      setImportedCount(null);
+    }
+  }, [open, preview]);
+
+  const rows = useMemo(
+    () => (preview ? (onlyErrors ? preview.rows.filter((r) => r.errors.length) : preview.rows) : []),
+    [preview, onlyErrors]
+  );
+  const pageCount = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  const pageRows = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const count = (n: number) => `${n} ${n === 1 ? itemLabel.one : itemLabel.many}`;
+
+  const validCount = preview?.validCount ?? 0;
+  const errorCount = preview?.errorCount ?? 0;
+
+  const handleImport = async () => {
+    if (!preview || validCount === 0) return;
+    setStep("importing");
+    setImportError(null);
+    try {
+      const items = preview.rows.flatMap((r) => (r.payload ? [r.payload] : []));
+      const n = await onImport(items);
+      setImportedCount(n);
+      setStep("done");
+      onImported?.();
+    } catch (e: any) {
+      setImportError(e?.message || "Import failed");
+      setStep("preview");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => step !== "importing" && onOpenChange(o)}>
+      <DialogContent size="lg" className="flex max-h-[90vh] flex-col xl:max-w-6xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileSpreadsheet className="h-5 w-5" />
+            {title}
+          </DialogTitle>
+          <DialogDescription>
+            {fileName}
+            {preview ? ` · sheet "${preview.sheetName}"` : ""}
+          </DialogDescription>
+        </DialogHeader>
+
+        {step === "done" ? (
+          <div className="flex flex-col items-center gap-3 py-10 text-center" data-testid="import-done">
+            <CheckCircle2 className="h-12 w-12 text-success" />
+            <p className="text-lg font-medium">Import complete</p>
+            <p className="text-sm text-muted-foreground">
+              {importedCount === null ? `${count(validCount)} sent.` : `${count(importedCount)} imported.`}
+              {errorCount > 0 ? ` ${count(errorCount)} with problems ${errorCount === 1 ? "was" : "were"} skipped.` : ""}
+            </p>
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="text-muted-foreground">{count(preview?.rows.length ?? 0)} in the file</span>
+                <span className="flex items-center gap-1 text-success">
+                  <CheckCircle2 className="h-4 w-4" /> {validCount} ready
+                </span>
+                {errorCount > 0 && (
+                  <span className="flex items-center gap-1 text-destructive">
+                    <XCircle className="h-4 w-4" /> {errorCount} with problems
+                  </span>
+                )}
+              </div>
+              {errorCount > 0 && (
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="import-only-errors"
+                    checked={onlyErrors}
+                    onCheckedChange={(v) => {
+                      setOnlyErrors(v);
+                      setPage(1);
+                    }}
+                  />
+                  <Label htmlFor="import-only-errors" className="text-sm">
+                    Show only rows with problems
+                  </Label>
+                </div>
+              )}
+            </div>
+
+            {errorCount > 0 && (
+              <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-xs">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <span>
+                  Rows with problems will be skipped. Fix them in the file and upload it again, or import the ready
+                  rows now.
+                </span>
+              </div>
+            )}
+
+            {importError && (
+              <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{importError}</span>
+              </div>
+            )}
+
+            <div className="min-h-0 flex-1 overflow-auto rounded-md border">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-background">
+                  <TableRow>
+                    <TableHead className="w-16">Row</TableHead>
+                    {columns.map((c) => (
+                      <TableHead key={c.key} className={c.className}>
+                        {c.label}
+                      </TableHead>
+                    ))}
+                    <TableHead className="min-w-[220px]">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pageRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={columns.length + 2} className="py-8 text-center text-muted-foreground">
+                        No rows to show.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    pageRows.map((r) => (
+                      <TableRow key={r.rowNumber} className={cn(r.errors.length > 0 && "bg-destructive/5")}>
+                        <TableCell className="text-muted-foreground">{r.rowNumber}</TableCell>
+                        {columns.map((c) => (
+                          <TableCell key={c.key} className={c.className}>
+                            {r.display[c.key] || <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                        ))}
+                        <TableCell>
+                          {r.errors.length === 0 ? (
+                            <div className="space-y-0.5">
+                              <span className="flex items-center gap-1 text-success">
+                                <CheckCircle2 className="h-4 w-4" /> Ready
+                              </span>
+                              {r.notes.map((n) => (
+                                <p key={n} className="text-xs normal-case text-warning">
+                                  {n}
+                                </p>
+                              ))}
+                            </div>
+                          ) : (
+                            <ul className="space-y-0.5 text-xs normal-case text-destructive">
+                              {r.errors.map((e) => (
+                                <li key={e}>{e}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {pageCount > 1 && (
+              <div className="flex items-center justify-end gap-2 text-sm">
+                <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-muted-foreground">
+                  Page {page} of {pageCount}
+                </span>
+                <Button variant="outline" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= pageCount}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <DialogFooter>
+          {step === "done" ? (
+            <Button onClick={() => onOpenChange(false)}>Close</Button>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)} disabled={step === "importing"}>
+                Cancel
+              </Button>
+              <Button onClick={handleImport} disabled={step === "importing" || validCount === 0}>
+                {step === "importing" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {step === "importing" ? "Importing..." : `Import ${count(validCount)}`}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

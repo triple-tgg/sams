@@ -201,7 +201,7 @@ const AuthorityMasterPage = () => {
             <Shield className="h-5 w-5" />
             Aviation Authority
           </CardTitle>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-tour="master-data.authority.header-actions">
             <PermissionActionGuard
               menuCode={MENU.MASTER_DATA_AUTHORITY}
               action="canCreate"
@@ -228,7 +228,7 @@ const AuthorityMasterPage = () => {
           ) : (
             <>
               {/* Search bar */}
-              <div className="flex items-end gap-3 mb-4">
+              <div className="flex items-end gap-3 mb-4" data-tour="master-data.authority.search">
                 <div className="flex-1 max-w-[300px]">
                   <label className="text-xs font-medium text-muted-foreground mb-1 block">
                     Search
@@ -259,7 +259,7 @@ const AuthorityMasterPage = () => {
               {/* Table */}
               <div className="rounded-md border">
                 <Table>
-                  <TableHeader>
+                  <TableHeader data-tour="master-data.authority.table-header">
                     <TableRow>
                       <TableHead className="w-[60px]">#</TableHead>
                       <TableHead className="w-[120px]">Code</TableHead>

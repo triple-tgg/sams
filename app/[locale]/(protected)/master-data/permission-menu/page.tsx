@@ -510,7 +510,7 @@ const PermissionMenuPage = () => {
           </div>
         </div>
         <PermissionActionGuard menuCode={PERM_CODE} action="canCreate">
-          <Button size="sm" onClick={() => openAdd(null)}>
+          <Button size="sm" onClick={() => openAdd(null)} data-tour="master-data.permission-menu.add">
             <Plus className="mr-1 h-4 w-4" />
             Add Menu
           </Button>
@@ -518,7 +518,7 @@ const PermissionMenuPage = () => {
       </div>
 
       <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b px-4 py-3">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b px-4 py-3" data-tour="master-data.permission-menu.toolbar">
           <div className="flex items-center gap-2">
             <ListTree className="h-4 w-4 text-primary" />
             <CardTitle className="text-sm font-semibold">Menus</CardTitle>
@@ -600,7 +600,7 @@ const PermissionMenuPage = () => {
         <CardContent className="min-h-0 flex-1 overflow-auto p-0">
           <div className="min-w-[760px]">
             {/* Column headers */}
-            <div className="sticky top-0 z-20 grid grid-cols-[28px_minmax(220px,1fr)_minmax(160px,1fr)_88px_76px_72px] items-center gap-2 border-b bg-card px-3 py-2 text-xs font-medium text-muted-foreground">
+            <div data-tour="master-data.permission-menu.columns" className="sticky top-0 z-20 grid grid-cols-[28px_minmax(220px,1fr)_minmax(160px,1fr)_88px_76px_72px] items-center gap-2 border-b bg-card px-3 py-2 text-xs font-medium text-muted-foreground">
               <span />
               <span>Menu</span>
               <span>Route</span>

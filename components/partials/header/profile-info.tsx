@@ -25,7 +25,7 @@ const ProfileInfo = () => {
   const { handleLogout } = useLogout();
   const { users } = useSelector((state: RootState) => state.auth)
   return (
-    <div className="md:block hidden">
+    <div className="md:block hidden" data-tour="app.header.profile">
       <DropdownMenu>
         <DropdownMenuTrigger asChild className=" cursor-pointer">
           <div className=" flex items-center gap-3  text-default-800 ">

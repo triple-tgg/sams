@@ -127,7 +127,7 @@ export function CombinationsTab({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3" data-tour="master-data.aircraft-engine.toolbar">
         <div className="relative min-w-[220px] flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search aircraft model, engine..." className="h-9 pl-9 text-sm" />
@@ -144,7 +144,7 @@ export function CombinationsTab({
       <div className={cn("overflow-hidden rounded-xl border border-border bg-white transition-opacity", isFetching && "opacity-60")}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
-            <thead>
+            <thead data-tour="master-data.aircraft-engine.table-header">
               <tr className="border-b-2 border-border bg-slate-50">
                 <th className={th}>Family</th>
                 <th className={th}>Series</th>

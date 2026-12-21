@@ -143,7 +143,7 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
         >
             <div className="flex flex-col lg:flex-row h-dvh w-full overflow-hidden bg-white shadow-xl">
                 {/* Mobile / Tablet Header Stepper */}
-                <div className="lg:hidden">
+                <div className="lg:hidden" data-tour="flight.thf-form.stepper-mobile">
                     <MobileStepper
                         steps={steps}
                         activeStep={activeStep}
@@ -155,7 +155,7 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                 </div>
 
                 {/* Left Sidebar - Blue (desktop) */}
-                <div className="hidden lg:flex w-1/4 min-w-[280px] bg-blue-600 h-full flex-col shrink-0">
+                <div className="hidden lg:flex w-1/4 min-w-[280px] bg-blue-600 h-full flex-col shrink-0" data-tour="flight.thf-form.stepper">
                     <VerticalStepper
                         steps={steps}
                         activeStep={activeStep}
@@ -222,7 +222,7 @@ const ModalStepWrapper: React.FC<ModalStepWrapperProps> = ({ steps, children, ti
                     </ScrollArea>
 
                     {/* Footer Actions */}
-                    <div className="border-t bg-white px-3 py-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:py-1.5 sm:px-6 lg:px-6 flex justify-end gap-2 sm:gap-3 shrink-0 [&>button]:flex-1 sm:[&>button]:flex-none">
+                    <div data-tour="flight.thf-form.actions" className="border-t bg-white px-3 py-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:py-1.5 sm:px-6 lg:px-6 flex justify-end gap-2 sm:gap-3 shrink-0 [&>button]:flex-1 sm:[&>button]:flex-none">
                         {!isSuccess && (
                             <Button
                                 variant="outline"

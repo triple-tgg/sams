@@ -11,6 +11,7 @@ import HorizontalMenu from "./horizontal-menu"
 import LocalSwitcher from './locale-switcher'
 import HeaderLogo from "./header-logo"
 import HeaderClock from "./header-clock"
+import TutorialLauncher from "@/components/tutorials/tutorial-launcher"
 
 
 const DashCodeHeader = async () => {
@@ -28,6 +29,7 @@ const DashCodeHeader = async () => {
                     {/* <Cart /> */}
                     {/* <Messages /> */}
                     {/* <Notifications /> */}
+                    <TutorialLauncher />
                     <ProfileInfo />
                     <SheetMenu />
                 </div>

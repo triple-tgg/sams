@@ -121,16 +121,22 @@ export const PreInvoiceTable = ({
             <Table wrapperClassName={`${STICKY_TABLE_WRAPPER} whitespace-nowrap rounded-md border`}>
                 <TableHeader className={STICKY_TABLE_HEADER}>
                     <TableRow className="bg-muted/50">
-                        {visibleColumns.map((column) => (
+                        {visibleColumns.map((column, index) => (
                             <TableHead
                                 key={column.id}
+                                data-tour={index === 0 ? "invoice.pre-invoice.first-column" : undefined}
                                 className={dateTimeDisplay !== "datetime" && column.narrowHeadClassName ? column.narrowHeadClassName : column.headClassName}
                             >{column.label}</TableHead>
                         ))}
                         {/* Total */}
                         <TableHead className="min-w-[120px] font-semibold">{currency ? `Total (${currency})` : "Total"}</TableHead>
                         {showRemark && <TableHead className={REMARK_COLUMN.headClassName}>{REMARK_COLUMN.label}</TableHead>}
-                        <TableHead className="sticky right-0 z-20 w-[72px] bg-default-100 px-4 text-center shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]">Action</TableHead>
+                        <TableHead
+                            className="sticky right-0 z-20 w-[72px] bg-default-100 px-4 text-center shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.1)]"
+                            data-tour="invoice.pre-invoice.action-column"
+                        >
+                            Action
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -201,7 +207,7 @@ export const PreInvoiceTable = ({
 
             {/* Outside the table's scroll area, so the totals show without scrolling sideways */}
             {allInvoices.length > 0 && (
-                <div className="mt-4 rounded-lg border px-4 py-5 sm:px-8">
+                <div className="mt-4 rounded-lg border px-4 py-5 sm:px-8" data-tour="invoice.pre-invoice.totals">
                     <dl className="ml-auto grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-2 text-right tabular-nums sm:gap-x-20">
                         {[
                             { label: "RETENTION FEE TOTAL", value: totals.retentionFee },

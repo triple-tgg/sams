@@ -378,7 +378,7 @@ const ListTable = ({
             {/* Header Section with Title and Buttons */}
             <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
+                    <div data-tour="flight.list.header">
                         <CardTitle className="text-xl sm:text-2xl font-bold">Flight List</CardTitle>
                         <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                             Manage flight schedules and maintenance service records.
@@ -394,7 +394,7 @@ const ListTable = ({
                     />
 
                     {/* Mobile & Tablet (< lg): [:] Dropdown Button */}
-                    <div className="flex lg:hidden items-center gap-1.5 self-end sm:self-auto">
+                    <div data-tour="flight.list.actions-mobile" className="flex lg:hidden items-center gap-1.5 self-end sm:self-auto">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
@@ -454,7 +454,7 @@ const ListTable = ({
                     </div>
 
                     {/* Desktop (>= lg): Full Action Buttons Row */}
-                    <div className="hidden lg:flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+                    <div data-tour="flight.list.actions" className="hidden lg:flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
                         <PermissionActionGuard menuCode={MENU.FLIGHT_LIST} action="canCreate">
                             <Button color="primary" onClick={() => setOpen(true)} size="sm" className="h-8 sm:h-9 text-xs sm:text-sm">
                                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5" />
@@ -511,7 +511,7 @@ const ListTable = ({
                                 {/* Tablet & Desktop (sm+): 3 equal columns */}
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5 w-full xl:w-auto xl:flex-1">
                                     {/* Flight No. */}
-                                    <div className="col-span-2 sm:col-span-1 flex flex-col gap-1 w-full min-w-0 sm:min-w-[140px]">
+                                    <div data-tour="flight.list.search" className="col-span-2 sm:col-span-1 flex flex-col gap-1 w-full min-w-0 sm:min-w-[140px]">
                                         <label className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                                             <Search className="h-3 w-3" />
                                             Flight No.
@@ -546,7 +546,7 @@ const ListTable = ({
                                     </div>
 
                                     {/* Station */}
-                                    <div className="col-span-1 flex flex-col gap-1 w-full min-w-0 sm:min-w-[140px]">
+                                    <div data-tour="flight.list.station-filter" className="col-span-1 flex flex-col gap-1 w-full min-w-0 sm:min-w-[140px]">
                                         <label className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                                             <MapPin className="h-3 w-3" />
                                             Station
@@ -575,7 +575,7 @@ const ListTable = ({
                                     </div>
 
                                     {/* Airline */}
-                                    <div className="col-span-1 flex flex-col gap-1 w-full min-w-0 sm:min-w-[140px]">
+                                    <div data-tour="flight.list.airline-filter" className="col-span-1 flex flex-col gap-1 w-full min-w-0 sm:min-w-[140px]">
                                         <label className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                                             <Plane className="h-3 w-3" />
                                             Airline
@@ -610,7 +610,7 @@ const ListTable = ({
                                 {/* Right Section: Date Range & Action Buttons */}
                                 <div className="flex flex-col sm:flex-row sm:items-end justify-between xl:justify-start gap-2.5 sm:gap-3 w-full xl:w-auto flex-none">
                                     {/* Date Range */}
-                                    <div className="flex flex-col gap-1 w-full sm:w-auto flex-1 sm:flex-none">
+                                    <div data-tour="flight.list.date-filter" className="flex flex-col gap-1 w-full sm:w-auto flex-1 sm:flex-none">
                                         <label className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                                             <Calendar className="h-3 w-3" />
                                             Date Range
@@ -634,7 +634,7 @@ const ListTable = ({
                                     </div>
 
                                     {/* Search & Reset Buttons */}
-                                    <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto flex-none">
+                                    <div data-tour="flight.list.search-actions" className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto flex-none">
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -647,6 +647,7 @@ const ListTable = ({
                                             <span>Reset</span>
                                         </Button>
                                         <Button
+                                            data-tour="flight.list.search-button"
                                             type="submit"
                                             size="sm"
                                             className="h-8 sm:h-9 text-xs sm:text-sm px-4 gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 font-medium shadow-xs justify-center"
@@ -690,7 +691,7 @@ const ListTable = ({
                                     )}
                                 </div>
                                 {/* Quick Range */}
-                                <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                                <div data-tour="flight.list.quick-range" className="flex items-center gap-1.5 self-end sm:self-auto">
                                     <label className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1">
                                         <Zap className="h-3 w-3" />
                                         Quick
@@ -726,7 +727,7 @@ const ListTable = ({
 
             {(isLoading || isFetching) && <TableSkeleton columns={7} rows={5} />}
             {!isLoading && !isFetching && (
-                <CardContent className="p-0 overflow-x-auto w-full max-w-full">
+                <CardContent data-tour="flight.list.table" className="p-0 overflow-x-auto w-full max-w-full">
                     <Table className="relative">
                         <TableHeader className="bg-primary border-none [&_tr]:border-none">
                             {table.getHeaderGroups().map((hg) => (

@@ -240,14 +240,14 @@ export default function InstructorPage() {
                         Manage training instructors and their qualifications
                     </p>
                 </div>
-                {perm.canCreate && (<Button color='primary' className="gap-2" onClick={() => setShowAddModal(true)}>
+                {perm.canCreate && (<Button color='primary' className="gap-2" onClick={() => setShowAddModal(true)} data-tour="qa.instructor.add">
                     <Plus className="w-4 h-4" />
                     Add Instructor
                 </Button>)}
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4" data-tour="qa.instructor.stats">
                 <Card>
                     <CardContent className="pt-6">
                         <div className="flex items-center gap-4">
@@ -331,7 +331,7 @@ export default function InstructorPage() {
                             <CardTitle className="text-base">Instructors</CardTitle>
                             <CardDescription>List of all registered training instructors</CardDescription>
                         </div>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center" data-tour="qa.instructor.filters">
                             {/* Type filter */}
                             <div role="radiogroup" aria-label="Filter by instructor type" className="inline-flex rounded-lg border border-border bg-card p-0.5">
                                 {TYPE_FILTERS.map(opt => (
@@ -367,7 +367,7 @@ export default function InstructorPage() {
                 </CardHeader>
                 <CardContent>
                     <Table wrapperClassName="max-h-[calc(100vh-280px)] min-h-80">
-                        <TableHeader className="sticky top-0 z-30 bg-card shadow-[0_1px_0_0_var(--border)]">
+                        <TableHeader className="sticky top-0 z-30 bg-card shadow-[0_1px_0_0_var(--border)]" data-tour="qa.instructor.table-header">
                             <TableRow>
                                 <TableHead className="w-[50px]">#</TableHead>
                                 <TableHead className="sticky left-0 z-20 min-w-55 bg-card shadow-[1px_0_0_0_var(--border)]">Instructor Name</TableHead>

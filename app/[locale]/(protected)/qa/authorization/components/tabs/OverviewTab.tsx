@@ -264,7 +264,7 @@ export function OverviewTab({ onNavigate }: OverviewTabProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4" data-tour="qa.authorization.metrics">
         <MetricCard icon={Users} label="Staff monitored" value={totalStaff} detail="Certifying staff in SAMS authorization" tone="neutral" onClick={() => onNavigate('sams')} />
         <MetricCard icon={BadgeCheck} label="Valid SAMS" value={dashboard.samsCounts.valid} detail={`${percentage(dashboard.samsCounts.valid, samsRows.length)}% of loaded staff`} tone="success" onClick={() => onNavigate('sams')} />
         <MetricCard icon={CircleAlert} label="Action required" value={attentionTotal} detail={`${dashboard.samsCounts.expired} expired · ${dashboard.samsCounts.expiring} expiring · ${dashboard.samsCounts.notIssued} not issued`} tone={attentionTotal > 0 ? 'danger' : 'success'} onClick={() => onNavigate('sams')} />
@@ -324,7 +324,7 @@ export function OverviewTab({ onNavigate }: OverviewTabProps) {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4" data-tour="qa.authorization.health">
           <div className="mb-2">
             <h3 className="text-sm font-bold text-slate-900">Authorization health</h3>
             <p className="mt-0.5 text-[10px] text-slate-500">Valid records across each authorization source</p>
@@ -337,7 +337,7 @@ export function OverviewTab({ onNavigate }: OverviewTabProps) {
         </section>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4" data-tour="qa.authorization.expiry-outlook">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">

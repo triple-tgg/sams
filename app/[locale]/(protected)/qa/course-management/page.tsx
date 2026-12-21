@@ -161,7 +161,7 @@ export default function CourseManagementPage() {
                         <CardDescription className="text-xs sm:text-sm">
                             Manage training courses and requirements
                         </CardDescription>
-                        <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:items-center sm:ml-auto sm:pt-0">
+                        <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:items-center sm:ml-auto sm:pt-0" data-tour="qa.course-management.header-actions">
                             <PermissionActionGuard menuCode={MENU.QA_COURSE_MANAGEMENT} action="canExport">
                                 <Button variant="outline" size="sm" className="sm:h-10 sm:px-4" onClick={downloadExport} disabled={exporting}>
                                     {exporting
@@ -202,9 +202,9 @@ export default function CourseManagementPage() {
                     <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 min-w-0">
                         <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
                             {/* ── Sidebar ── */}
-                            <aside className="w-full min-w-0 space-y-3 lg:w-52 lg:shrink-0 lg:space-y-4 lg:sticky lg:top-19 lg:self-start lg:max-h-[calc(100vh-5.75rem)] lg:overflow-y-auto">
+                            <aside data-tour="qa.course-management.sidebar" className="w-full min-w-0 space-y-3 lg:w-52 lg:shrink-0 lg:space-y-4 lg:sticky lg:top-19 lg:self-start lg:max-h-[calc(100vh-5.75rem)] lg:overflow-y-auto">
                                 {/* Tab Toggle */}
-                                <div className="flex gap-1 bg-muted p-1 rounded-lg">
+                                <div className="flex gap-1 bg-muted p-1 rounded-lg" data-tour="qa.course-management.view-toggle">
                                     {(['courses', 'matrix'] as const).map(tab => (
                                         <button
                                             key={tab}
@@ -341,7 +341,7 @@ export default function CourseManagementPage() {
                                     {activeTab === 'courses' ? (
                                         <>
                                             {/* Stats Row */}
-                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3" data-tour="qa.course-management.stats">
                                                 <StatCard label="Total Courses" value={stats.total} color="hsl(var(--primary))" />
                                                 <StatCard label="Recurrent" value={stats.recurrent} color="#0ea5e9" />
                                                 <StatCard label="Initial" value={stats.initial} color="#6366f1" />

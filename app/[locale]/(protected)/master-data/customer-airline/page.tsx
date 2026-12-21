@@ -260,7 +260,7 @@ const CustomerAirlinePage = () => {
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>{t("customer-airline")}</CardTitle>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2" data-tour="master-data.customer-airline.header-actions">
                         <Button
                             variant="outline"
                             size="sm"
@@ -289,7 +289,7 @@ const CustomerAirlinePage = () => {
                     ) : (
                         <>
                             {/* Filter Bar */}
-                            <div className="flex flex-wrap items-end gap-3 mb-4">
+                            <div className="flex flex-wrap items-end gap-3 mb-4" data-tour="master-data.customer-airline.filters">
                                 <div className="flex-1 min-w-[140px] max-w-[200px]">
                                     <label className="text-xs font-medium text-muted-foreground mb-1 block">Code</label>
                                     <Input
@@ -355,7 +355,7 @@ const CustomerAirlinePage = () => {
                             </div>
 
                             <Table>
-                                <TableHeader>
+                                <TableHeader data-tour="master-data.customer-airline.table-header">
                                     <TableRow>
                                         <TableHead className="w-[60px]">No.</TableHead>
                                         <TableHead className="w-[100px]">Code</TableHead>

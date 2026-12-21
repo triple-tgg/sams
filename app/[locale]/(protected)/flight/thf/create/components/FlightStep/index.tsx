@@ -331,7 +331,7 @@ const FlightStep = (props: FlightStepProps) => {
 
       <form onSubmit={handleSubmit(onSubmit, focusFirstError)} className="space-y-6 mt-6">
         {/* Airlines Info Section */}
-        <Card className='border border-blue-200'>
+        <Card className='border border-blue-200' data-tour="flight.thf-form.airlines-info">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>Airlines Info</CardTitle>
           </CardHeader>
@@ -406,7 +406,7 @@ const FlightStep = (props: FlightStepProps) => {
         </Card>
 
         {/* Aircraft-Engine Section */}
-        <Card className='border border-blue-200'>
+        <Card className='border border-blue-200' data-tour="flight.thf-form.aircraft-engine">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>Aircraft-Engine</CardTitle>
             <div className="flex items-center gap-2 shrink-0">
@@ -496,7 +496,7 @@ const FlightStep = (props: FlightStepProps) => {
         <Separator className='mt-6 mb-6' />
 
         {/* Arrival & Departure Section */}
-        <div className="grid lg:grid-cols-2 gap-4">
+        <div className="grid lg:grid-cols-2 gap-4" data-tour="flight.thf-form.schedule">
           {/* Arrival Section */}
           <Card className='border border-blue-200'>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
@@ -573,7 +573,7 @@ const FlightStep = (props: FlightStepProps) => {
         <Separator className='mt-6 mb-6' />
 
         {/* THF Document Info Section */}
-        <Card className='border border-blue-200'>
+        <Card className='border border-blue-200' data-tour="flight.thf-form.document-info">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <CardTitle>THF Document Info</CardTitle>
           </CardHeader>

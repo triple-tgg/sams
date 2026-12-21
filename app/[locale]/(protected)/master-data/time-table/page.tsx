@@ -148,7 +148,7 @@ const TimeTablePage = () => {
               Work shifts: check-in and check-out times, rest break and work days. Used by the Shift Schedule.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-tour="master-data.time-table.header-actions">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={`mr-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
@@ -172,7 +172,7 @@ const TimeTablePage = () => {
             </div>
           ) : (
             <>
-              <div className="mb-4 flex flex-wrap items-end gap-3">
+              <div className="mb-4 flex flex-wrap items-end gap-3" data-tour="master-data.time-table.search">
                 <div className="w-full max-w-[320px]">
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">Search</label>
                   <div className="relative">
@@ -216,7 +216,7 @@ const TimeTablePage = () => {
 
               <div className="overflow-x-auto rounded-md border">
                 <Table>
-                  <TableHeader>
+                  <TableHeader data-tour="master-data.time-table.table-header">
                     <TableRow>
                       <TableHead className="w-[60px]">No.</TableHead>
                       <TableHead className="w-[130px]">Code</TableHead>

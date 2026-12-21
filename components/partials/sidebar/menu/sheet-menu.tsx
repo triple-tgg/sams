@@ -26,7 +26,7 @@ export function SheetMenu() {
     return (
         <Sheet open={isOpen} onOpenChange={() => setMobileMenuConfig({ isOpen: !isOpen })}>
             <SheetTrigger className="xl:hidden" asChild>
-                <Button className="h-8" variant="ghost" size="icon" onClick={() => setConfig({
+                <Button data-tour="app.header.mobile-menu" aria-label="Open menu" className="h-8" variant="ghost" size="icon" onClick={() => setConfig({
                     ...config, collapsed: false,
                 })} >
 

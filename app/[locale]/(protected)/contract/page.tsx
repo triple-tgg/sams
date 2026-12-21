@@ -240,7 +240,7 @@ const ContractPage = () => {
           <CardDescription>
             Manage airline maintenance service contracts and agreements.
           </CardDescription>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-2 ml-auto" data-tour="contract.list.header-actions">
             <PermissionActionGuard menuCode={MENU.CONTRACT} action="canCreate">
               <Button onClick={handleAddNew} color="primary">
                 <Plus className="h-4 w-4 mr-2" />

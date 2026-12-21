@@ -169,7 +169,7 @@ export const ContractFilters = ({
     };
 
     return (
-        <div className="mb-6 overflow-hidden rounded-lg border bg-slate-50">
+        <div className="mb-6 overflow-hidden rounded-lg border bg-slate-50" data-tour="contract.list.filters">
             {/* Header: filter count, result feedback, global actions */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
                 <div className="flex items-center gap-2">

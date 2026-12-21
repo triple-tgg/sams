@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  Ban,
   Check,
+  Download,
   ChevronLeft,
   ChevronRight,
   Eye,
+  FileSpreadsheet,
+  FileUp,
   Info,
   Loader2,
   MoreHorizontal,
@@ -37,6 +39,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 import { MENU_REF } from "@/lib/permission-codes";
+import { useApiTemplateDownload } from "@/hooks/use-api-template-download";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  checkLeavesAgainstSaved,
+  fetchAllLeaves,
+  importLeaves,
+  parseLeavesFile,
+  type ImportPreview,
+  type StaffLeaveImportItem,
+} from "@/lib/api/migration/hrTimeLeaveImport";
+import ExcelImportPreviewDialog, { type ImportPreviewColumn } from "../_components/ExcelImportPreviewDialog";
+import { useExcelImportFile } from "../_components/useExcelImportFile";
+import { exportLeaves, getLeavesTemplate } from "@/lib/api/migration/hrTimeLeaveFiles";
 import { cn } from "@/lib/utils";
 import OptionCombobox, {
   type IdOption,
@@ -54,13 +69,33 @@ import {
   type LeaveFormValues,
   type StaffLeave,
 } from "@/lib/api/hr/staff-leave";
-import { useDeleteLeave, useLeaveList, useStaffOptions, useUpsertLeave } from "@/lib/api/hr/time-leave.hooks";
+import {
+  timeLeaveKeys,
+  useDeleteLeave,
+  useLeaveList,
+  useStaffLabelsById,
+  useStaffOptions,
+  useUpsertLeave,
+} from "@/lib/api/hr/time-leave.hooks";
 import LeaveFormDialog from "./LeaveFormDialog";
 
 const MENU_CODE = MENU_REF.HR_LEAVE;
+
+const IMPORT_COLUMNS: ImportPreviewColumn[] = [
+  { key: "employee", label: "Employee" },
+  { key: "leaveType", label: "Leave Type" },
+  { key: "leaveStatus", label: "Status" },
+  { key: "startDate", label: "Start", className: "whitespace-nowrap" },
+  { key: "endDate", label: "End", className: "whitespace-nowrap" },
+  { key: "amountDay", label: "Days" },
+  { key: "reason", label: "Reason", className: "max-w-[200px] truncate" },
+];
+
+/** Import rows against all saved leave, so the same leave is not saved twice */
+const checkImport = async (p: ImportPreview<StaffLeaveImportItem>) => checkLeavesAgainstSaved(p, await fetchAllLeaves());
 const PER_PAGE = 15;
 
-type ReviewAction = "approve" | "reject" | "cancel";
+type ReviewAction = "approve" | "reject";
 type DialogState =
   | { kind: "closed" }
   | { kind: "add" }
@@ -70,7 +105,6 @@ type DialogState =
 const REVIEW: Record<ReviewAction, { status: number; title: string; button: string; toast: string }> = {
   approve: { status: LEAVE_STATUS.APPROVED, title: "Approve Leave", button: "Approve", toast: "Leave approved" },
   reject: { status: LEAVE_STATUS.REJECTED, title: "Reject Leave", button: "Reject", toast: "Leave rejected" },
-  cancel: { status: LEAVE_STATUS.CANCELLED, title: "Cancel Leave", button: "Cancel Leave", toast: "Leave cancelled" },
 };
 
 const TONE: Record<string, string> = {
@@ -100,6 +134,14 @@ const currentUserName = (): string => {
 
 const LeavePage = () => {
   const perm = useMenuPermission(MENU_CODE);
+  const queryClient = useQueryClient();
+  const parseImport = useCallback(
+    (data: ArrayBuffer) => parseLeavesFile(data, { canReview: perm.canEdit }),
+    [perm.canEdit]
+  );
+  const excelImport = useExcelImportFile(parseImport, checkImport);
+  const { downloadTemplate, isDownloading: isDownloadingTemplate } = useApiTemplateDownload(getLeavesTemplate);
+  const { downloadTemplate: downloadExport, isDownloading: isExporting } = useApiTemplateDownload(exportLeaves);
   const [staffFilter, setStaffFilter] = useState<number | null>(null);
   const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -147,7 +189,14 @@ const LeavePage = () => {
   const total = data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
 
-  const staffName = (id: number) => staffById.get(id)?.label ?? `Staff ${id}`;
+  // Leave of inactive staff: their names are fetched by id, as the staff list holds active staff only
+  const missingStaffIds = useMemo(
+    () => (staffQuery.isSuccess ? rows.map((l) => l.staffId).filter((id) => !staffById.has(id)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [staffQuery.isSuccess, staffById, data]
+  );
+  const otherStaffLabels = useStaffLabelsById(missingStaffIds);
+  const staffName = (id: number) => staffById.get(id)?.label ?? otherStaffLabels.get(id) ?? `Staff ${id}`;
   const typeName = (id: number) => {
     const t = typeById.get(id);
     return t ? t.name || t.code : `Type ${id}`;
@@ -212,11 +261,52 @@ const LeavePage = () => {
             </CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">Staff leave requests and their approval.</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-tour="hr.leave.header-actions">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")} />
               Refresh
             </Button>
+            <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
+              <Button variant="outline" size="sm" onClick={downloadExport} disabled={isExporting}>
+                {isExporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                )}
+                Export
+              </Button>
+            </PermissionActionGuard>
+            <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+              <Button variant="outline" size="sm" onClick={downloadTemplate} disabled={isDownloadingTemplate}>
+                {isDownloadingTemplate ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 h-4 w-4" />
+                )}
+                Template
+              </Button>
+              <input
+                ref={excelImport.inputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={excelImport.onFileChange}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={excelImport.pickFile}
+                disabled={excelImport.isReading}
+                data-tour="hr.leave.import"
+              >
+                {excelImport.isReading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileUp className="mr-2 h-4 w-4" />
+                )}
+                Import Excel
+              </Button>
+            </PermissionActionGuard>
             <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
               <Button size="sm" onClick={() => setDialog({ kind: "add" })}>
                 <Plus className="mr-2 h-4 w-4" />
@@ -229,11 +319,11 @@ const LeavePage = () => {
         <CardContent>
           <div className="mb-4 flex items-start gap-2 rounded-md border border-info/30 bg-info/5 px-3 py-2 text-xs text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" />
-            Leave statuses (Pending, Approved, Rejected, Cancelled) are fixed in the app until the backend provides a
-            status list.
+            Leave statuses (Pending, Approved, Rejected) are fixed in the app until the backend provides a status
+            list.
           </div>
 
-          <div className="mb-4 flex flex-wrap items-end gap-3">
+          <div className="mb-4 flex flex-wrap items-end gap-3" data-tour="hr.leave.filters">
             <div className="w-full max-w-[300px]">
               <label className="mb-1 block text-xs font-medium text-muted-foreground">Staff</label>
               <OptionCombobox
@@ -295,7 +385,7 @@ const LeavePage = () => {
 
           <div className="overflow-x-auto rounded-md border">
             <Table>
-              <TableHeader>
+              <TableHeader data-tour="hr.leave.table-header">
                 <TableRow>
                   <TableHead className="min-w-[200px]">Staff</TableHead>
                   <TableHead className="w-[140px]">Leave Type</TableHead>
@@ -334,7 +424,6 @@ const LeavePage = () => {
                   rows.map((l) => {
                     const status = leaveStatusOf(l.staffLeaveStatusId);
                     const pending = l.staffLeaveStatusId === LEAVE_STATUS.PENDING;
-                    const cancellable = pending || l.staffLeaveStatusId === LEAVE_STATUS.APPROVED;
                     return (
                       <TableRow key={l.id} className="cursor-pointer" onClick={() => setDialog({ kind: "view", leave: l })}>
                         <TableCell className="text-sm normal-case">{staffName(l.staffId)}</TableCell>
@@ -357,7 +446,7 @@ const LeavePage = () => {
                               TONE[status?.tone ?? "muted"]
                             )}
                           >
-                            {status?.label ?? `Status ${l.staffLeaveStatusId}`}
+                            {status?.label ?? `Unknown status (${l.staffLeaveStatusId})`}
                           </span>
                         </TableCell>
                         <TableCell className="text-xs normal-case text-muted-foreground">
@@ -398,12 +487,6 @@ const LeavePage = () => {
                                     Reject
                                   </DropdownMenuItem>
                                 </>
-                              )}
-                              {perm.canEdit && cancellable && (
-                                <DropdownMenuItem onClick={() => setDialog({ kind: "review", leave: l, action: "cancel" })}>
-                                  <Ban className="mr-2 h-4 w-4" />
-                                  Cancel Leave
-                                </DropdownMenuItem>
                               )}
                               {perm.canDelete && (
                                 <>
@@ -478,7 +561,7 @@ const LeavePage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Approve / reject / cancel */}
+      {/* Approve / reject */}
       <Dialog open={dialog.kind === "review"} onOpenChange={(o) => !o && !upsert.isPending && close()}>
         <DialogContent className="sm:max-w-[460px]">
           {dialog.kind === "review" && (
@@ -536,7 +619,7 @@ const LeavePage = () => {
               <p className="py-2 text-sm text-muted-foreground">
                 Delete the {typeName(dialog.leave.staffLeaveTypeId).toLowerCase()} of{" "}
                 <span className="font-semibold text-foreground">{staffName(dialog.leave.staffId)}</span> on{" "}
-                {prettyDate(dialog.leave.startDate)}? To keep a record, cancel the leave instead.
+                {prettyDate(dialog.leave.startDate)}? This cannot be undone.
               </p>
               <DialogFooter>
                 <Button variant="outline" onClick={close} disabled={remove.isPending}>
@@ -551,6 +634,18 @@ const LeavePage = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <ExcelImportPreviewDialog
+        open={excelImport.open}
+        onOpenChange={excelImport.setOpen}
+        title="Import Leave"
+        itemLabel={{ one: "leave", many: "leaves" }}
+        fileName={excelImport.fileName}
+        preview={excelImport.preview}
+        columns={IMPORT_COLUMNS}
+        onImport={importLeaves}
+        onImported={() => queryClient.invalidateQueries({ queryKey: timeLeaveKeys.leaves })}
+      />
     </div>
   );
 };

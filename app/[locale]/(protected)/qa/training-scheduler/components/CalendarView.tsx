@@ -132,7 +132,7 @@ export function CalendarView({ calYear, calMonth, prevMonth, nextMonth, sessions
     return (
         <div ref={containerRef}>
             {/* Month Nav */}
-            <div className="flex flex-col gap-2 mb-3 sm:flex-row sm:items-center sm:justify-between sm:mb-4">
+            <div className="flex flex-col gap-2 mb-3 sm:flex-row sm:items-center sm:justify-between sm:mb-4" data-tour="qa.training-scheduler.month-nav">
                 <div className="flex items-center gap-2 sm:gap-3">
                     <h2 className="text-base sm:text-lg font-semibold text-foreground whitespace-nowrap">{MONTHS[calMonth]} {calYear}</h2>
                     {currentYM === todayYM && (
@@ -151,7 +151,7 @@ export function CalendarView({ calYear, calMonth, prevMonth, nextMonth, sessions
             </div>
 
             {/* Day headers */}
-            <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-1">
+            <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-1" data-tour="qa.training-scheduler.day-headers">
                 {DAYS_SHORT.map(d => (
                     <div key={d} className={`text-center text-[10px] sm:text-xs py-1 sm:py-1.5 font-medium ${d === 'Sun' || d === 'Sat' ? 'text-muted-foreground/50' : 'text-muted-foreground'}`}>{d}</div>
                 ))}

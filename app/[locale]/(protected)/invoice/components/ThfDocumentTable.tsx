@@ -563,7 +563,7 @@ export const ThfDocumentTable = ({
     return (
         <div className="w-full bg-white rounded-md border">
             {/* Status Overview Header Bar */}
-            <div className="p-3 border-b bg-slate-50/70 text-xs min-h-[52px]">
+            <div className="p-3 border-b bg-slate-50/70 text-xs min-h-[52px]" data-tour="invoice.thf-document.status-summary">
                 {/* Mobile View (< md): Clean Dashboard Cards Layout */}
                 <div className="flex flex-col gap-2.5 md:hidden">
                     <div className="flex items-center justify-between">
@@ -875,7 +875,7 @@ export const ThfDocumentTable = ({
             )}
             <div>
                 <Table wrapperClassName={STICKY_TABLE_WRAPPER}>
-                    <TableHeader className={STICKY_TABLE_HEADER}>
+                    <TableHeader className={STICKY_TABLE_HEADER} data-tour="invoice.thf-document.table-header">
                         {table.getHeaderGroups().map((hg) => (
                             <TableRow key={hg.id}>
                                 {hg.headers.map((h) => (

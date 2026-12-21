@@ -1,0 +1,47 @@
+import { MENU } from "@/lib/permission-codes";
+import type { Tutorial } from "../../types";
+
+/**
+ * Page introduction of HR › Staff List (/hr/staff).
+ * Read-only: every step only highlights (no requiredAction); buttons that
+ * change data are explained, never clicked.
+ * Content: messages/en.json › Tutorials.hr-staff-list-introduction
+ * Behaviour read from the related source files (2026-12-21).
+ */
+export const hrStaffListIntroduction: Tutorial = {
+    id: "hr-staff-list-introduction",
+    module: "hr",
+    feature: "staff",
+    version: "1.0.0",
+    type: "page-introduction",
+    status: "active",
+    roles: ["Any role with HR Staff › View"],
+    permissions: { allOf: [{ menuCodes: MENU.HR_STAFF, action: "canView" }] },
+    entryRoute: "/hr/staff",
+    trigger: "manual",
+    relatedSourceFiles: [
+        "app/[locale]/(protected)/hr/staff/page.tsx",
+        "app/[locale]/(protected)/hr/staff/components/DeleteStaffDialog.tsx",
+        "app/[locale]/(protected)/hr/staff/components/StaffExcelImportModal.tsx",
+    ],
+    relatedComponents: ["StaffListPage", "StaffExcelImportModal", "DeleteStaffDialog"],
+    relatedBusinessRules: [
+        "Search is sent to the API as keyword (server-side)",
+        "Export needs HR Staff › Export; Template, Import Excel and New Staff need HR Staff › Create; Delete (row menu) needs HR Staff › Delete",
+        "Refresh clears search and filters and reloads; clicking a row opens the staff profile",
+    ],
+    steps: [
+        { id: "overview" },
+        {
+            id: "header-actions",
+            target: "hr.staff.header-actions",
+            placement: "bottom-right",
+            // Every button here is behind canExport or canCreate: without both the area is empty.
+            permissions: { anyOf: [{ menuCodes: MENU.HR_STAFF, action: ["canExport", "canCreate"] }] },
+        },
+        { id: "filters", target: "hr.staff.filters", placement: "bottom" },
+        { id: "table", target: "hr.staff.table-header", placement: "bottom" },
+    ],
+    lastUpdated: "2026-12-21",
+    changelog: [{ version: "1.0.0", date: "2026-12-21", summary: "New: Staff List page introduction." }],
+};

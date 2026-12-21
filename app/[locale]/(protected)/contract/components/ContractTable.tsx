@@ -76,7 +76,7 @@ export const ContractTable = ({
 }: ContractTableProps) => {
     return (
         <Table>
-            <TableHeader>
+            <TableHeader data-tour="contract.list.table-header">
                 <TableRow>
                     <TableHead className="whitespace-nowrap">Contract No.</TableHead>
                     <TableHead className="whitespace-nowrap">Contract Type</TableHead>
@@ -98,7 +98,7 @@ export const ContractTable = ({
                         </TableCell>
                     </TableRow>
                 ) : (
-                    contracts.map((contract) => {
+                    contracts.map((contract, index) => {
                         const expiryWarning = getContractExpiryWarning(contract.expires, contract.noExpiry);
                         return (
                             <TableRow key={contract.id}>
@@ -139,7 +139,12 @@ export const ContractTable = ({
                                     <div className="flex items-center justify-center">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-8 w-8"
+                                                    data-tour={index === 0 ? "contract.list.row-actions" : undefined}
+                                                >
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>

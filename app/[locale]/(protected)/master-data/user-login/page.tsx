@@ -247,7 +247,7 @@ const UserLoginPage = () => {
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>{t("user-login")}</CardTitle>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2" data-tour="master-data.user-login.header-actions">
                         <Button
                             variant="outline"
                             size="sm"
@@ -276,7 +276,7 @@ const UserLoginPage = () => {
                     ) : (
                         <>
                             {/* Filter Bar */}
-                            <div className="flex flex-wrap items-end gap-3 mb-4">
+                            <div className="flex flex-wrap items-end gap-3 mb-4" data-tour="master-data.user-login.filters">
                                 <div className="flex-1 min-w-[140px] max-w-[200px]">
                                     <label className="text-xs font-medium text-muted-foreground mb-1 block">Username</label>
                                     <Input
@@ -322,7 +322,7 @@ const UserLoginPage = () => {
                             </div>
 
                             <Table>
-                                <TableHeader>
+                                <TableHeader data-tour="master-data.user-login.table-header">
                                     <TableRow>
                                         <TableHead className="w-[60px]">No.</TableHead>
                                         <TableHead className="w-[120px]">Username</TableHead>

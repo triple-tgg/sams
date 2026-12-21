@@ -190,7 +190,7 @@ export default function DepartmentsPanel({ kind, api, menuCode, positionCounts, 
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] border rounded-md overflow-hidden min-h-[520px]">
         {/* ─── Department list ─── */}
         <div className="border-b lg:border-b-0 lg:border-r flex flex-col">
-          <div className="p-3 border-b space-y-2">
+          <div className="p-3 border-b space-y-2" data-tour="master-data.organization.departments">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input

@@ -82,7 +82,7 @@ export default function EmployeeHistoryTrainingPage() {
 
         {/* Filters */}
         <div className="px-6 pb-4">
-          <div className="flex flex-col md:flex-row gap-4 mb-2 items-end">
+          <div className="flex flex-col md:flex-row gap-4 mb-2 items-end" data-tour="qa.employee-history.filters">
             <div className="space-y-1.5 flex-1 max-w-[280px]">
               <Label className="text-sm font-semibold text-slate-700">Name</Label>
               <Popover open={staffOpen} onOpenChange={setStaffOpen}>
@@ -184,7 +184,7 @@ export default function EmployeeHistoryTrainingPage() {
           <Table className="relative min-w-[2000px]">
             <TableHeader className="bg-slate-100/80">
               <TableRow className="border-b border-slate-200">
-                <TableHead className="text-xs font-bold text-slate-900 uppercase whitespace-nowrap">NAME - SURNAME</TableHead>
+                <TableHead className="text-xs font-bold text-slate-900 uppercase whitespace-nowrap" data-tour="qa.employee-history.table-header">NAME - SURNAME</TableHead>
                 <TableHead className="text-xs font-bold text-slate-900 uppercase whitespace-nowrap">EMPLOYEE ID</TableHead>
                 <TableHead className="text-xs font-bold text-slate-900 uppercase whitespace-nowrap">LICENSE CATEGORY</TableHead>
                 <TableHead className="text-xs font-bold text-slate-900 uppercase whitespace-nowrap">DATE TO PERFORM TASK</TableHead>

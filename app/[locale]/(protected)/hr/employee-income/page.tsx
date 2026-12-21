@@ -193,7 +193,7 @@ export default function StaffIncomePage() {
                                 </span>
                             </CardDescription>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2" data-tour="hr.staff-income.header-actions">
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -215,7 +215,7 @@ export default function StaffIncomePage() {
 
                 <CardContent className="pt-0">
                     <Tabs defaultValue="rules">
-                        <TabsList className="mb-4 border-b border-border rounded-none p-0 gap-0 w-full justify-start">
+                        <TabsList className="mb-4 border-b border-border rounded-none p-0 gap-0 w-full justify-start" data-tour="hr.staff-income.tabs">
                             <TabsTrigger
                                 value="rules"
                                 className="flex items-center gap-2 px-4 py-2.5 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent text-muted-foreground"
@@ -242,7 +242,7 @@ export default function StaffIncomePage() {
 
                             <div className="rounded-md border">
                                 <Table>
-                                    <TableHeader>
+                                    <TableHeader data-tour="hr.staff-income.rules-header">
                                         <TableRow>
                                             <TableHead className="w-12">#</TableHead>
                                             <TableHead>Item Name</TableHead>

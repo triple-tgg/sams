@@ -253,7 +253,7 @@ const CodeNameMasterPage = ({
               <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-tour={!embedded ? "master-data.code-name.header-actions" : undefined}>
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
               <RefreshCw className={`h-4 w-4 mr-2 ${isFetching ? "animate-spin" : ""}`} />
               Refresh
@@ -280,7 +280,7 @@ const CodeNameMasterPage = ({
           ) : (
             <>
               {/* Search */}
-              <div className="flex items-end gap-3 mb-4">
+              <div className="flex items-end gap-3 mb-4" data-tour={!embedded ? "master-data.code-name.search" : undefined}>
                 <div className="flex-1 max-w-[320px]">
                   <label className="text-xs font-medium text-muted-foreground mb-1 block">Search</label>
                   <div className="relative">
@@ -304,7 +304,7 @@ const CodeNameMasterPage = ({
               {/* Table */}
               <div className="rounded-md border overflow-x-auto">
                 <Table>
-                  <TableHeader>
+                  <TableHeader data-tour={!embedded ? "master-data.code-name.table-header" : undefined}>
                     <TableRow>
                       <TableHead className="w-[60px]">No.</TableHead>
                       <TableHead className="w-[140px]">Code</TableHead>

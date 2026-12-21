@@ -38,7 +38,7 @@ export function DataQualityBanner({
 
   if (findings.length === 0) {
     return (
-      <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+      <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3" data-tour="master-data.aircraft-engine.data-quality">
         <ShieldCheck className="h-4 w-4 text-emerald-600" />
         <span className="text-sm font-medium text-emerald-800">All data is consistent — no discrepancies found</span>
       </div>
@@ -50,7 +50,7 @@ export function DataQualityBanner({
     : { border: "border-amber-300", bg: "bg-amber-50", icon: "text-amber-600", title: "text-amber-900", hint: "text-amber-700", item: "border-amber-200" };
 
   return (
-    <div className={cn("rounded-xl border", shell.border, shell.bg)}>
+    <div className={cn("rounded-xl border", shell.border, shell.bg)} data-tour="master-data.aircraft-engine.data-quality">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
