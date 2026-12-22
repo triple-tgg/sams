@@ -77,7 +77,6 @@ export interface StaffUpsertRequest {
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
     staffEmploymentStatusId: number | null;
-    isAcive: boolean; // Note: API uses "isAcive" (typo)
     titleId: number;
     jobTitle: string;
     email: string;

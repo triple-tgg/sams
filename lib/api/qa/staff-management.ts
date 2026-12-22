@@ -5,6 +5,7 @@ import {
 } from "@/lib/api/master/staff-department-mapping";
 import type { StaffTitle } from "@/lib/api/master/staff-titles";
 import axiosConfig from "@/lib/axios.config";
+import { employmentStatusApi } from "@/lib/api/master/code-name-master";
 
 // ── Nested Object Interfaces ──
 
@@ -76,7 +77,19 @@ export interface QAStaffItem {
     staffNationalTypeId?: number | null;
     staffCareerTrackId?: number | null;
     staffJobGradeId?: number | null;
+    /**
+     * The staff member's own organisation, stored apart from the Department Mapping (back in the
+     * API since 2026-12-22). underCLevelId is the Unit (staffUnits master); staffJobTitleId the Job Title.
+     */
+    underCLevelId?: number | null;
+    staffDivisionId?: number | null;
+    staffDepartmentId?: number | null;
+    staffDepartmentPositionId?: number | null;
+    staffDepartmentPositionLevelId?: number | null;
+    staffJobTitleId?: number | null;
     staffEmploymentStatusId?: number | null;
+    /** Employment Status name (e.g. "Active Quota", "Resign"), returned by the list since 2026-12-22. */
+    employmentStatus?: string | null;
     /** True when a login account is linked to this staff member. */
     isUser?: boolean;
     /** Linked login account id (null when no account). */
@@ -169,7 +182,17 @@ export interface QAStaffListRequest {
      * and 0 / empty means all types (sent as []).
      */
     staffstypeId: number | number[];
-    isActive: boolean;
+    /**
+     * Employment Status ids to list (empty / undefined = every status). Sent as `lsEmploymentStatusId`.
+     * Wins over `isActive`.
+     */
+    lsEmploymentStatusId?: number[];
+    /**
+     * Shortcut for callers that want active (true) or resigned (false) staff only; undefined = all.
+     * The API has no such flag any more: it is turned into `lsEmploymentStatusId` from the
+     * Employment Status master (its `isActive` flag; Resign and Blacklist until the flag exists).
+     */
+    isActive?: boolean;
     /** AMO 145 position filter (empty / undefined = all). */
     staffDepartmentPositionAmo145IdList?: number[];
     sortBy: string;
@@ -190,6 +213,71 @@ export interface QAStaffListResponse {
 
 // ── API Function ──
 
+/**
+ * Employment Statuses that make a staff member inactive while the master has no `isActive` flag:
+ * Resign (6) and Blacklist (7), confirmed 2026-12-22. Matched by id or code.
+ */
+export const DEFAULT_INACTIVE_EMPLOYMENT_STATUSES: { id: number; code: string }[] = [
+    { id: 6, code: "resign" },
+    { id: 7, code: "blacklist" },
+];
+
+export interface EmploymentStatusRow {
+    id: number;
+    code?: string | null;
+    name?: string | null;
+    isdelete?: boolean | null;
+    /** Whether staff with this status count as active. Read when the master sends it. */
+    isActive?: boolean | null;
+}
+
+/** Whether staff with this status count as active: the master's flag, else not one of the default inactive statuses. */
+export function isActiveEmploymentStatus(status: EmploymentStatusRow): boolean {
+    if (typeof status.isActive === "boolean") return status.isActive;
+    const texts = [status.code, status.name].map((text) => text?.trim().toLowerCase());
+    return !DEFAULT_INACTIVE_EMPLOYMENT_STATUSES.some(
+        (inactive) => inactive.id === status.id || texts.includes(inactive.code)
+    );
+}
+
+export interface EmploymentStatusIdsByActivity {
+    active: number[];
+    inactive: number[];
+}
+
+/** Split the Employment Status master into the ids that count as active and inactive (deleted rows left out). */
+export function splitEmploymentStatusIds(statuses: EmploymentStatusRow[]): EmploymentStatusIdsByActivity {
+    const active: number[] = [];
+    const inactive: number[] = [];
+    for (const status of statuses) {
+        if (status.isdelete) continue;
+        (isActiveEmploymentStatus(status) ? active : inactive).push(status.id);
+    }
+    return { active, inactive };
+}
+
+let employmentStatusIdsRequest: Promise<EmploymentStatusIdsByActivity> | null = null;
+
+/** Active / inactive Employment Status ids, loaded once per page load. */
+export function getEmploymentStatusIdsByActivity(): Promise<EmploymentStatusIdsByActivity> {
+    employmentStatusIdsRequest ??= employmentStatusApi
+        .getList()
+        .then((res) => splitEmploymentStatusIds(res?.responseData ?? []))
+        .catch((error) => {
+            employmentStatusIdsRequest = null; // try again next time
+            throw error;
+        });
+    return employmentStatusIdsRequest;
+}
+
+/** The lsEmploymentStatusId to send: the explicit list, else the ids `isActive` stands for, else [] (all). */
+async function toEmploymentStatusIds(params: Pick<QAStaffListRequest, "lsEmploymentStatusId" | "isActive">): Promise<number[]> {
+    const explicit = (params.lsEmploymentStatusId ?? []).filter((id) => id > 0);
+    if (explicit.length || params.isActive === undefined) return explicit;
+    const ids = await getEmploymentStatusIdsByActivity();
+    return params.isActive ? ids.active : ids.inactive;
+}
+
 /** Normalize the staff type filter to the array the API expects (0 / empty = all → []). */
 const toStaffTypeIds = (value: number | number[] | undefined): number[] =>
     (Array.isArray(value) ? value : [value ?? 0]).map(Number).filter((id) => Number.isFinite(id) && id > 0);
@@ -199,7 +287,7 @@ const toStaffTypeIds = (value: number | number[] | undefined): number[] =>
  * POST /master/staff-management/listdata
  * Body: { keyword, name, employeeId, staffDepartmentPositionId, staffDepartmentPositionAmo145IdList: number[],
  *         departmentId, stationId,
- *         staffstypeId: number[], isActive, sortBy, sortDirection, page, perPage }
+ *         staffstypeId: number[], lsEmploymentStatusId: number[], sortBy, sortDirection, page, perPage }
  */
 export const getQAStaffList = async (
     params: QAStaffListRequest
@@ -215,7 +303,7 @@ export const getQAStaffList = async (
             departmentId: params.departmentId ?? 0,
             stationId: params.stationId && params.stationId > 0 ? params.stationId : 0,
             staffstypeId: toStaffTypeIds(params.staffstypeId),
-            isActive: params.isActive,
+            lsEmploymentStatusId: await toEmploymentStatusIds(params),
             sortBy: params.sortBy ?? "",
             sortDirection: params.sortDirection ?? "",
             page: params.page,
@@ -316,6 +404,16 @@ export interface UpsertStaffRequest {
     staffNationalTypeId: number | null;
     staffCareerTrackId: number | null;
     staffJobGradeId: number | null;
+    /**
+     * The staff member's own organisation, stored apart from the Department Mapping (back in the
+     * API since 2026-12-22). underCLevelId is the Unit (staffUnits master); staffJobTitleId the Job Title.
+     */
+    underCLevelId?: number | null;
+    staffDivisionId?: number | null;
+    staffDepartmentId?: number | null;
+    staffDepartmentPositionId?: number | null;
+    staffDepartmentPositionLevelId?: number | null;
+    staffJobTitleId?: number | null;
     staffEmploymentStatusId: number | null;
     stationId: number | null;
     staffstypeid: number;
@@ -605,6 +703,16 @@ export interface StaffByIdData {
     staffNationalTypeId?: number | null;
     staffCareerTrackId?: number | null;
     staffJobGradeId?: number | null;
+    /**
+     * The staff member's own organisation, stored apart from the Department Mapping (back in the
+     * API since 2026-12-22). underCLevelId is the Unit (staffUnits master); staffJobTitleId the Job Title.
+     */
+    underCLevelId?: number | null;
+    staffDivisionId?: number | null;
+    staffDepartmentId?: number | null;
+    staffDepartmentPositionId?: number | null;
+    staffDepartmentPositionLevelId?: number | null;
+    staffJobTitleId?: number | null;
     staffEmploymentStatusId?: number | null;
     /** Null when the position is not part of AMO 145. */
     staffDepartmentPositionAmo145Obj?: StaffDepartmentPositionAmo145 | null;
@@ -662,6 +770,13 @@ export const buildStaffUpsertRequest = (
     staffCareerTrackId: data.staffCareerTrackId || null,
     staffJobGradeId: data.staffJobGradeId || null,
     staffEmploymentStatusId: data.staffEmploymentStatusId || null,
+    // Sent back as they are, so saving another section never clears them
+    underCLevelId: data.underCLevelId || null,
+    staffDivisionId: data.staffDivisionId || null,
+    staffDepartmentId: data.staffDepartmentId || null,
+    staffDepartmentPositionId: data.staffDepartmentPositionId || null,
+    staffDepartmentPositionLevelId: data.staffDepartmentPositionLevelId || null,
+    staffJobTitleId: data.staffJobTitleId || null,
     stationId: data.stationId ?? null,
     staffstypeid: data.staffstypeObj?.id || 0,
     jobTitle: data.jobTitle || "",

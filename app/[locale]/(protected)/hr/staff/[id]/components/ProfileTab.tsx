@@ -7,7 +7,10 @@ import { formatDate } from '../utils'
 import { EditPersonalInfoModal } from './EditPersonalInfoModal'
 import { EditContactModal } from './EditContactModal'
 import { EditEmploymentModal, type EmploymentFormData } from './EditEmploymentModal'
-import { careerTrackApi, employmentStatusApi, jobGradeApi, jobGradeLabel, nationalTypeApi, type CodeNameMasterApi, type CodeNameMasterItem } from '@/lib/api/master/code-name-master'
+import { careerTrackApi, employmentStatusApi, jobGradeApi, jobGradeLabel, nationalTypeApi, staffDivisionApi, staffJobTitleApi, staffUnitApi, type CodeNameMasterApi, type CodeNameMasterItem } from '@/lib/api/master/code-name-master'
+import { useStaffDepartments } from '@/lib/api/master/organization.hooks'
+import { useStaffDepartmentMappingById } from '@/lib/api/master/staff-department-mapping.hooks'
+import { mappingRefName } from '@/lib/api/master/staff-department-mapping'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
 import { EditLicenseModal } from './EditLicenseModal'
 import { EditAircraftModal } from './EditAircraftModal'
@@ -224,6 +227,23 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
     const jobGradeName = useMasterName(jobGradeApi, staff.jobGradeId, jobGradeLabel)
     const careerTrackName = useMasterName(careerTrackApi, staff.careerTrackId)
     const employmentStatusName = useMasterName(employmentStatusApi, staff.employmentStatusId)
+
+    // Unit, Division, Department and Job Title: the staff member's own values, else the Department Mapping's
+    const { data: positionMappingRes } = useStaffDepartmentMappingById(staff.mappingId ?? 0)
+    const positionMapping = positionMappingRes?.responseData ?? null
+    const ownUnitName = useMasterName(staffUnitApi, staff.orgUnitId)
+    const ownDivisionName = useMasterName(staffDivisionApi, staff.orgDivisionId)
+    const ownJobTitleName = useMasterName(staffJobTitleApi, staff.orgJobTitleId)
+    const { data: departmentsData } = useStaffDepartments()
+    const ownDepartment = staff.orgDepartmentId ? departmentsData?.responseData?.find(d => d.id === staff.orgDepartmentId) : null
+    const orgName = (ownId: number | null | undefined, ownName: string, fromMapping: string) =>
+        ownId ? ownName : (fromMapping || '-')
+    const unitName = orgName(staff.orgUnitId, ownUnitName, mappingRefName(positionMapping?.staffUnitObj))
+    const divisionName = orgName(staff.orgDivisionId, ownDivisionName, mappingRefName(positionMapping?.staffDivisionObj))
+    const jobTitleName = orgName(staff.orgJobTitleId, ownJobTitleName, mappingRefName(positionMapping?.staffJobTitleObj))
+    const departmentName = staff.orgDepartmentId
+        ? (ownDepartment?.name || ownDepartment?.code || '-')
+        : (staff.department || mappingRefName(positionMapping?.staffDepartmentObj) || '-')
     const amelLicenses = apiData?.staffAmelLicenseList?.filter(l => !l.isdelete) || []
     const amelLicense = amelLicenses[0]
 
@@ -439,6 +459,12 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
             startDate: data.startDate,
             endWorkingDate: data.endWorkingDate || null,
             staffDepartmentMappingId: data.mappingId,
+            underCLevelId: data.unitId,
+            staffDivisionId: data.divisionId,
+            staffDepartmentId: data.departmentId,
+            staffJobTitleId: data.jobTitleId,
+            staffDepartmentPositionId: data.positionId,
+            staffDepartmentPositionLevelId: data.positionLevelId,
             staffJobGradeId: Number(data.jobGrade) || null,
             staffCareerTrackId: Number(data.careerTrack) || null,
             staffEmploymentStatusId: Number(data.employmentStatus) || null,
@@ -643,7 +669,10 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                         <div className="grid grid-cols-3 gap-y-5 gap-x-8 max-md:grid-cols-1">
                             <InfoRow label="Employee ID" value={staff.empId} mono />
                             <InfoRow label="Staff Type" value={staff.staffType || '-'} />
-                            <InfoRow label="Department" value={staff.department} />
+                            <InfoRow label="Unit" value={unitName} />
+                            <InfoRow label="Division" value={divisionName} />
+                            <InfoRow label="Department" value={departmentName} />
+                            <InfoRow label="Job Title" value={jobTitleName} />
                             <InfoRow label="Position" value={staff.position} />
                             <InfoRow label="Job Grade" value={jobGradeName} />
                             <InfoRow label="Career Track" value={careerTrackName} />

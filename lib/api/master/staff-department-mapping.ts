@@ -122,7 +122,42 @@ export interface PositionMappingOption {
   mapping: StaffDepartmentMapping;
 }
 
+/** The organisation ids a staff record stores, as the given mapping sets them (all null without one). */
+export interface StaffOrgIds {
+  /** Unit (staffUnits master). */
+  underCLevelId: number | null;
+  staffDivisionId: number | null;
+  staffDepartmentId: number | null;
+  staffDepartmentPositionId: number | null;
+  staffDepartmentPositionLevelId: number | null;
+  /** Job Title (staffJobTitles master). */
+  staffJobTitleId: number | null;
+}
+
+export function mappingOrgIds(mapping: StaffDepartmentMapping | null | undefined): StaffOrgIds {
+  return {
+    underCLevelId: mapping?.staffUnitId || null,
+    staffDivisionId: mapping?.staffDivisionId || null,
+    staffDepartmentId: mapping?.staffDepartmentId || null,
+    staffDepartmentPositionId: mapping?.staffDepartmentPositionId || null,
+    staffDepartmentPositionLevelId: mapping?.staffDepartmentPositionLevelId || null,
+    staffJobTitleId: mapping?.staffJobTitleId || null,
+  };
+}
+
 export const mappingRefName = (ref?: MappingRef | null): string => ref?.name?.trim() || ref?.code?.trim() || "";
+
+/**
+ * Position Display without the department that many rows end with, e.g.
+ * "Duty Engineer - Senior Specialist (Maintenance)" → "Duty Engineer - Senior Specialist".
+ * The "(…)" is removed only when it is the mapping's own Department, so other brackets stay.
+ */
+export function positionDisplayName(option: Pick<PositionMappingOption, "positionName" | "mapping"> | null | undefined): string {
+  const display = option?.positionName?.trim() ?? "";
+  const department = mappingRefName(option?.mapping.staffDepartmentObj).toLowerCase();
+  const match = display.match(/^(.*\S)\s*\(([^()]*)\)$/);
+  return match && department && match[2].trim().toLowerCase() === department ? match[1] : display;
+}
 
 export function toPositionMappingOptions(rows?: StaffDepartmentMapping[] | null): PositionMappingOption[] {
   return (rows ?? [])

@@ -7,6 +7,8 @@ import {
   checkAssignmentsAgainstSaved,
   checkLeavesAgainstSaved,
   parseDateCell,
+  parseGridCellCode,
+  parseGridMonth,
   parseLeavesFile,
   parseTimetableAssignmentsFile,
   readImportResponse,
@@ -111,6 +113,99 @@ describe("parseTimetableAssignmentsFile", () => {
   it("rejects a file without the expected columns", () => {
     expect(() => parseTimetableAssignmentsFile(book(["Sheet1", [["foo", "bar"]]]))).toThrow(/Missing column/);
   });
+
+  // Monthly grid: name, employee id, then one column per day with a timetable code (2026-12-22)
+  describe("monthly grid layout", () => {
+    const days = Array.from({ length: 31 }, (_, i) => i + 1);
+    const gridHeader = (month: string) => [
+      ["ชื่อ", "รหัสพนักงาน", month, ...Array(30).fill(null)],
+      [null, null, ...days.map(() => "x")],
+      [null, null, ...days],
+    ];
+    const blankDays = () => Array(31).fill(null);
+
+    it("reads the month header, Buddhist year included", () => {
+      expect(parseGridMonth("ธันวาคม (12/2569)")).toEqual({ year: 2026, month: 12 });
+      expect(parseGridMonth("December (1/2027)")).toEqual({ year: 2027, month: 1 });
+      expect(parseGridMonth("12/2026")).toEqual({ year: 2026, month: 12 });
+      expect(parseGridMonth("ชื่อ")).toBeNull();
+      expect(parseGridMonth("13/2026")).toBeNull();
+    });
+
+    it("turns each filled day into one shift, by employee id", () => {
+      const row = blankDays();
+      row[0] = "DAY";
+      row[1] = "9N";
+      row[30] = "Day Shift";
+      const p = parseTimetableAssignmentsFile(
+        book(["timetable assignments", [...gridHeader("ธันวาคม (12/2569)"), ["อลิซ", "0037", ...row]]], staffs, timetables)
+      );
+      expect(p.rows.map((r) => r.payload)).toEqual([
+        { timeAttendanceId: 0, employeeId: "0037", onDate: "2026-12-01T00:00:00", timeTableCode: "DAY" },
+        { timeAttendanceId: 0, employeeId: "0037", onDate: "2026-12-02T00:00:00", timeTableCode: "9N" },
+        { timeAttendanceId: 0, employeeId: "0037", onDate: "2026-12-31T00:00:00", timeTableCode: "DAY" },
+      ]);
+      expect(p.rows[0].rowNumber).toBe(4);
+      expect(p.rows[0].display.employee).toBe("อลิซ");
+    });
+
+    it("reports unknown codes, unknown staff and days the month does not have", () => {
+      const row = blankDays();
+      row[0] = "NOPE";
+      row[30] = "9N";
+      const other = blankDays();
+      other[4] = "9N";
+      const p = parseTimetableAssignmentsFile(
+        book(["timetable assignments", [...gridHeader("กุมภาพันธ์ (2/2569)"), ["Alice", "0037", ...row], ["Ghost", "9999", ...other]]], staffs, timetables)
+      );
+      expect(p.validCount).toBe(0);
+      expect(p.rows[0].errors[0]).toMatch(/^Day 2026-02-01: Timetable "NOPE" not found/);
+      expect(p.rows[1].errors[0]).toMatch(/On Date "2026-02-31" is not a valid date/);
+      expect(p.rows[2].errors[0]).toMatch(/Employee "9999" not found/);
+    });
+
+    it("strips * and (LE) and imports the code after them", () => {
+      expect(parseGridCellCode("*BKK-D")).toEqual({ code: "BKK-D", marks: ["asterisk"] });
+      expect(parseGridCellCode("(LE)BKK-N")).toEqual({ code: "BKK-N", marks: ["le"] });
+      expect(parseGridCellCode(" ( le ) * 9N")).toEqual({ code: "9N", marks: ["le", "asterisk"] });
+      expect(parseGridCellCode("BKK Office")).toEqual({ code: "BKK Office", marks: [] });
+
+      const row = blankDays();
+      row[0] = "*DAY";
+      row[1] = "(LE)9N";
+      const p = parseTimetableAssignmentsFile(
+        book(
+          [
+            "timetable assignments",
+            [
+              // As in the October sheet: employee id first, then the name
+              ["รหัสพนักงาน", "ชื่อ", "ตุลาคม(10/2569)", ...Array(30).fill(null)],
+              [null, null, ...days.map(() => "Thu")],
+              [null, null, ...days],
+              ["0037", "Alice", ...row],
+              ["0265", "Bob", ...blankDays()],
+            ],
+          ],
+          staffs,
+          timetables
+        )
+      );
+      expect(p.rows.map((r) => r.payload?.timeTableCode)).toEqual(["DAY", "9N"]);
+      expect(p.rows[0].display.timetable).toBe("*DAY");
+      expect(p.rows[1].gridCell).toEqual({ staff: 0, day: "2026-10-02", text: "(LE)9N", marks: ["le"] });
+      // The layout for the preview: every day column and every staff row, even one without shifts
+      expect(p.grid?.days).toHaveLength(31);
+      expect(p.grid?.days[0]).toEqual({ key: "2026-10-01", valid: true });
+      expect(p.grid?.staff.map((s) => s.employeeId)).toEqual(["0037", "0265"]);
+    });
+
+    it("needs a month header", () => {
+      const rows = gridHeader("");
+      expect(() =>
+        parseTimetableAssignmentsFile(book(["timetable assignments", [...rows, ["Alice", "0037", "9N", ...Array(30).fill(null)]]], staffs, timetables))
+      ).toThrow(/month header/);
+    });
+  });
 });
 
 describe("parseLeavesFile", () => {
@@ -163,6 +258,7 @@ describe("parseLeavesFile", () => {
       { canReview: true }
     );
     expect(p.errorCount).toBe(0);
+    expect(p.rows[0].display.employeeId).toBe("0265");
     expect(p.rows[0].payload).toEqual({
       staffId: 522,
       staffLeaveTypeId: 2,

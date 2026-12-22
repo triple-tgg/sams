@@ -1096,19 +1096,36 @@ describe("blank header columns", () => {
 describe("staff info mapping id and end working date", () => {
     const lookups: ImportStaffLookups = {
         positions: toPositionMappingOptions([
-            { ...mapping(17, "POS-017", "Aircraft Mechanic", "Specialist"), staffDivisionId: 3, staffDepartmentId: 4, staffDepartmentPositionId: 5, staffDepartmentPositionLevelId: 6 },
+            { ...mapping(17, "POS-017", "Aircraft Mechanic", "Specialist"), staffDivisionId: 3, staffDepartmentId: 4, staffDepartmentPositionId: 5, staffDepartmentPositionLevelId: 6, staffJobTitleId: 7 },
         ]),
     };
     const info = (headers: string[], values: string[]) =>
         buildImportStaffPayload([sheet("Staff Info", ["Employee ID", ...headers], [["0068", ...values]])], lookups).payload.staffInfo[0];
 
-    // Backend removed these from MigStaffInfo on 2026-12-19: staffDepartmentMappingId alone sets them
-    it("sends the matched mapping id only, without organisation ids", () => {
+    // Back on the staff record on 2026-12-22; sent from the matched mapping
+    it("sends the matched mapping id with that mapping's organisation ids", () => {
         const row = info(["Company Position"], ["POS-017"]);
-        expect(row.staffDepartmentMappingId).toBe(17);
-        for (const key of ["underCLevelId", "staffDivisionId", "staffDepartmentId", "staffDepartmentPositionId", "staffDepartmentPositionLevelId"]) {
-            expect(row).not.toHaveProperty(key);
-        }
+        expect(row).toMatchObject({
+            staffDepartmentMappingId: 17,
+            staffDivisionId: 3,
+            staffDepartmentId: 4,
+            staffDepartmentPositionId: 5,
+            staffDepartmentPositionLevelId: 6,
+            staffJobTitleId: 7,
+        });
+    });
+
+    it("sends null organisation ids when no mapping matches", () => {
+        const row = info(["Company Position", "Full Name (Thai)"], ["POS-999", "Somchai"]);
+        expect(row).toMatchObject({
+            staffDepartmentMappingId: null,
+            underCLevelId: null,
+            staffDivisionId: null,
+            staffDepartmentId: null,
+            staffDepartmentPositionId: null,
+            staffDepartmentPositionLevelId: null,
+            staffJobTitleId: null,
+        });
     });
 
     it("reads End Working Date, and leaves it out when blank so an existing date is kept", () => {

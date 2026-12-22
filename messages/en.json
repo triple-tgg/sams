@@ -6077,15 +6077,15 @@
       "steps": {
         "overview": {
           "title": "Staff List",
-          "content": "Everyone in the company is listed here, with their type, department, position and status. The count under the title shows how many staff match."
+          "content": "Current staff are listed here, with their type, department, position and employment status. The count under the title shows how many staff match."
         },
         "header-actions": {
           "title": "Add and export",
-          "content": "Export downloads the list to Excel. Template downloads an empty import file; fill it in and use Import Excel, where you review every row before it is saved. New Staff opens the form for one person. You only see the buttons your role allows."
+          "content": "New Staff opens the form for one person. The ⋮ menu holds the Excel actions: Import Excel reads a filled-in file, where you review every row before it is saved; Export downloads the list to Excel; Template downloads the empty import file to fill in. You only see the actions your role allows."
         },
         "filters": {
           "title": "Search and filter",
-          "content": "Type in Search to find a staff member, and narrow the list by staff type, department, position and status. On small screens these are under More Filters. Refresh clears all filters and reloads the list."
+          "content": "Type in Search to find a staff member, and narrow the list by staff type, department, position and employment status. Employment status starts at Current staff (every status except inactive ones such as Resign and Blacklist); pick All Status or tick the statuses you need. On small screens these are under More Filters. Refresh clears all filters and reloads the list."
         },
         "table": {
           "title": "The list",
@@ -6143,7 +6143,7 @@
         },
         "header-actions": {
           "title": "Views and actions",
-          "content": "Switch between the Week grid and a List of assignments. Refresh reloads; Export downloads all shift assignments as an Excel file, Template downloads the blank Excel import template, Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, and Assign Shift opens the form to give someone a shift (each only if your role allows it)."
+          "content": "Switch between the Week grid and a List of assignments. Assign Shift opens the form to give someone a shift. The ⋮ menu holds the other actions: Refresh reloads; Import Excel reads a filled-in file, either the template list or a monthly grid with one column per day, and shows a preview of every row (with any problems) before anything is saved, Export downloads all shift assignments as an Excel file, and Template downloads the blank Excel import template (each only if your role allows it)."
         },
         "week-filters": {
           "title": "Pick the week",
@@ -6165,7 +6165,7 @@
         },
         "header-actions": {
           "title": "Leave actions",
-          "content": "Refresh reloads the list. Export downloads all leave as an Excel file, Template downloads the blank Excel import template, Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, and Add Leave records a leave request for a staff member (each only if your role allows it)."
+          "content": "Add Leave records a leave request for a staff member. The ⋮ menu holds the other actions: Refresh reloads the list, Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, Export downloads all leave as an Excel file, and Template downloads the blank Excel import template (each only if your role allows it)."
         },
         "filters": {
           "title": "Filter",

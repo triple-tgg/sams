@@ -13,6 +13,7 @@ import {
   Info,
   Loader2,
   MoreHorizontal,
+  MoreVertical,
   Pencil,
   Plus,
   RefreshCw,
@@ -83,6 +84,7 @@ const MENU_CODE = MENU_REF.HR_LEAVE;
 
 const IMPORT_COLUMNS: ImportPreviewColumn[] = [
   { key: "employee", label: "Employee" },
+  { key: "employeeId", label: "Employee ID", className: "whitespace-nowrap" },
   { key: "leaveType", label: "Leave Type" },
   { key: "leaveStatus", label: "Status" },
   { key: "startDate", label: "Start", className: "whitespace-nowrap" },
@@ -262,28 +264,10 @@ const LeavePage = () => {
             <p className="mt-1 text-sm text-muted-foreground">Staff leave requests and their approval.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-tour="hr.leave.header-actions">
-            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCw className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")} />
-              Refresh
-            </Button>
-            <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
-              <Button variant="outline" size="sm" onClick={downloadExport} disabled={isExporting}>
-                {isExporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <FileSpreadsheet className="mr-2 h-4 w-4" />
-                )}
-                Export
-              </Button>
-            </PermissionActionGuard>
             <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
-              <Button variant="outline" size="sm" onClick={downloadTemplate} disabled={isDownloadingTemplate}>
-                {isDownloadingTemplate ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="mr-2 h-4 w-4" />
-                )}
-                Template
+              <Button size="sm" onClick={() => setDialog({ kind: "add" })}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Leave
               </Button>
               <input
                 ref={excelImport.inputRef}
@@ -292,27 +276,61 @@ const LeavePage = () => {
                 className="hidden"
                 onChange={excelImport.onFileChange}
               />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={excelImport.pickFile}
-                disabled={excelImport.isReading}
-                data-tour="hr.leave.import"
-              >
-                {excelImport.isReading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <FileUp className="mr-2 h-4 w-4" />
-                )}
-                Import Excel
-              </Button>
             </PermissionActionGuard>
-            <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
-              <Button size="sm" onClick={() => setDialog({ kind: "add" })}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Leave
-              </Button>
-            </PermissionActionGuard>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label="More actions"
+                  data-tour="hr.leave.more-actions"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onSelect={() => refetch()} disabled={isFetching}>
+                  <RefreshCw className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")} />
+                  Refresh
+                </DropdownMenuItem>
+                {(perm.canExport || perm.canCreate) && <DropdownMenuSeparator />}
+                <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+                  <DropdownMenuItem
+                    onSelect={excelImport.pickFile}
+                    disabled={excelImport.isReading}
+                    data-tour="hr.leave.import"
+                  >
+                    {excelImport.isReading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileUp className="mr-2 h-4 w-4" />
+                    )}
+                    Import Excel
+                  </DropdownMenuItem>
+                </PermissionActionGuard>
+                <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
+                  <DropdownMenuItem onSelect={downloadExport} disabled={isExporting}>
+                    {isExporting ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                    )}
+                    Export
+                  </DropdownMenuItem>
+                </PermissionActionGuard>
+                <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+                  <DropdownMenuItem onSelect={downloadTemplate} disabled={isDownloadingTemplate}>
+                    {isDownloadingTemplate ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="mr-2 h-4 w-4" />
+                    )}
+                    Template
+                  </DropdownMenuItem>
+                </PermissionActionGuard>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </CardHeader>
 

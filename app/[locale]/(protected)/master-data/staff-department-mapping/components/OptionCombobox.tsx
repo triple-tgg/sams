@@ -14,7 +14,12 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export type IdOption = { id: number; label: string };
+export type IdOption = {
+  id: number;
+  label: string;
+  /** Extra words the search matches but the list does not show, e.g. a code. */
+  searchText?: string;
+};
 
 type Props = {
   id?: string;
@@ -26,8 +31,13 @@ type Props = {
   disabled?: boolean;
   isLoading?: boolean;
   className?: string;
+  /** Match the search as one piece of text (e.g. a code like "POS-061") instead of fuzzy letters. */
+  substringSearch?: boolean;
   onChange: (value: number | null) => void;
 };
+
+const substringFilter = (value: string, search: string) =>
+  value.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0;
 
 /** Searchable, clearable single select for master rows keyed by a numeric id. */
 const OptionCombobox = ({
@@ -39,6 +49,7 @@ const OptionCombobox = ({
   disabled = false,
   isLoading = false,
   className,
+  substringSearch = false,
   onChange,
 }: Props) => {
   const [open, setOpen] = useState(false);
@@ -70,7 +81,7 @@ const OptionCombobox = ({
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0">
-          <Command>
+          <Command filter={substringSearch ? substringFilter : undefined}>
             <CommandInput placeholder="Search..." />
             <CommandList className="max-h-[240px]">
               <CommandEmpty>{isLoading ? "Loading..." : "No results found"}</CommandEmpty>
@@ -78,7 +89,7 @@ const OptionCombobox = ({
                 {options.map((o) => (
                   <CommandItem
                     key={o.id}
-                    value={`${o.label} #${o.id}`}
+                    value={`${o.label} ${o.searchText ?? ""} #${o.id}`}
                     onSelect={() => {
                       if (o.id !== value) onChange(o.id);
                       setOpen(false);

@@ -4,6 +4,8 @@ vi.mock("@/lib/axios.config", () => ({ default: {} }));
 
 import {
   defaultDisplayPosition,
+  mappingOrgIds,
+  positionDisplayName,
   toMappingUpsertRequest,
   toPositionMappingOptions,
   type StaffDepartmentMapping,
@@ -81,5 +83,42 @@ describe("toPositionMappingOptions", () => {
     ]);
     expect(withDisplay.positionName).toBe("Aircraft Mechanic Manager");
     expect(withoutDisplay.positionName).toBe("Mechanic");
+  });
+});
+
+describe("mappingOrgIds", () => {
+  it("maps the mapping's organisation ids onto the staff record fields", () => {
+    expect(
+      mappingOrgIds({
+        staffUnitId: 11, staffDivisionId: 10, staffDepartmentId: 38,
+        staffDepartmentPositionId: null, staffDepartmentPositionLevelId: 20, staffJobTitleId: 48,
+      } as StaffDepartmentMapping)
+    ).toEqual({
+      underCLevelId: 11, staffDivisionId: 10, staffDepartmentId: 38,
+      staffDepartmentPositionId: null, staffDepartmentPositionLevelId: 20, staffJobTitleId: 48,
+    });
+  });
+
+  it("gives nulls without a mapping", () => {
+    expect(Object.values(mappingOrgIds(null)).every((v) => v === null)).toBe(true);
+  });
+});
+
+describe("positionDisplayName", () => {
+  const option = (positionName: string, department: string | null) => ({
+    positionName,
+    mapping: { staffDepartmentObj: department ? { id: 1, code: null, name: department } : null } as StaffDepartmentMapping,
+  });
+
+  it("drops a trailing (Department) that is the mapping's own department", () => {
+    expect(positionDisplayName(option("Duty Engineer - Senior Specialist (Maintenance)", "Maintenance"))).toBe("Duty Engineer - Senior Specialist");
+    expect(positionDisplayName(option("QA - Specialist (compliance monitoring)", "Compliance Monitoring"))).toBe("QA - Specialist");
+  });
+
+  it("keeps other brackets and names without a department", () => {
+    expect(positionDisplayName(option("Government Relations (HKT) - Senior Officer", "Government Relations"))).toBe("Government Relations (HKT) - Senior Officer");
+    expect(positionDisplayName(option("Mechanic (B1)", "Maintenance"))).toBe("Mechanic (B1)");
+    expect(positionDisplayName(option("Duty Engineer (Maintenance)", null))).toBe("Duty Engineer (Maintenance)");
+    expect(positionDisplayName(null)).toBe("");
   });
 });

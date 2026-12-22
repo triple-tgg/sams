@@ -27,13 +27,16 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover'
 import {
-    ChevronLeft, ChevronRight, Plus, MoreHorizontal, Eye, Search, Users, RefreshCw, AlertCircle, User, FileUp, Download, FileSpreadsheet, Loader2,
+    ChevronLeft, ChevronRight, Plus, MoreHorizontal, MoreVertical, Eye, Search, Users, RefreshCw, AlertCircle, User, FileUp, Download, FileSpreadsheet, Loader2,
     ArrowUpDown, ArrowUp, ArrowDown, SlidersHorizontal, Filter, X, Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
 import { useMenuPermission } from '@/hooks/use-menu-permission'
-import { isAmo145Staff, staffPositionName, type QAStaffItem } from '@/lib/api/qa/staff-management'
+import { isAmo145Staff, splitEmploymentStatusIds, staffPositionName, type QAStaffItem } from '@/lib/api/qa/staff-management'
+import { employmentStatusApi } from '@/lib/api/master/code-name-master'
+import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
+import { EmploymentStatusFilter, employmentStatusFilterLabel } from './components/EmploymentStatusFilter'
 import { useStaffDepartmentMappings } from '@/lib/api/master/staff-department-mapping.hooks'
 import { toPositionMappingOptions } from '@/lib/api/master/staff-department-mapping'
 import { useStaffDepartments } from '@/lib/api/master/organization.hooks'
@@ -92,7 +95,36 @@ export default function HRStaffListPage() {
         e.target.value = ''
     }
 
-    const [filterStatus, setFilterStatus] = useState<string>("all")
+    // Employment Status filter: null = the default, current staff (every status flagged active)
+    const [filterStatusIds, setFilterStatusIds] = useState<number[] | null>(null)
+    const { data: employmentStatusData, isLoading: isLoadingEmploymentStatuses } = useCodeNameMasterList(employmentStatusApi)
+    const employmentStatusOptions = useMemo(
+        () => (employmentStatusData?.responseData ?? [])
+            .filter((status) => !status.isdelete)
+            .map((status) => ({ id: status.id, label: status.name || status.code || `Status ${status.id}` }))
+            .sort((a, b) => a.label.localeCompare(b.label)),
+        [employmentStatusData]
+    )
+    const currentStaffStatusIds = useMemo(
+        () => splitEmploymentStatusIds(employmentStatusData?.responseData ?? []).active,
+        [employmentStatusData]
+    )
+    /** Employment Status name by id, for rows where the list does not send `employmentStatus` */
+    const employmentStatusNameById = useMemo(() => {
+        const map = new Map<number, string>()
+        for (const status of employmentStatusData?.responseData ?? []) {
+            const label = status.name || status.code
+            if (label) map.set(status.id, label)
+        }
+        return map
+    }, [employmentStatusData])
+    const statusIds = filterStatusIds ?? currentStaffStatusIds
+    const isDefaultStatus = filterStatusIds === null
+    const statusLabel = employmentStatusFilterLabel(statusIds, employmentStatusOptions, currentStaffStatusIds)
+    const changeStatusIds = (ids: number[]) => {
+        setFilterStatusIds(ids)
+        setPage(1)
+    }
 
     const { data: departmentData, isLoading: isLoadingDepartments } = useStaffDepartments()
     // Positions are Department Mappings (Position IDs), named by their Position Display
@@ -117,9 +149,9 @@ export default function HRStaffListPage() {
     const extraFilterCount = useMemo(() => {
         let count = 0
         if (filterPosition !== '0') count++
-        if (filterStatus !== 'all') count++
+        if (!isDefaultStatus) count++
         return count
-    }, [filterPosition, filterStatus])
+    }, [filterPosition, isDefaultStatus])
 
     // ── Debounced search – send keyword filter to API for server-side search ──
     const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -140,9 +172,9 @@ export default function HRStaffListPage() {
             filterStaffType !== '0' ||
             filterDepartment !== '0' ||
             filterPosition !== '0' ||
-            filterStatus !== 'all'
+            !isDefaultStatus
         )
-    }, [debouncedSearch, filterStaffType, filterDepartment, filterPosition, filterStatus])
+    }, [debouncedSearch, filterStaffType, filterDepartment, filterPosition, isDefaultStatus])
 
     // ── API Hook — uses the correct endpoint ──
     const { data, isLoading, error, refetch, isFetching } = useQAStaffList(
@@ -157,11 +189,13 @@ export default function HRStaffListPage() {
             departmentId: Number(filterDepartment),
             stationId: 0,
             staffstypeId: Number(filterStaffType),
-            isActive: filterStatus === 'inactive' ? false : true,
+            // [] = every status
+            lsEmploymentStatusId: statusIds,
             page,
             perPage,
         },
-        true
+        // Wait for the master, so the default (current staff) is known before the first load
+        !isLoadingEmploymentStatuses
     )
 
     const staffList = data?.responseData ?? []
@@ -207,43 +241,6 @@ export default function HRStaffListPage() {
                             className="hidden"
                             onChange={handleImportFileSelect}
                         />
-                        <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canExport">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="hr-btn-import"
-                                onClick={downloadExport}
-                                disabled={isExporting}
-                            >
-                                {isExporting
-                                    ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                                    : <FileSpreadsheet className="h-4 w-4 mr-1.5" />}
-                                Export
-                            </Button>
-                        </PermissionActionGuard>
-                        <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            className="hr-btn-import"
-                            onClick={downloadTemplate}
-                            disabled={isDownloadingTemplate}
-                        >
-                            {isDownloadingTemplate
-                                ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                                : <Download className="h-4 w-4 mr-1.5" />}
-                            Template
-                        </Button>
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            className="hr-btn-import"
-                            onClick={handleImportClick}
-                        >
-                            <FileUp className="h-4 w-4 mr-1.5" />
-                            Import Excel
-                        </Button>
-                        </PermissionActionGuard>
                         <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
                             <Button
                                 size="sm"
@@ -254,6 +251,45 @@ export default function HRStaffListPage() {
                                 New Staff
                             </Button>
                         </PermissionActionGuard>
+                        {(perm.canExport || perm.canCreate) && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        size="icon"
+                                        variant="outline"
+                                        className="hr-btn-import h-8 w-8"
+                                        aria-label="More actions"
+                                        data-tour="hr.staff.more-actions"
+                                    >
+                                        <MoreVertical className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-44">
+                                    <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
+                                        <DropdownMenuItem onSelect={handleImportClick}>
+                                            <FileUp className="h-4 w-4 mr-2" />
+                                            Import Excel
+                                        </DropdownMenuItem>
+                                    </PermissionActionGuard>
+                                    <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canExport">
+                                        <DropdownMenuItem onSelect={downloadExport} disabled={isExporting}>
+                                            {isExporting
+                                                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                : <FileSpreadsheet className="h-4 w-4 mr-2" />}
+                                            Export
+                                        </DropdownMenuItem>
+                                    </PermissionActionGuard>
+                                    <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
+                                        <DropdownMenuItem onSelect={downloadTemplate} disabled={isDownloadingTemplate}>
+                                            {isDownloadingTemplate
+                                                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                : <Download className="h-4 w-4 mr-2" />}
+                                            Template
+                                        </DropdownMenuItem>
+                                    </PermissionActionGuard>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                     </div>
                 </CardHeader>
                 <CardContent className="p-0">
@@ -357,16 +393,14 @@ export default function HRStaffListPage() {
 
                             {/* Status — visible on 2xl only (>= 1536px) */}
                             <div className="hidden 2xl:block">
-                                <Select value={filterStatus} onValueChange={(val) => { setFilterStatus(val); setPage(1); }}>
-                                    <SelectTrigger className="h-9 w-auto min-w-[110px] bg-white text-xs">
-                                        <SelectValue placeholder="Status" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Status</SelectItem>
-                                        <SelectItem value="active">Active</SelectItem>
-                                        <SelectItem value="inactive">Inactive</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <EmploymentStatusFilter
+                                    value={statusIds}
+                                    onChange={changeStatusIds}
+                                    options={employmentStatusOptions}
+                                    currentStaffIds={currentStaffStatusIds}
+                                    isLoading={isLoadingEmploymentStatuses}
+                                    className="w-auto min-w-[130px]"
+                                />
                             </div>
 
                             {/* More Filters button (hidden on 2xl where all filters are visible) */}
@@ -407,7 +441,7 @@ export default function HRStaffListPage() {
                                                     size="sm"
                                                     onClick={() => {
                                                         setFilterPosition('0')
-                                                        setFilterStatus('all')
+                                                        setFilterStatusIds(null)
                                                         setPage(1)
                                                     }}
                                                     className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
@@ -481,23 +515,17 @@ export default function HRStaffListPage() {
 
                                             {/* Status */}
                                             <div className="space-y-1.5">
-                                                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Status</label>
-                                                <Select
-                                                    value={filterStatus}
-                                                    onValueChange={(val) => {
-                                                        setFilterStatus(val)
-                                                        setPage(1)
-                                                    }}
-                                                >
-                                                    <SelectTrigger className="h-9 w-full bg-white dark:bg-slate-800 text-xs">
-                                                        <SelectValue placeholder="Status" />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="z-[9999]">
-                                                        <SelectItem value="all">All Status</SelectItem>
-                                                        <SelectItem value="active">Active</SelectItem>
-                                                        <SelectItem value="inactive">Inactive</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
+                                                <label htmlFor="hr-staff-employment-status-mobile" className="text-xs font-medium text-slate-700 dark:text-slate-300">Employment Status</label>
+                                                <EmploymentStatusFilter
+                                                    id="hr-staff-employment-status-mobile"
+                                                    value={statusIds}
+                                                    onChange={changeStatusIds}
+                                                    options={employmentStatusOptions}
+                                                    currentStaffIds={currentStaffStatusIds}
+                                                    isLoading={isLoadingEmploymentStatuses}
+                                                    className="w-full dark:bg-slate-800"
+                                                    contentClassName="z-[9999]"
+                                                />
                                             </div>
                                         </div>
                                     </PopoverContent>
@@ -514,7 +542,7 @@ export default function HRStaffListPage() {
                                     setFilterStaffType('0')
                                     setFilterPosition('0')
                                     setFilterDepartment('0')
-                                    setFilterStatus('all')
+                                    setFilterStatusIds(null)
                                     setSortDirection('asc')
                                     setPage(1)
                                     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
@@ -607,17 +635,17 @@ export default function HRStaffListPage() {
                                 </span>
                             )}
 
-                            {filterStatus !== 'all' && (
+                            {!isDefaultStatus && (
                                 <span className="inline-flex items-center rounded-md border border-slate-200 bg-white dark:bg-slate-800 dark:border-slate-700 gap-1.5 font-normal py-0.5 pl-2 pr-1 text-xs text-slate-700 dark:text-slate-200">
-                                    <span>Status: <strong className="font-semibold">{filterStatus === 'active' ? 'Active' : 'Inactive'}</strong></span>
+                                    <span>Status: <strong className="font-semibold">{statusLabel}</strong></span>
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            setFilterStatus('all')
+                                            setFilterStatusIds(null)
                                             setPage(1)
                                         }}
                                         className="hover:bg-muted rounded p-0.5 text-muted-foreground hover:text-foreground"
-                                        title="Remove status filter"
+                                        title="Show current staff"
                                     >
                                         <X className="h-3 w-3" />
                                     </button>
@@ -633,7 +661,7 @@ export default function HRStaffListPage() {
                                     setFilterStaffType('0')
                                     setFilterDepartment('0')
                                     setFilterPosition('0')
-                                    setFilterStatus('all')
+                                    setFilterStatusIds(null)
                                     setSortDirection('asc')
                                     setPage(1)
                                     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
@@ -798,9 +826,18 @@ export default function HRStaffListPage() {
 
                                                     {/* Status */}
                                                     <TableCell>
-                                                        <Badge color={staff.isActive ? 'success' : 'default'} className="text-xs">
-                                                            {staff.isActive ? 'Active' : 'Inactive'}
-                                                        </Badge>
+                                                        {(() => {
+                                                            const statusId = staff.staffEmploymentStatusId ?? null
+                                                            const statusName = staff.employmentStatus?.trim()
+                                                                || (statusId != null ? employmentStatusNameById.get(statusId) : undefined)
+                                                            if (!statusName) return <span className="text-muted-foreground text-xs">—</span>
+                                                            const isCurrent = statusId != null ? currentStaffStatusIds.includes(statusId) : staff.isActive
+                                                            return (
+                                                                <Badge color={isCurrent ? 'success' : 'default'} className="text-xs whitespace-nowrap">
+                                                                    {statusName}
+                                                                </Badge>
+                                                            )
+                                                        })()}
                                                     </TableCell>
 
                                                     {/* Action */}

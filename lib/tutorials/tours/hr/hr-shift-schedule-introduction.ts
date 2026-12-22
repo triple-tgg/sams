@@ -12,7 +12,7 @@ export const hrShiftScheduleIntroduction: Tutorial = {
     id: "hr-shift-schedule-introduction",
     module: "hr",
     feature: "shift-schedule",
-    version: "1.2.0",
+    version: "1.2.3",
     type: "page-introduction",
     status: "active",
     roles: ["Any role with Shift Schedule (or HR Staff while the DB menu row is pending) › View"],
@@ -40,6 +40,9 @@ export const hrShiftScheduleIntroduction: Tutorial = {
     ],
     lastUpdated: "2026-12-22",
     changelog: [
+        { version: "1.2.3", date: "2026-12-22", summary: "Header actions step: Import Excel also reads a monthly grid (one row per staff member, one column per day)." },
+        { version: "1.2.2", date: "2026-12-22", summary: "Header actions step: ⋮ menu order is now Import Excel, Export, Template." },
+        { version: "1.2.1", date: "2026-12-22", summary: "Header actions step: Refresh, Export, Template and Import Excel moved into the ⋮ menu." },
         { version: "1.2.0", date: "2026-12-22", summary: "Header actions step mentions the new Import Excel button and its preview." },
         { version: "1.1.0", date: "2026-12-22", summary: "Header actions step mentions the new Export and Template buttons." },
         { version: "1.0.0", date: "2026-12-21", summary: "New: Shift Schedule page introduction." },

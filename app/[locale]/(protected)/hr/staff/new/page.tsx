@@ -4,12 +4,13 @@ import { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, User, Phone, Briefcase, Save, UserPlus, Camera, Trash2, ChevronDown, GraduationCap, Plus, Loader2, FileText, Upload, X, CheckCircle2, Shield, Award, Pencil, Plane } from 'lucide-react'
 import { useUpsertStaff, useUploadStaffFile } from '@/lib/api/hooks/useQAStaffManagement'
-import { usePositionMappingOptions } from '@/lib/api/master/staff-department-mapping.hooks'
 import { careerTrackApi, employmentStatusApi, jobGradeApi, jobGradeLabel, nationalTypeApi } from '@/lib/api/master/code-name-master'
 import { useCodeNameMasterList } from '@/lib/api/master/code-name-master.hooks'
-import { mappingRefName } from '@/lib/api/master/staff-department-mapping'
+import { mappingOrgIds } from '@/lib/api/master/staff-department-mapping'
+import { POSITION_MAPPING_FIELD_LABELS, type PositionMappingField } from '@/lib/api/master/position-mapping-fields'
 import OptionCombobox from '@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox'
-import { PositionMappingDetails } from '../components/PositionMappingDetails'
+import { PositionMappingAmoDetails } from '../components/PositionMappingDetails'
+import { selectionOrgIds, unresolvedPositionNote, usePositionMappingSelection } from '../components/usePositionMappingSelection'
 import { useCombinations } from '@/lib/api/master/aircraft-engine/aircraftEngine.hooks'
 import { UpsertStaffRequest } from '@/lib/api/qa/staff-management'
 import { toast } from 'sonner'
@@ -50,7 +51,7 @@ interface StaffForm {
     address: string
     // Employment
     empId: string
-    /** Department Mapping id, as a string; sets position, department, level and AMO 145 */
+    /** Department Mapping id, as a string; sets Position, Position Level and AMO 145, and fills Unit, Division, Department and Job Title */
     position: string
     jobGrade: string
     careerTrack: string
@@ -218,10 +219,26 @@ function SectionCard({
 }
 
 // ── Required fields for completion tracking ──
+// In the order the form shows them, so "Missing:" reads top to bottom
 const REQUIRED_FIELDS: (keyof StaffForm)[] = [
-    'name', 'nameEn', 'titleName', 'dob', 'idCard', 'nationality',
-    'phone', 'email', 'empId', 'position', 'startDate'
+    'titleName', 'name', 'nameEn', 'dob', 'nationality', 'idCard',
+    'phone', 'email', 'empId', 'startDate', 'position'
 ]
+
+/** Field labels as the form shows them, to name what is still missing. */
+const REQUIRED_FIELD_LABELS: Partial<Record<keyof StaffForm, string>> = {
+    name: 'Full Name (Thai)',
+    nameEn: 'Full Name (English)',
+    titleName: 'Title',
+    dob: 'Date of Birth',
+    idCard: 'Thai ID / Passport No.',
+    nationality: 'Nationality',
+    phone: 'Phone',
+    email: 'Email',
+    empId: 'Employee ID',
+    position: 'Position',
+    startDate: 'Start Date',
+}
 
 // ── Main Page ──
 export default function NewStaffPage() {
@@ -270,9 +287,28 @@ export default function NewStaffPage() {
     const upsertMutation = useUpsertStaff()
     const uploadMutation = useUploadStaffFile()
 
-    // ── Positions come from Department Mapping ──
-    const { options: mappingOptions, isLoading: mappingsLoading } = usePositionMappingOptions()
-    const selectedMapping = mappingOptions.find(o => o.id.toString() === form.position) ?? null
+    // ── Position (Department Mapping) with Position Display, Unit, Division, Department and Job Title ──
+    const {
+        mappingsLoading, selection, selectedMapping, positionUnresolved, matchCount,
+        fieldOptions, fieldLoading, fieldLabel, positionComboOptions, positionDisplay, handlePositionChange, handleFieldChange,
+    } = usePositionMappingSelection(
+        form.position ? Number(form.position) : null,
+        id => setForm(prev => ({ ...prev, position: id ? id.toString() : '' }))
+    )
+    const mappingFieldSelect = (field: PositionMappingField) => (
+        <Field label={POSITION_MAPPING_FIELD_LABELS[field]}>
+            <select
+                value={selection[field]}
+                onChange={e => handleFieldChange(field, e.target.value)}
+                disabled={fieldLoading[field]}
+                className={`${selectNormal} disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+                {fieldOptions[field].map(o => (
+                    <option key={o.value} value={o.value}>{o.value ? o.label : `Select ${POSITION_MAPPING_FIELD_LABELS[field]}`}</option>
+                ))}
+            </select>
+        </Field>
+    )
     const { data: nationalTypeData } = useCodeNameMasterList(nationalTypeApi)
     const { data: jobGradeData } = useCodeNameMasterList(jobGradeApi)
     const { data: careerTrackData } = useCodeNameMasterList(careerTrackApi)
@@ -443,13 +479,16 @@ export default function NewStaffPage() {
     }
 
     // ── Completion calculation ──
-    const { filled, total, pct } = useMemo(() => {
-        const filledCount = REQUIRED_FIELDS.filter(f => form[f].trim() !== '').length
+    const { filled, total, pct, missing } = useMemo(() => {
+        const missingFields = REQUIRED_FIELDS.filter(f => form[f].trim() === '')
         const totalCount = REQUIRED_FIELDS.length
+        const filledCount = totalCount - missingFields.length
         return {
             filled: filledCount,
             total: totalCount,
             pct: Math.round((filledCount / totalCount) * 100),
+            /** Labels of the required fields still empty, in form order. */
+            missing: missingFields.map(f => REQUIRED_FIELD_LABELS[f] ?? f),
         }
     }, [form])
 
@@ -457,6 +496,7 @@ export default function NewStaffPage() {
 
     // ── Build API request body ──
     const buildRequestBody = (): UpsertStaffRequest => {
+        const orgIds = selectionOrgIds(selection)
         const selectedStaffTypeId = Number(form.staffType)
         const staffstypeid = !isNaN(selectedStaffTypeId) && selectedStaffTypeId > 0
             ? selectedStaffTypeId
@@ -478,6 +518,12 @@ export default function NewStaffPage() {
             startDate: form.startDate || '',
             endWorkingDate: null,
             staffDepartmentMappingId: Number(form.position) || null,
+            // Position and Level of the chosen Position ID; Unit, Division, Department and Job Title as picked
+            ...mappingOrgIds(selectedMapping?.mapping),
+            underCLevelId: orgIds.unitId,
+            staffDivisionId: orgIds.divisionId,
+            staffDepartmentId: orgIds.departmentId,
+            staffJobTitleId: orgIds.jobTitleId,
             staffNationalTypeId: Number(form.idType) || null,
             staffJobGradeId: Number(form.jobGrade) || null,
             staffCareerTrackId: Number(form.careerTrack) || null,
@@ -595,7 +641,7 @@ export default function NewStaffPage() {
                             <button
                                 onClick={handleSubmit}
                                 disabled={saving || !isComplete}
-                                title={!isComplete ? `Please complete all required fields (${filled}/${total})` : ''}
+                                title={!isComplete ? `Missing: ${missing.join(', ')} (${filled}/${total})` : ''}
                                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary rounded-lg cursor-pointer transition-all duration-200 hover:bg-primary/80 border-none disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {saving ? (
@@ -703,18 +749,41 @@ export default function NewStaffPage() {
                                     <Field label="Start Date" required error={getError('startDate')}>
                                         <input type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)} onBlur={() => touch('startDate')} className={inputCls('startDate')} />
                                     </Field>
-                                    <div className="col-span-2 space-y-2">
-                                        <Field label="Position" required error={getError('position')}>
-                                            <OptionCombobox
-                                                value={form.position ? Number(form.position) : null}
-                                                options={mappingOptions}
-                                                placeholder="Select Position"
-                                                isLoading={mappingsLoading}
-                                                onChange={id => update('position', id ? id.toString() : '')}
-                                            />
-                                        </Field>
-                                        <PositionMappingDetails option={selectedMapping} />
-                                    </div>
+                                    {/* Position is shown by its Position Display; the Position ID stays searchable */}
+                                    <Field label="Position" required error={getError('position')}>
+                                        <OptionCombobox
+                                            value={form.position ? Number(form.position) : null}
+                                            options={positionComboOptions}
+                                            placeholder="Select Position"
+                                            isLoading={mappingsLoading}
+                                            substringSearch
+                                            onChange={id => { handlePositionChange(id); touch('position') }}
+                                        />
+                                    </Field>
+                                    <Field label="Position Display">
+                                        <input
+                                            value={positionDisplay}
+                                            readOnly
+                                            tabIndex={-1}
+                                            placeholder="Set by the Position"
+                                            className="w-full text-sm px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-100 text-slate-600 placeholder:text-slate-400 outline-none cursor-default"
+                                        />
+                                    </Field>
+                                    {mappingFieldSelect('unit')}
+                                    {mappingFieldSelect('division')}
+                                    {mappingFieldSelect('department')}
+                                    {mappingFieldSelect('jobTitle')}
+                                    {(positionUnresolved || selectedMapping) && (
+                                        <div className="col-span-2">
+                                            {positionUnresolved ? (
+                                                <p role="status" className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                                    {unresolvedPositionNote(matchCount, false)}
+                                                </p>
+                                            ) : (
+                                                <PositionMappingAmoDetails option={selectedMapping} />
+                                            )}
+                                        </div>
+                                    )}
                                     <Field label="Job Grade">
                                         <select value={form.jobGrade} onChange={e => update('jobGrade', e.target.value)} className={selectNormal}>
                                             <option value="">Select Job Grade</option>
@@ -1251,8 +1320,8 @@ export default function NewStaffPage() {
                                 <div className="space-y-3">
                                     {[
                                         { label: 'Employee ID', value: form.empId },
-                                        { label: 'Department', value: mappingRefName(selectedMapping?.mapping.staffDepartmentObj) },
-                                        { label: 'Position', value: selectedMapping?.positionName || '' },
+                                        { label: 'Department', value: fieldLabel('department') },
+                                        { label: 'Position', value: positionDisplay },
                                         { label: 'Phone', value: form.phone },
                                         { label: 'Email', value: form.email },
                                     ].map(item => (
@@ -1278,8 +1347,8 @@ export default function NewStaffPage() {
                                         />
                                     </div>
                                     {!isComplete && (
-                                        <p className="text-[10px] text-amber-500 mt-2 font-medium">
-                                            ⚠ Complete all required fields to enable Save Register
+                                        <p role="status" className="text-[10px] text-amber-500 mt-2 font-medium">
+                                            ⚠ Missing: {missing.join(', ')}. Complete these to enable Save Register.
                                         </p>
                                     )}
                                 </div>

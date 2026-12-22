@@ -5,7 +5,7 @@ import {
     type TemplateDownload,
 } from "@/lib/api/lineMaintenances/aircraftSchedMappingTemplate";
 import { getQAStaffList } from "@/lib/api/qa/staff-management";
-import { findPositionMapping, mappingRefName, type MappingRef, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
+import { findPositionMapping, mappingOrgIds, mappingRefName, type MappingRef, type PositionMappingOption } from "@/lib/api/master/staff-department-mapping";
 import { resolveStaffTitleId, type StaffTitle } from "@/lib/api/master/staff-titles";
 import {
     parseAndSplitAircraftLicense,
@@ -23,6 +23,16 @@ export interface ImportStaffInfo {
     joined: string;
     /** Resolved from the Company Position column against Department Mapping; null when not found. */
     staffDepartmentMappingId: number | null;
+    /**
+     * Organisation ids of the matched Department Mapping (null when none matched). import-staff
+     * takes staffJobTitleId too (backend, 2026-12-22; ignored until it is deployed).
+     */
+    underCLevelId: number | null;
+    staffDivisionId: number | null;
+    staffDepartmentId: number | null;
+    staffDepartmentPositionId: number | null;
+    staffDepartmentPositionLevelId: number | null;
+    staffJobTitleId: number | null;
     /** Resolved from the Station column against the station master; BKK when blank. */
     stationId: number | null;
     idCardNo: string;
@@ -512,6 +522,7 @@ export function buildImportStaffPayload(
                     titleId,
                     joined: get(data, ["joined", "joineddate"]),
                     staffDepartmentMappingId,
+                    ...mappingOrgIds(positionMapping?.mapping),
                     stationId,
                     idCardNo: get(data, ["thaiidpassportno", "thaiidcardno", "idcardno"]),
                     nationality: get(data, ["nationality"]),
@@ -1324,7 +1335,8 @@ export const validateImportStaff = async (
  * Read every staff member already in the system, indexed by employee id.
  *
  * Paged in full: a partial list would flag existing staff as unknown and block
- * a legitimate import.
+ * a legitimate import. No Employment Status filter, so resigned staff are
+ * included: their records can still be imported.
  */
 export async function fetchKnownStaffIndex(
     pageSize = 500,
@@ -1342,7 +1354,6 @@ export async function fetchKnownStaffIndex(
             positionId: 0,
             departmentId: 0,
             staffstypeId: 0,
-            isActive: true,
             page,
             perPage: pageSize,
         });

@@ -149,7 +149,13 @@ export const jobGradeLabel = (row: { code: string | null; name: string | null })
 
 export const nationalTypeApi = createCodeNameMasterApi("/master/staffNationalTypes", "national type");
 
-export const employmentStatusApi = createCodeNameMasterApi("/master/staffEmploymentStatuses", "employment status");
+/**
+ * Employment statuses (Active, Resign, Blacklist…). Its `isActive` flag says whether staff
+ * in the status count as current staff, so a code / name save keeps it.
+ */
+export const employmentStatusApi = keepIsActive(
+  createCodeNameMasterApi("/master/staffEmploymentStatuses", "employment status")
+);
 
 /** Upsert body plus the isActive flag that some masters also store */
 type WithActive = CodeNameMasterUpsertRequest & { isActive: boolean };

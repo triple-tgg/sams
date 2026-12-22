@@ -33,6 +33,29 @@ export interface ImportRow<TPayload> {
   errors: string[];
   /** Things to know about a row that will still be imported */
   notes: string[];
+  /** Where the row sits in a monthly grid file (see ImportGrid) */
+  gridCell?: ImportGridCell;
+}
+
+/** Prefixes a grid cell can carry before the timetable code: "*BKK-D", "(LE)BKK-N". */
+export type GridCellMark = "asterisk" | "le";
+
+export interface ImportGridCell {
+  /** Index into ImportGrid.staff */
+  staff: number;
+  /** Day column key, "YYYY-MM-DD" */
+  day: string;
+  /** The cell as written, prefixes included */
+  text: string;
+  marks: GridCellMark[];
+}
+
+/** Layout of a monthly grid file, so the preview can show it the way the sheet does. */
+export interface ImportGrid {
+  /** Day columns in sheet order; `valid` is false for a day the month does not have (2026-02-31) */
+  days: { key: string; valid: boolean }[];
+  /** Staff rows in sheet order */
+  staff: { rowNumber: number; employeeId: string; name: string }[];
 }
 
 export interface ImportPreview<TPayload> {
@@ -40,6 +63,8 @@ export interface ImportPreview<TPayload> {
   rows: ImportRow<TPayload>[];
   validCount: number;
   errorCount: number;
+  /** Set when the file is a monthly grid */
+  grid?: ImportGrid;
 }
 
 export interface TimetableAssignmentImportItem {
@@ -226,69 +251,239 @@ function mainSheet(wb: XLSX.WorkBook, preferred: string, required: string[]) {
 
 const overlaps = (aStart: string, aEnd: string, bStart: string, bEnd: string) => aStart <= bEnd && bStart <= aEnd;
 
-const finish = <T>(sheetName: string, rows: ImportRow<T>[]): ImportPreview<T> => {
+const finish = <T>(sheetName: string, rows: ImportRow<T>[], grid?: ImportGrid): ImportPreview<T> => {
   const validCount = rows.filter((r) => r.payload).length;
-  return { sheetName, rows, validCount, errorCount: rows.length - validCount };
+  return { sheetName, rows, validCount, errorCount: rows.length - validCount, ...(grid ? { grid } : {}) };
 };
 
 // ── Shift assignments ──
 
-/** Parses a Timetable Assignments template/export file. Throws when the file itself is unusable. */
+/**
+ * Month of a grid header cell: "ธันวาคม (12/2569)", "December (12/2026)" or "12/2026".
+ * A Buddhist year (above 2400) becomes the Gregorian year. Null when the cell holds no month.
+ */
+export function parseGridMonth(v: Cell): { year: number; month: number } | null {
+  const m = cellText(v).match(/(?:^|\D)(\d{1,2})\s*\/\s*(\d{4})(?:\D|$)/);
+  if (!m) return null;
+  const month = +m[1];
+  const year = +m[2] > 2400 ? +m[2] - 543 : +m[2];
+  return month >= 1 && month <= 12 ? { year, month } : null;
+}
+
+const dayNumber = (v: Cell): number | null => {
+  const n = positiveInt(v);
+  return n !== null && n <= 31 ? n : null;
+};
+
+/** Excel row number of a sheet_to_json row (blank rows are skipped, so the index is not enough). */
+const excelRowOf = (row: Cell[], fallback: number): number => {
+  const n = (row as unknown as { __rowNum__?: number }).__rowNum__;
+  return typeof n === "number" ? n + 1 : fallback;
+};
+
+/** Builds one shift row from an employee, a date and a timetable cell; shared by both layouts. */
+function assignmentRow(
+  rowNumber: number,
+  employeeText: string,
+  emp: ReturnType<typeof resolve>,
+  onDate: Date | null | undefined,
+  onDateText: string,
+  timetable: Cell,
+  tt: ReturnType<typeof resolve>,
+  seen: Map<string, number>,
+  where = ""
+): ImportRow<TimetableAssignmentImportItem> {
+  const errors: string[] = [];
+  if (!emp) errors.push("Employee is required");
+  else if ("error" in emp) errors.push(emp.error);
+  const employeeId = emp && "value" in emp ? cellText(emp.value) : "";
+
+  if (!tt) errors.push("Timetable is required");
+  else if ("error" in tt) errors.push(tt.error);
+  const timeTableCode = tt && "value" in tt ? cellText(tt.value) : "";
+
+  if (onDate === null) errors.push("On Date is required");
+  else if (onDate === undefined) errors.push(`On Date "${onDateText}" is not a valid date`);
+
+  if (employeeId && onDate) {
+    const key = `${employeeId.toUpperCase()}|${ymd(onDate)}`;
+    const first = seen.get(key);
+    if (first) errors.push(`Same employee and date as row ${first}`);
+    else seen.set(key, rowNumber);
+  }
+
+  return {
+    rowNumber,
+    display: {
+      employee: employeeText,
+      employeeId,
+      onDate: onDate ? ymd(onDate) : onDateText,
+      timetable: cellText(timetable),
+      timeTableCode,
+    },
+    payload:
+      errors.length === 0 && onDate
+        ? { timeAttendanceId: 0, employeeId, onDate: `${ymd(onDate)}T00:00:00`, timeTableCode }
+        : null,
+    errors: where ? errors.map((e) => `${where}: ${e}`) : errors,
+    notes: [],
+  };
+}
+
+/**
+ * Splits a grid cell into its prefixes and the timetable code: "*BKK-D" → BKK-D with "asterisk",
+ * "(LE)BKK-N" → BKK-N with "le". The prefixes only mark the cell; the code is what is imported.
+ */
+export function parseGridCellCode(text: string): { code: string; marks: GridCellMark[] } {
+  let rest = text.trim();
+  const marks = new Set<GridCellMark>();
+  for (;;) {
+    if (rest.startsWith("*")) {
+      marks.add("asterisk");
+      rest = rest.slice(1).trim();
+      continue;
+    }
+    const le = rest.match(/^\(\s*LE\s*\)/i);
+    if (le) {
+      marks.add("le");
+      rest = rest.slice(le[0].length).trim();
+      continue;
+    }
+    return { code: rest, marks: [...marks] };
+  }
+}
+
+/**
+ * Monthly grid layout: one row per staff member, one column per day, a timetable code in each cell.
+ * Above the days are a month header ("ธันวาคม (12/2569)") and a row of day numbers (1–31); the columns
+ * before the days hold the name and the employee id. Returns null when the sheet is not such a grid.
+ */
+function parseAssignmentGrid(
+  rows: SheetRows,
+  staffs: Lookup | null,
+  timetables: Lookup | null
+): { rows: ImportRow<TimetableAssignmentImportItem>[]; grid: ImportGrid } | null {
+  // The day-number row: the first row near the top with at least 7 day numbers
+  const dayRowAt = rows.slice(0, 10).findIndex((r) => r.filter((c) => dayNumber(c) !== null).length >= 7);
+  if (dayRowAt < 0) return null;
+  const dayRow = rows[dayRowAt];
+  const firstDayCol = dayRow.findIndex((c) => dayNumber(c) !== null);
+
+  // Month of every day column: a header label applies to the right until the next label; a day number
+  // lower than the one before (31 → 1) with no new label moves to the next month
+  const labels = new Map<number, { year: number; month: number }>();
+  for (const r of rows.slice(0, dayRowAt)) {
+    r.forEach((c, i) => {
+      const month = i >= firstDayCol ? parseGridMonth(c) : null;
+      if (month && !labels.has(i)) labels.set(i, month);
+    });
+  }
+  if (labels.size === 0) {
+    throw new Error('The month header was not found above the day numbers, e.g. "ธันวาคม (12/2569)" or "12/2026".');
+  }
+  const dateOfCol = new Map<number, { date: Date | null; label: string }>();
+  let current: { year: number; month: number } | null = null;
+  let lastDay = 0;
+  for (let i = firstDayCol; i < dayRow.length; i++) {
+    const day = dayNumber(dayRow[i]);
+    if (day === null) continue;
+    const label = labels.get(i);
+    if (label) current = label;
+    else if (current && day < lastDay) {
+      current = current.month === 12 ? { year: current.year + 1, month: 1 } : { year: current.year, month: current.month + 1 };
+    }
+    lastDay = day;
+    if (!current) continue; // days left of the first month label
+    dateOfCol.set(i, {
+      date: makeDate(current.year, current.month, day),
+      label: `${current.year}-${pad(current.month)}-${pad(day)}`,
+    });
+  }
+
+  // Name and employee id columns, by their header; else the two columns before the days
+  const headerText = (i: number) =>
+    rows.slice(0, dayRowAt + 1).map((r) => cellText(r[i])).join(" ").toLowerCase().replace(/\s+/g, "");
+  const leftCols = Array.from({ length: firstDayCol }, (_, i) => i);
+  const idCol =
+    leftCols.find((i) => /รหัส|employeeid|empid|staffid|^id$/.test(headerText(i))) ?? (firstDayCol >= 2 ? firstDayCol - 1 : -1);
+  const nameCol = leftCols.find((i) => i !== idCol && /ชื่อ|name|employee/.test(headerText(i))) ?? leftCols.find((i) => i !== idCol) ?? -1;
+
+  const out: ImportRow<TimetableAssignmentImportItem>[] = [];
+  const grid: ImportGrid = {
+    days: [...dateOfCol.values()].map(({ date, label }) => ({ key: label, valid: !!date })),
+    staff: [],
+  };
+  const seen = new Map<string, number>();
+  rows.slice(dayRowAt + 1).forEach((row, i) => {
+    const nameCell = nameCol >= 0 ? row[nameCol] : null;
+    const idCell = idCol >= 0 ? row[idCol] : null;
+    const filled = [...dateOfCol.keys()].filter((col) => cellText(row[col]));
+    if (!cellText(nameCell) && !cellText(idCell) && filled.length === 0) return; // blank row
+    const rowNumber = excelRowOf(row, dayRowAt + i + 2);
+    const staff = grid.staff.push({ rowNumber, employeeId: cellText(idCell), name: cellText(nameCell) }) - 1;
+    // The id is the safer key (names may be written in Thai); the lookup holds both
+    const emp = resolve("Employee", cellText(idCell) ? idCell : nameCell, null, staffs);
+    const employeeText = cellText(nameCell) || cellText(idCell);
+    for (const col of filled) {
+      const { date, label } = dateOfCol.get(col)!;
+      const text = cellText(row[col]);
+      const { code, marks } = parseGridCellCode(text);
+      const tt = resolve("Timetable", code, code, timetables);
+      out.push({
+        ...assignmentRow(rowNumber, employeeText, emp, date ?? undefined, label, text, tt, seen, `Day ${label}`),
+        gridCell: { staff, day: label, text, marks },
+      });
+    }
+  });
+  return { rows: out, grid };
+}
+
+/**
+ * Parses a Timetable Assignments file: the list layout of the Template / Export buttons (employee,
+ * onDate, timetable columns) or the monthly grid layout (see parseAssignmentGrid). Throws when the
+ * file itself is unusable.
+ */
 export function parseTimetableAssignmentsFile(data: ArrayBuffer): ImportPreview<TimetableAssignmentImportItem> {
   const wb = readWorkbook(data);
-  const { sheetName, rows, col } = mainSheet(wb, "timetable assignments", ["employee", "onDate", "timetable"]);
   const staffs = buildLookup(wb, "_staffs", ["fullNameEn", "employeeId"], "employeeId");
   const timetables = buildLookup(wb, "_staffTimeTables", ["name", "code"], "code");
 
+  const sheetName = findSheet(wb, "timetable assignments");
+  const rows = sheetName ? sheetRows(wb, sheetName) : null;
+  if (!sheetName || !rows || rows.length === 0) throw new Error("The file has no data sheet.");
+  const idx = headerIndex(rows[0]);
+  const isList = ["employee", "onDate", "timetable"].every((h) => idx.has(normHeader(h)));
+  if (!isList) {
+    const grid = parseAssignmentGrid(rows, staffs, timetables);
+    if (grid) return finish(sheetName, grid.rows, grid.grid);
+    throw new Error(
+      "Missing column(s): employee, onDate, timetable. Please use the file from the Template button, " +
+        "or a monthly grid with a month header (e.g. 12/2026) and day numbers 1–31."
+    );
+  }
+
+  const { col } = mainSheet(wb, "timetable assignments", ["employee", "onDate", "timetable"]);
   const out: ImportRow<TimetableAssignmentImportItem>[] = [];
   const seen = new Map<string, number>();
 
-  rows.forEach((row, i) => {
+  rows.slice(1).forEach((row, i) => {
     const employee = col(row, "employee");
     const onDateCell = col(row, "onDate");
     const timetable = col(row, "timetable");
     if (![employee, onDateCell, timetable].some((c) => cellText(c))) return; // blank template row
 
-    const rowNumber = i + 2;
-    const errors: string[] = [];
-
-    const emp = resolve("Employee", employee, col(row, "employeeId"), staffs);
-    if (!emp) errors.push("Employee is required");
-    else if ("error" in emp) errors.push(emp.error);
-    const employeeId = emp && "value" in emp ? cellText(emp.value) : "";
-
-    const tt = resolve("Timetable", timetable, col(row, "timeTableCode"), timetables);
-    if (!tt) errors.push("Timetable is required");
-    else if ("error" in tt) errors.push(tt.error);
-    const timeTableCode = tt && "value" in tt ? cellText(tt.value) : "";
-
-    const onDate = parseDateCell(onDateCell);
-    if (onDate === null) errors.push("On Date is required");
-    else if (onDate === undefined) errors.push(`On Date "${cellText(onDateCell)}" is not a valid date`);
-
-    if (employeeId && onDate) {
-      const key = `${employeeId.toUpperCase()}|${ymd(onDate)}`;
-      const first = seen.get(key);
-      if (first) errors.push(`Same employee and date as row ${first}`);
-      else seen.set(key, rowNumber);
-    }
-
-    out.push({
-      rowNumber,
-      display: {
-        employee: cellText(employee),
-        employeeId,
-        onDate: onDate ? ymd(onDate) : cellText(onDateCell),
-        timetable: cellText(timetable),
-        timeTableCode,
-      },
-      payload:
-        errors.length === 0 && onDate
-          ? { timeAttendanceId: 0, employeeId, onDate: `${ymd(onDate)}T00:00:00`, timeTableCode }
-          : null,
-      errors,
-      notes: [],
-    });
+    out.push(
+      assignmentRow(
+        i + 2,
+        cellText(employee),
+        resolve("Employee", employee, col(row, "employeeId"), staffs),
+        parseDateCell(onDateCell),
+        cellText(onDateCell),
+        timetable,
+        resolve("Timetable", timetable, col(row, "timeTableCode"), timetables),
+        seen
+      )
+    );
   });
 
   return finish(sheetName, out);
@@ -315,6 +510,8 @@ export function parseLeavesFile(data: ArrayBuffer, options: LeaveImportOptions):
     "endDate",
   ]);
   const staffs = buildLookup(wb, "_staffs", ["fullNameEn", "employeeId"], "id");
+  const staffCodeById = buildLookup(wb, "_staffs", ["id"], "employeeId");
+  const staffCodeByName = buildLookup(wb, "_staffs", ["fullNameEn", "employeeId"], "employeeId");
   const types = buildLookup(wb, "_staffLeaveTypes", ["code", "name"], "id");
   const statuses = buildLookup(wb, "_staffLeaveStatus", ["code", "name"], "id");
 
@@ -400,10 +597,16 @@ export function parseLeavesFile(data: ArrayBuffer, options: LeaveImportOptions):
       else seen.set(staffId, [...earlier, [s, e, rowNumber]]);
     }
 
+    const employeeId =
+      cellText(col(row, "employeeId")) ||
+      (staffId ? cellText(staffCodeById?.byKey.get(normKey(staffId))) : "") ||
+      (cellText(employee) ? cellText(staffCodeByName?.byKey.get(normKey(employee))) : "");
+
     out.push({
       rowNumber,
       display: {
         employee: cellText(employee),
+        employeeId,
         leaveType: cellText(type),
         leaveStatus: cellText(status),
         startDate: start ? ymd(start) : cellText(col(row, "startDate")),
@@ -466,7 +669,7 @@ export function checkAssignmentsAgainstSaved(
       `Already has shift ${code} on this date: change it on the schedule (import only adds new shifts)`
     );
   });
-  return finish(preview.sheetName, rows);
+  return finish(preview.sheetName, rows, preview.grid);
 }
 
 /** Leave rows against saved leave of the same staff with overlapping dates (rejected leave ignored). */

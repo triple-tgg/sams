@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, FileSpreadsheet, LayoutGrid, List, Loader2, XCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { ImportPreview } from "@/lib/api/migration/hrTimeLeaveImport";
+import ImportGridPreview from "./ImportGridPreview";
 
 export interface ImportPreviewColumn {
   key: string;
@@ -33,6 +34,13 @@ interface Props<T> {
 type Step = "preview" | "importing" | "done";
 const PER_PAGE = 50;
 
+// Preview cells: tighter than the default table, and text exactly as written in the file (the
+// default cell capitalises every word)
+const headCls = "h-10 px-3";
+const cellCls = "h-auto px-3 py-2 normal-case";
+// Status stays in view at the right edge, however wide the other columns are
+const statusCls = "sticky right-0 w-[260px] min-w-[260px] max-w-[260px] whitespace-normal border-l";
+
 /**
  * Shows the rows read from an Excel file, with each row's problems, before anything is saved.
  * Only rows without problems are sent; nothing is saved until the user presses Import.
@@ -53,6 +61,8 @@ export default function ExcelImportPreviewDialog<T>({
   const [page, setPage] = useState(1);
   const [importError, setImportError] = useState<string | null>(null);
   const [importedCount, setImportedCount] = useState<number | null>(null);
+  // A monthly grid file opens in the grid view, shown the way the sheet looks
+  const [view, setView] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     if (open) {
@@ -61,8 +71,10 @@ export default function ExcelImportPreviewDialog<T>({
       setPage(1);
       setImportError(null);
       setImportedCount(null);
+      setView("grid");
     }
   }, [open, preview]);
+  const showGrid = !!preview?.grid && view === "grid";
 
   const rows = useMemo(
     () => (preview ? (onlyErrors ? preview.rows.filter((r) => r.errors.length) : preview.rows) : []),
@@ -128,21 +140,45 @@ export default function ExcelImportPreviewDialog<T>({
                   </span>
                 )}
               </div>
-              {errorCount > 0 && (
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="import-only-errors"
-                    checked={onlyErrors}
-                    onCheckedChange={(v) => {
-                      setOnlyErrors(v);
-                      setPage(1);
-                    }}
-                  />
-                  <Label htmlFor="import-only-errors" className="text-sm">
-                    Show only rows with problems
-                  </Label>
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-4">
+                {preview?.grid && (
+                  <div className="flex rounded-md border p-0.5" role="group" aria-label="Preview layout">
+                    {(
+                      [
+                        ["grid", "Grid", LayoutGrid],
+                        ["list", "List", List],
+                      ] as const
+                    ).map(([key, label, Icon]) => (
+                      <Button
+                        key={key}
+                        type="button"
+                        size="sm"
+                        variant={view === key ? "default" : "ghost"}
+                        className="h-7 gap-1 px-2.5"
+                        aria-pressed={view === key}
+                        onClick={() => setView(key)}
+                      >
+                        <Icon className="h-3.5 w-3.5" /> {label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {errorCount > 0 && (
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      id="import-only-errors"
+                      checked={onlyErrors}
+                      onCheckedChange={(v) => {
+                        setOnlyErrors(v);
+                        setPage(1);
+                      }}
+                    />
+                    <Label htmlFor="import-only-errors" className="text-sm">
+                      Show only rows with problems
+                    </Label>
+                  </div>
+                )}
+              </div>
             </div>
 
             {errorCount > 0 && (
@@ -162,63 +198,70 @@ export default function ExcelImportPreviewDialog<T>({
               </div>
             )}
 
-            <div className="min-h-0 flex-1 overflow-auto rounded-md border">
-              <Table>
-                <TableHeader className="sticky top-0 z-10 bg-background">
-                  <TableRow>
-                    <TableHead className="w-16">Row</TableHead>
-                    {columns.map((c) => (
-                      <TableHead key={c.key} className={c.className}>
-                        {c.label}
-                      </TableHead>
-                    ))}
-                    <TableHead className="min-w-[220px]">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pageRows.length === 0 ? (
+            {showGrid && preview?.grid ? (
+              <ImportGridPreview grid={preview.grid} rows={preview.rows} onlyErrors={onlyErrors} />
+            ) : (
+              <div className="min-h-0 flex-1 overflow-auto rounded-md border">
+                <Table>
+                  <TableHeader className="sticky top-0 z-10 bg-background">
                     <TableRow>
-                      <TableCell colSpan={columns.length + 2} className="py-8 text-center text-muted-foreground">
-                        No rows to show.
-                      </TableCell>
+                      <TableHead className={cn(headCls, "w-14")}>No.</TableHead>
+                      {columns.map((c) => (
+                        <TableHead key={c.key} className={cn(headCls, c.className)}>
+                          {c.label}
+                        </TableHead>
+                      ))}
+                      <TableHead className={cn(headCls, statusCls, "z-[1] bg-background")}>Status</TableHead>
                     </TableRow>
-                  ) : (
-                    pageRows.map((r) => (
-                      <TableRow key={r.rowNumber} className={cn(r.errors.length > 0 && "bg-destructive/5")}>
-                        <TableCell className="text-muted-foreground">{r.rowNumber}</TableCell>
-                        {columns.map((c) => (
-                          <TableCell key={c.key} className={c.className}>
-                            {r.display[c.key] || <span className="text-muted-foreground">—</span>}
-                          </TableCell>
-                        ))}
-                        <TableCell>
-                          {r.errors.length === 0 ? (
-                            <div className="space-y-0.5">
-                              <span className="flex items-center gap-1 text-success">
-                                <CheckCircle2 className="h-4 w-4" /> Ready
-                              </span>
-                              {r.notes.map((n) => (
-                                <p key={n} className="text-xs normal-case text-warning">
-                                  {n}
-                                </p>
-                              ))}
-                            </div>
-                          ) : (
-                            <ul className="space-y-0.5 text-xs normal-case text-destructive">
-                              {r.errors.map((e) => (
-                                <li key={e}>{e}</li>
-                              ))}
-                            </ul>
-                          )}
+                  </TableHeader>
+                  <TableBody>
+                    {pageRows.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={columns.length + 2} className="py-8 text-center text-muted-foreground">
+                          No rows to show.
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+                    ) : (
+                      pageRows.map((r, i) => (
+                        // One Excel row can give several preview rows (a monthly grid), so the row number is not unique
+                        <TableRow key={`${(page - 1) * PER_PAGE + i}-${r.rowNumber}`} className={cn(r.errors.length > 0 && "bg-destructive/5")}>
+                          <TableCell className={cn(cellCls, "text-muted-foreground")}>{(page - 1) * PER_PAGE + i + 1}</TableCell>
+                          {columns.map((c) => (
+                            <TableCell key={c.key} className={cn(cellCls, c.className)}>
+                              {r.display[c.key] || <span className="text-muted-foreground">—</span>}
+                            </TableCell>
+                          ))}
+                          <TableCell
+                            className={cn(cellCls, statusCls, r.errors.length > 0 ? "bg-red-50" : "bg-background")}
+                          >
+                            {r.errors.length === 0 ? (
+                              <div className="space-y-0.5">
+                                <span className="flex items-center gap-1 text-success">
+                                  <CheckCircle2 className="h-4 w-4" /> Ready
+                                </span>
+                                {r.notes.map((n) => (
+                                  <p key={n} className="text-xs normal-case text-warning">
+                                    {n}
+                                  </p>
+                                ))}
+                              </div>
+                            ) : (
+                              <ul className="space-y-0.5 text-xs normal-case text-destructive">
+                                {r.errors.map((e) => (
+                                  <li key={e}>{e}</li>
+                                ))}
+                              </ul>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
 
-            {pageCount > 1 && (
+            {!showGrid && pageCount > 1 && (
               <div className="flex items-center justify-end gap-2 text-sm">
                 <Button variant="outline" size="sm" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
                   <ChevronLeft className="h-4 w-4" />

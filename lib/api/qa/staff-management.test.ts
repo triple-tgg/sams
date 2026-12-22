@@ -12,6 +12,7 @@ import {
     deleteStaff,
     getQAStaffList,
     isAmo145Staff,
+    splitEmploymentStatusIds,
     resolveStaffAmo145,
     staffPositionName,
     formatEducationYears,
@@ -174,13 +175,17 @@ describe("staff education years", () => {
 describe("staff department mapping fields", () => {
     it("keeps the mapping and HR master ids when another field is edited", () => {
         const payload = buildStaffUpsertRequest(
-            makeStaff({ staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3, staffEmploymentStatusId: 4 }),
+            makeStaff({
+                staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3, staffEmploymentStatusId: 4,
+                underCLevelId: 7, staffDivisionId: 8, staffDepartmentId: 9, staffDepartmentPositionId: 10, staffDepartmentPositionLevelId: 11, staffJobTitleId: 13,
+            }),
             { phone: "02" },
         );
         expect(payload).toMatchObject({
             phone: "02", staffDepartmentMappingId: 12, staffNationalTypeId: 1, staffCareerTrackId: 2, staffJobGradeId: 3, staffEmploymentStatusId: 4,
+            underCLevelId: 7, staffDivisionId: 8, staffDepartmentId: 9, staffDepartmentPositionId: 10, staffDepartmentPositionLevelId: 11, staffJobTitleId: 13,
         });
-        for (const removed of ["staffDepartmentPositionId", "isDepartmentAmo145", "staffDepartmentPositionAmo145Id"]) {
+        for (const removed of ["isDepartmentAmo145", "staffDepartmentPositionAmo145Id"]) {
             expect(payload).not.toHaveProperty(removed);
         }
     });
@@ -194,7 +199,7 @@ describe("staff department mapping fields", () => {
     it("does not send the removed AMO 145 flag in the list filter", async () => {
         axiosMock.post.mockReset().mockResolvedValueOnce({ data: {} });
         await getQAStaffList({
-            name: "", employeeId: "", departmentId: 0, staffstypeId: [], isActive: true, sortBy: "", sortDirection: "",
+            name: "", employeeId: "", departmentId: 0, staffstypeId: [], sortBy: "", sortDirection: "",
             page: 1, perPage: 10, staffDepartmentPositionAmo145IdList: [3, 0],
         });
         const body = axiosMock.post.mock.calls[0][1];
@@ -262,21 +267,28 @@ describe("staff API fields (2026-12-18 / 2026-12-19)", () => {
         expect(payload.staffAircraftLicenseList[0]).not.toHaveProperty("staffAircraftLicensTypeId");
     });
 
-    // Backend removed these from ReqStaffUpsert on 2026-12-19: staffDepartmentMappingId alone sets them
-    it("upsertStaff sends the mapping id only, without organisation ids or a mapping lookup", async () => {
+    // Back in ReqStaffUpsert since 2026-12-22, stored apart from the mapping
+    it("upsertStaff sends the staff's own organisation ids back unchanged, without a mapping lookup", async () => {
         axiosMock.get.mockReset();
         axiosMock.post.mockReset().mockResolvedValueOnce({ data: { message: "success" } });
-        await upsertStaff(buildStaffUpsertRequest(makeStaff({ staffDepartmentMappingId: 12 })));
+        await upsertStaff(
+            buildStaffUpsertRequest(
+                makeStaff({ staffDepartmentMappingId: 12, underCLevelId: 3, staffDivisionId: 4, staffDepartmentId: 5 })
+            )
+        );
         expect(axiosMock.get).not.toHaveBeenCalled();
-        const body = axiosMock.post.mock.calls[0][1];
-        expect(body.staffDepartmentMappingId).toBe(12);
-        for (const key of ["underCLevelId", "staffDivisionId", "staffDepartmentId", "staffDepartmentPositionId", "staffDepartmentPositionLevelId"]) {
-            expect(body).not.toHaveProperty(key);
-        }
+        expect(axiosMock.post.mock.calls[0][1]).toMatchObject({
+            staffDepartmentMappingId: 12,
+            underCLevelId: 3,
+            staffDivisionId: 4,
+            staffDepartmentId: 5,
+            staffDepartmentPositionId: null,
+            staffDepartmentPositionLevelId: null,
+        });
     });
 
     it("sends the Department Mapping list filter only when it is set", async () => {
-        const base = { name: "", employeeId: "", departmentId: 0, staffstypeId: [], isActive: true, sortBy: "", sortDirection: "", page: 1, perPage: 10 };
+        const base = { name: "", employeeId: "", departmentId: 0, staffstypeId: [], sortBy: "", sortDirection: "", page: 1, perPage: 10 };
         axiosMock.post.mockReset().mockResolvedValue({ data: {} });
         await getQAStaffList(base);
         await getQAStaffList({ ...base, staffDepartmentMappingId: 12 });
@@ -311,5 +323,70 @@ describe("staffPositionName", () => {
         ).toBe("Mechanic");
         expect(staffPositionName(staff({ jobTitle: "Planner" }))).toBe("Planner");
         expect(staffPositionName(staff())).toBe("");
+    });
+});
+
+describe("splitEmploymentStatusIds", () => {
+    it("uses the master's isActive flag when it is sent", () => {
+        expect(
+            splitEmploymentStatusIds([
+                { id: 1, code: "Active", isActive: true },
+                { id: 6, code: "Resign", isActive: true },
+                { id: 8, code: "Terminated", isActive: false },
+                { id: 9, code: "Old", isActive: false, isdelete: true },
+            ])
+        ).toEqual({ active: [1, 6], inactive: [8] });
+    });
+
+    it("treats Resign and Blacklist as inactive while the master has no flag", () => {
+        expect(
+            splitEmploymentStatusIds([
+                { id: 1, code: "Active", name: "Active" },
+                { id: 7, code: "Blacklist", name: "Blacklist" },
+                { id: 6, code: "Resign", name: "Resign" },
+                { id: 20, code: "BLACKLIST", name: "Black list (new id)" },
+            ])
+        ).toEqual({ active: [1], inactive: [7, 6, 20] });
+    });
+
+    it("returns empty lists for an empty master", () => {
+        expect(splitEmploymentStatusIds([])).toEqual({ active: [], inactive: [] });
+    });
+});
+
+describe("getQAStaffList employment status filter", () => {
+    const base = { name: "", employeeId: "", departmentId: 0, staffstypeId: [], sortBy: "", sortDirection: "", page: 1, perPage: 10 };
+    const statuses = {
+        data: {
+            responseData: [
+                { id: 1, code: "Active", name: "Active", isdelete: false },
+                { id: 2, code: "Active Quota", name: "Active Quota", isdelete: false },
+                { id: 6, code: "Resign", name: "Resign", isdelete: false },
+            ],
+        },
+    };
+
+    beforeEach(() => {
+        axiosMock.post.mockReset().mockResolvedValue({ data: {} });
+        axiosMock.get.mockReset().mockResolvedValue(statuses);
+    });
+
+    it("sends every status when no filter is given and never sends isActive", async () => {
+        await getQAStaffList(base);
+        const body = axiosMock.post.mock.calls[0][1];
+        expect(body.lsEmploymentStatusId).toEqual([]);
+        expect(body).not.toHaveProperty("isActive");
+    });
+
+    it("sends the explicit list, dropping empty ids", async () => {
+        await getQAStaffList({ ...base, lsEmploymentStatusId: [2, 0], isActive: false });
+        expect(axiosMock.post.mock.calls[0][1].lsEmploymentStatusId).toEqual([2]);
+    });
+
+    it("turns isActive into the matching statuses from the master", async () => {
+        await getQAStaffList({ ...base, isActive: true });
+        await getQAStaffList({ ...base, isActive: false });
+        expect(axiosMock.post.mock.calls[0][1].lsEmploymentStatusId).toEqual([1, 2]);
+        expect(axiosMock.post.mock.calls[1][1].lsEmploymentStatusId).toEqual([6]);
     });
 });

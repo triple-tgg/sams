@@ -12,7 +12,7 @@ export const hrLeaveIntroduction: Tutorial = {
     id: "hr-leave-introduction",
     module: "hr",
     feature: "leave",
-    version: "1.3.0",
+    version: "1.3.2",
     type: "page-introduction",
     status: "active",
     roles: ["Any role with Leave (or HR Staff while the DB menu row is pending) › View"],
@@ -40,6 +40,8 @@ export const hrLeaveIntroduction: Tutorial = {
     ],
     lastUpdated: "2026-12-22",
     changelog: [
+        { version: "1.3.2", date: "2026-12-22", summary: "Header actions step: ⋮ menu order is now Import Excel, Export, Template." },
+        { version: "1.3.1", date: "2026-12-22", summary: "Header actions step: Refresh, Export, Template and Import Excel moved into the ⋮ menu." },
         { version: "1.3.0", date: "2026-12-22", summary: "Statuses match the backend (no Cancelled); Cancel Leave action removed." },
         { version: "1.2.0", date: "2026-12-22", summary: "Header actions step mentions the new Import Excel button and its preview." },
         { version: "1.1.0", date: "2026-12-22", summary: "Header actions step mentions the new Export and Template buttons." },

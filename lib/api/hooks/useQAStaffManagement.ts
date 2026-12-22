@@ -85,6 +85,7 @@ export const useQAStaffList = (
             params.stationId,
             params.staffstypeId,
             params.isActive,
+            params.lsEmploymentStatusId,
             params.staffDepartmentPositionAmo145IdList,
         ],
         queryFn: () => getQAStaffList(params),

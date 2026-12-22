@@ -12,6 +12,7 @@ import {
   List,
   Loader2,
   Moon,
+  MoreVertical,
   Pencil,
   Plus,
   RefreshCw,
@@ -27,6 +28,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 import { MENU_REF } from "@/lib/permission-codes";
@@ -67,6 +75,7 @@ import {
   timeLeaveKeys,
 } from "@/lib/api/hr/time-leave.hooks";
 import ShiftAssignDialog, { timeTableLabel, type ShiftAssignValues } from "./ShiftAssignDialog";
+import RemoveShiftDialog from "./RemoveShiftDialog";
 
 const MENU_CODE = MENU_REF.HR_SHIFT_SCHEDULE;
 
@@ -122,6 +131,8 @@ const ShiftSchedulePage = () => {
   const [onlyAssigned, setOnlyAssigned] = useState(false);
   const [staffPage, setStaffPage] = useState(1);
   const [dialog, setDialog] = useState<DialogState>({ open: false });
+  // The shift waiting for the user to confirm its removal
+  const [removeTarget, setRemoveTarget] = useState<StaffTimeTableAssignment | null>(null);
 
   // List view filters (sent to the API)
   const [listEmployee, setListEmployee] = useState("");
@@ -230,12 +241,18 @@ const ShiftSchedulePage = () => {
     );
   };
 
+  /** Asks first; the shift is deleted only from the confirm dialog */
+  const askRemove = (assignment: StaffTimeTableAssignment) => {
+    if (perm.canDelete) setRemoveTarget(assignment);
+  };
+
   const handleRemove = (assignment: StaffTimeTableAssignment) => {
     if (!perm.canDelete) return;
     remove.mutate(assignment.timeAttendanceId, {
       onSuccess: (res) => {
         if (isSuccess(res)) {
           toast.success("Shift removed");
+          setRemoveTarget(null);
           close();
         } else toast.error(res?.error || "Failed to remove shift");
       },
@@ -307,35 +324,10 @@ const ShiftSchedulePage = () => {
                 </button>
               ))}
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => (view === "week" ? weekQuery.refetch() : listQuery.refetch())}
-              disabled={weekQuery.isFetching || listQuery.isFetching}
-            >
-              <RefreshCw
-                className={cn("mr-2 h-4 w-4", (weekQuery.isFetching || listQuery.isFetching) && "animate-spin")}
-              />
-              Refresh
-            </Button>
-            <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
-              <Button variant="outline" size="sm" onClick={downloadExport} disabled={isExporting}>
-                {isExporting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <FileSpreadsheet className="mr-2 h-4 w-4" />
-                )}
-                Export
-              </Button>
-            </PermissionActionGuard>
             <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
-              <Button variant="outline" size="sm" onClick={downloadTemplate} disabled={isDownloadingTemplate}>
-                {isDownloadingTemplate ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="mr-2 h-4 w-4" />
-                )}
-                Template
+              <Button size="sm" onClick={() => setDialog({ open: true, existing: null })}>
+                <Plus className="mr-2 h-4 w-4" />
+                Assign Shift
               </Button>
               <input
                 ref={excelImport.inputRef}
@@ -344,27 +336,66 @@ const ShiftSchedulePage = () => {
                 className="hidden"
                 onChange={excelImport.onFileChange}
               />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={excelImport.pickFile}
-                disabled={excelImport.isReading}
-                data-tour="hr.shift-schedule.import"
-              >
-                {excelImport.isReading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <FileUp className="mr-2 h-4 w-4" />
-                )}
-                Import Excel
-              </Button>
             </PermissionActionGuard>
-            <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
-              <Button size="sm" onClick={() => setDialog({ open: true, existing: null })}>
-                <Plus className="mr-2 h-4 w-4" />
-                Assign Shift
-              </Button>
-            </PermissionActionGuard>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label="More actions"
+                  data-tour="hr.shift-schedule.more-actions"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem
+                  onSelect={() => (view === "week" ? weekQuery.refetch() : listQuery.refetch())}
+                  disabled={weekQuery.isFetching || listQuery.isFetching}
+                >
+                  <RefreshCw
+                    className={cn("mr-2 h-4 w-4", (weekQuery.isFetching || listQuery.isFetching) && "animate-spin")}
+                  />
+                  Refresh
+                </DropdownMenuItem>
+                {(perm.canExport || perm.canCreate) && <DropdownMenuSeparator />}
+                <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+                  <DropdownMenuItem
+                    onSelect={excelImport.pickFile}
+                    disabled={excelImport.isReading}
+                    data-tour="hr.shift-schedule.import"
+                  >
+                    {excelImport.isReading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileUp className="mr-2 h-4 w-4" />
+                    )}
+                    Import Excel
+                  </DropdownMenuItem>
+                </PermissionActionGuard>
+                <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
+                  <DropdownMenuItem onSelect={downloadExport} disabled={isExporting}>
+                    {isExporting ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                    )}
+                    Export
+                  </DropdownMenuItem>
+                </PermissionActionGuard>
+                <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+                  <DropdownMenuItem onSelect={downloadTemplate} disabled={isDownloadingTemplate}>
+                    {isDownloadingTemplate ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="mr-2 h-4 w-4" />
+                    )}
+                    Template
+                  </DropdownMenuItem>
+                </PermissionActionGuard>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </CardHeader>
 
@@ -613,7 +644,7 @@ const ShiftSchedulePage = () => {
                                     size="icon"
                                     className="h-8 w-8 text-destructive"
                                     aria-label="Remove shift"
-                                    onClick={() => setDialog({ open: true, existing: a })}
+                                    onClick={() => askRemove(a)}
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
@@ -678,11 +709,22 @@ const ShiftSchedulePage = () => {
               isRemoving={remove.isPending}
               onClose={close}
               onSave={handleSave}
-              onRemove={handleRemove}
+              onRemove={askRemove}
             />
           )}
         </DialogContent>
       </Dialog>
+
+      <RemoveShiftDialog
+        target={removeTarget}
+        staffName={(() => {
+          const p = removeTarget && staffByEmployee.get((removeTarget.employeeId ?? "").trim().toUpperCase());
+          return p ? p.fullNameEn || p.name || undefined : undefined;
+        })()}
+        isRemoving={remove.isPending}
+        onCancel={() => setRemoveTarget(null)}
+        onConfirm={handleRemove}
+      />
 
       <ExcelImportPreviewDialog
         open={excelImport.open}

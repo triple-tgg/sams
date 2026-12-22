@@ -126,6 +126,14 @@ export interface StaffData {
     staffTypeId?: number
     /** Department Mapping row that sets position, department and AMO 145 */
     mappingId?: number | null
+    /** The staff member's own organisation ids (underCLevelId = Unit); null when not set. */
+    orgUnitId?: number | null
+    orgDivisionId?: number | null
+    orgDepartmentId?: number | null
+    orgPositionId?: number | null
+    orgPositionLevelId?: number | null
+    /** The staff member's own Job Title (staffJobTitles master); null when not set. */
+    orgJobTitleId?: number | null
     nationalTypeId?: number | null
     jobGradeId?: number | null
     careerTrackId?: number | null
