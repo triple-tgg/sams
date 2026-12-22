@@ -20,7 +20,7 @@ import {
   useUpsertAircraftType,
   useDeleteAircraftType,
 } from "@/lib/api/master/aircraft-types/aircraft-types.hooks";
-import { fetchAircraftTypeById, type AircraftType } from "@/lib/api/master/aircraft-types/aircraft-types";
+import { fetchAircraftTypeById, type AircraftType, type AircraftTypeConfigFlags } from "@/lib/api/master/aircraft-types/aircraft-types";
 import { AE_MENU, UpdatedMeta, th } from "./shared";
 
 // ── Form ─────────────────────────────────────────────────────────
@@ -47,6 +47,8 @@ interface FormState {
   flagApu: boolean;
   colorForeground: string;
   colorBackground: string;
+  /** Family group whose config the flag switches show (read-only). Not sent on save. */
+  familyGroup: { code: string; name: string; config: AircraftTypeConfigFlags | null } | null;
 }
 
 const DEFAULT_COLOR_FOREGROUND = "#FFFFFF";
@@ -68,6 +70,7 @@ const emptyForm: FormState = {
   flagApu: true,
   colorForeground: DEFAULT_COLOR_FOREGROUND,
   colorBackground: DEFAULT_COLOR_BACKGROUND,
+  familyGroup: null,
 };
 
 // ── Helpers ──────────────────────────────────────────────────────
@@ -243,13 +246,20 @@ const subCellClass = "px-2 py-2 text-center border-x border-border/30";
 
 // Sticky column styles (left-pinned on horizontal scroll)
 const stickyBase = "sticky z-10";
-const sticky0 = cn(stickyBase, "left-0");           // Family
-const sticky1 = cn(stickyBase, "left-[80px]");       // Model
+const sticky0 = cn(stickyBase, "left-0");           // Model
+const sticky1 = cn(stickyBase, "left-[80px]");       // A/C Type
 const sticky2 = cn(stickyBase, "left-[220px]");      // Type
 const sticky3 = cn(stickyBase, "left-[310px]");      // ICAO
 const stickyHeadBg = "bg-slate-50";
 const stickyBodyBg = "bg-white";
 const stickyBodyAltBg = "bg-slate-50";
+
+/**
+ * System config flags shown in the table come from the family group config
+ * (aircraftFamilyGroupObj.aircraftTypeConfigObj). Falls back to the row's own flags
+ * when the type has no family group config yet.
+ */
+const displayFlags = (c: AircraftType): AircraftTypeConfigFlags => c.aircraftFamilyGroupObj?.aircraftTypeConfigObj ?? c;
 
 // ── Component ────────────────────────────────────────────────────
 
@@ -291,6 +301,13 @@ export function SystemConfigTab() {
     flagApu: c.flagApu,
     colorForeground: c.colorForeground || DEFAULT_COLOR_FOREGROUND,
     colorBackground: c.colorBackground || DEFAULT_COLOR_BACKGROUND,
+    familyGroup: c.aircraftFamilyGroupObj
+      ? {
+          code: c.aircraftFamilyGroupObj.code ?? "",
+          name: c.aircraftFamilyGroupObj.name ?? "",
+          config: c.aircraftFamilyGroupObj.aircraftTypeConfigObj ?? null,
+        }
+      : null,
   });
   const [loadingDetail, setLoadingDetail] = useState(false);
   const openEdit = async (c: AircraftType) => {
@@ -302,7 +319,12 @@ export function SystemConfigTab() {
     try {
       const detail = await fetchAircraftTypeById(c.id);
       // Only apply if the user is still editing the same record
-      setForm((prev) => (prev.id === c.id ? toFormState(detail) : prev));
+      // Keep the family group from the list row if the detail response does not include it
+      setForm((prev) => {
+        if (prev.id !== c.id) return prev;
+        const next = toFormState(detail);
+        return { ...next, familyGroup: next.familyGroup ?? prev.familyGroup };
+      });
     } catch (e: any) {
       toast.error(e?.response?.data?.message || (e instanceof Error ? e.message : "Failed to load aircraft type"));
     } finally {
@@ -310,6 +332,9 @@ export function SystemConfigTab() {
     }
   };
   const closeModal = () => { setModalMode("closed"); setForm(emptyForm); };
+
+  // Flag switches are read-only and show the family group config (falls back to the type's own flags)
+  const formFlags: AircraftTypeConfigFlags = form.familyGroup?.config ?? form;
 
   const isDuplicateIcao = false;
 
@@ -412,8 +437,8 @@ export function SystemConfigTab() {
             <thead>
               {/* Row 1: Group headers */}
               <tr className="border-b border-border">
-                <th rowSpan={2} className={cn(th, sticky0, stickyHeadBg, "z-20 min-w-[80px]")}>Family</th>
-                <th rowSpan={2} className={cn(th, sticky1, stickyHeadBg, "z-20 min-w-[140px]")}>Model</th>
+                <th rowSpan={2} className={cn(th, sticky0, stickyHeadBg, "z-20 min-w-[80px]")}>Model</th>
+                <th rowSpan={2} className={cn(th, sticky1, stickyHeadBg, "z-20 min-w-[140px]")}>A/C Type</th>
                 <th rowSpan={2} className={cn(th, sticky2, stickyHeadBg, "z-20 min-w-[90px]")}>Type</th>
                 <th rowSpan={2} className={cn(th, sticky3, stickyHeadBg, "z-20 min-w-[70px] border-r border-border")}>ICAO</th>
                 <th colSpan={4} className={groupHeaderClass}>ENG (Engine)</th>
@@ -451,21 +476,21 @@ export function SystemConfigTab() {
                   </td>
                   <td className={cn("px-3 py-2.5 text-slate-700 min-w-[70px] border-r border-border", sticky3, i % 2 ? stickyBodyAltBg : stickyBodyBg)}>{c.code}</td>
                   {/* Engine flags */}
-                  <td className={subCellClass}><FlagIcon value={c.flagEnging1} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagEnging2} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagEnging3} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagEnging4} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagEnging1} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagEnging2} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagEnging3} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagEnging4} /></td>
                   {/* CSD flags */}
-                  <td className={subCellClass}><FlagIcon value={c.flagCsd1} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagCsd2} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagCsd3} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagCsd4} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagCsd1} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagCsd2} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagCsd3} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagCsd4} /></td>
                   {/* Hydraulic flags */}
-                  <td className={subCellClass}><FlagIcon value={c.flagHydrolicGreen} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagHydrolicBlue} /></td>
-                  <td className={subCellClass}><FlagIcon value={c.flagHydrolicYellow} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagHydrolicGreen} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagHydrolicBlue} /></td>
+                  <td className={subCellClass}><FlagIcon value={displayFlags(c).flagHydrolicYellow} /></td>
                   {/* APU */}
-                  <td className="px-3 py-2.5 text-center"><FlagIcon value={c.flagApu} /></td>
+                  <td className="px-3 py-2.5 text-center"><FlagIcon value={displayFlags(c).flagApu} /></td>
                   {/* Color — "Text" sample, click to update */}
                   <td className="px-3 py-2.5 text-center">
                     <PermissionActionGuard
@@ -537,13 +562,13 @@ export function SystemConfigTab() {
                 <Input value={form.code} disabled={modalMode === "edit"} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value, name: e.target.value }))} placeholder="e.g. A20N" className="mt-1 h-9 text-sm uppercase disabled:opacity-60" />
               </div>
               <div>
-                <Label className="text-xs font-medium text-slate-600">Aircraft family / Model Name *</Label>
+                <Label className="text-xs font-medium text-slate-600">Model *</Label>
                 <Input list="familyCode-list" value={form.familyCode} onChange={(e) => setForm((f) => ({ ...f, familyCode: e.target.value.toUpperCase(), modelName: e.target.value.toUpperCase() }))} placeholder="e.g. A320" className="mt-1 h-9 text-sm uppercase" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs font-medium text-slate-600">Model Sub Name</Label>
+                <Label className="text-xs font-medium text-slate-600">A/C Type</Label>
                 <Input list="modelSubName-list" value={form.modelSubName} onChange={(e) => setForm((f) => ({ ...f, modelSubName: e.target.value }))} placeholder="e.g. A320neo" className="mt-1 h-9 text-sm" />
               </div>
               <div>
@@ -558,10 +583,19 @@ export function SystemConfigTab() {
               </div>
             </div>
 
+            {/* System config flags — read-only, owned by the family group */}
+            <p className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-slate-600">
+              {form.familyGroup?.config ? (
+                <>Engine, CSD, Hydraulic and APU come from family group <span className="font-semibold text-slate-800">{form.familyGroup.code}</span>{form.familyGroup.name ? ` (${form.familyGroup.name})` : ""} and are read-only here.</>
+              ) : (
+                <>Engine, CSD, Hydraulic and APU are read-only here. This aircraft type has no family group config yet.</>
+              )}
+            </p>
+
             {/* Engine flags */}
             <FormGroup
               title="Engine"
-              summary={`${[form.flagEnging1, form.flagEnging2, form.flagEnging3, form.flagEnging4].filter(Boolean).length}/4`}
+              summary={`${[formFlags.flagEnging1, formFlags.flagEnging2, formFlags.flagEnging3, formFlags.flagEnging4].filter(Boolean).length}/4`}
               open={openGroups.engine}
               onOpenChange={toggleGroup("engine")}
             >
@@ -569,7 +603,7 @@ export function SystemConfigTab() {
                 {(["flagEnging1", "flagEnging2", "flagEnging3", "flagEnging4"] as const).map((key, idx) => (
                   <div key={key} className="flex items-center justify-between rounded-lg border border-border bg-slate-50 px-3 py-2">
                     <Label className="text-xs text-slate-600">Engine {idx + 1}</Label>
-                    <Switch checked={form[key]} onCheckedChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
+                    <Switch checked={formFlags[key]} disabled aria-readonly="true" />
                   </div>
                 ))}
               </div>
@@ -578,7 +612,7 @@ export function SystemConfigTab() {
             {/* CSD flags */}
             <FormGroup
               title="CSD/IDG/VSFG (Generator)"
-              summary={`${[form.flagCsd1, form.flagCsd2, form.flagCsd3, form.flagCsd4].filter(Boolean).length}/4`}
+              summary={`${[formFlags.flagCsd1, formFlags.flagCsd2, formFlags.flagCsd3, formFlags.flagCsd4].filter(Boolean).length}/4`}
               open={openGroups.csd}
               onOpenChange={toggleGroup("csd")}
             >
@@ -586,7 +620,7 @@ export function SystemConfigTab() {
                 {(["flagCsd1", "flagCsd2", "flagCsd3", "flagCsd4"] as const).map((key, idx) => (
                   <div key={key} className="flex items-center justify-between rounded-lg border border-border bg-slate-50 px-3 py-2">
                     <Label className="text-xs text-slate-600">#{idx + 1}</Label>
-                    <Switch checked={form[key]} onCheckedChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
+                    <Switch checked={formFlags[key]} disabled aria-readonly="true" />
                   </div>
                 ))}
               </div>
@@ -595,7 +629,7 @@ export function SystemConfigTab() {
             {/* Hydraulic flags */}
             <FormGroup
               title="Hydraulic"
-              summary={`${[form.flagHydrolicGreen, form.flagHydrolicBlue, form.flagHydrolicYellow].filter(Boolean).length}/3`}
+              summary={`${[formFlags.flagHydrolicGreen, formFlags.flagHydrolicBlue, formFlags.flagHydrolicYellow].filter(Boolean).length}/3`}
               open={openGroups.hydraulic}
               onOpenChange={toggleGroup("hydraulic")}
             >
@@ -607,7 +641,7 @@ export function SystemConfigTab() {
                 ] as const).map(([key, label]) => (
                   <div key={key} className="flex items-center justify-between rounded-lg border border-border bg-slate-50 px-3 py-2">
                     <Label className="text-xs text-slate-600">{label}</Label>
-                    <Switch checked={form[key]} onCheckedChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
+                    <Switch checked={formFlags[key]} disabled aria-readonly="true" />
                   </div>
                 ))}
               </div>
@@ -616,13 +650,13 @@ export function SystemConfigTab() {
             {/* APU */}
             <FormGroup
               title="APU"
-              summary={form.flagApu ? "Yes" : "No"}
+              summary={formFlags.flagApu ? "Yes" : "No"}
               open={openGroups.apu}
               onOpenChange={toggleGroup("apu")}
             >
               <div className="flex items-center justify-between rounded-lg border border-border bg-slate-50 px-3 py-2.5">
                 <Label className="text-sm font-medium text-slate-700">Has APU</Label>
-                <Switch checked={form.flagApu} onCheckedChange={(v) => setForm((f) => ({ ...f, flagApu: v }))} />
+                <Switch checked={formFlags.flagApu} disabled aria-readonly="true" />
               </div>
             </FormGroup>
 

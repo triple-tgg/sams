@@ -146,7 +146,7 @@ export function CombinationsTab({
           <table className="w-full border-collapse text-sm">
             <thead data-tour="master-data.aircraft-engine.table-header">
               <tr className="border-b-2 border-border bg-slate-50">
-                <th className={th}>Family</th>
+                <th className={th}>Aircraft Model</th>
                 <th className={th}>Series</th>
                 <th className={th}>Engine</th>
                 <th className={th}>Display label</th>
@@ -191,7 +191,7 @@ export function CombinationsTab({
             {modalMode === "add" ? "Add Aircraft-Engine combination" : "Edit combination"}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            1 row = 1 Aircraft family + Series + Engine pair (Atomic level)
+            1 row = 1 Aircraft Model + Series + Engine pair (Atomic level)
           </DialogDescription>
 
           <div className="space-y-4 py-1">
@@ -245,9 +245,9 @@ export function CombinationsTab({
                 </Popover>
               </div>
               <div>
-                <Label className="text-xs font-medium text-slate-600">Family</Label>
+                <Label className="text-xs font-medium text-slate-600">Aircraft Model</Label>
                 <Select value={form.familyCode} onValueChange={(v) => setForm((f) => ({ ...f, familyCode: v }))}>
-                  <SelectTrigger className={cn("mt-1 h-9 text-sm", !form.familyCode && "text-muted-foreground")}><SelectValue placeholder="Select Family" /></SelectTrigger>
+                  <SelectTrigger className={cn("mt-1 h-9 text-sm", !form.familyCode && "text-muted-foreground")}><SelectValue placeholder="Select Aircraft Model" /></SelectTrigger>
                   <SelectContent>
                     {familyOptions.map((family) => (
                       <SelectItem key={family} value={family}>{family}</SelectItem>

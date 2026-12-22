@@ -15,6 +15,8 @@ export interface StaffTimeTableAssignment {
   /** date-time, e.g. "2026-12-21T00:00:00" */
   onDate: string;
   timeTableCode: string | null;
+  /** "on" work day, "off" day off, "stop" leave; the code is saved without the "*" / "(LE)" mark */
+  assignState?: string | null;
   createTime?: string | null;
   createBy?: number | null;
   updateTime?: string | null;
@@ -46,6 +48,8 @@ export interface AssignmentUpsertRequest {
   /** date-time "YYYY-MM-DDT00:00:00" */
   onDate: string;
   timeTableCode: string;
+  /** Left out: the backend keeps "on" */
+  assignState?: AssignState;
 }
 
 export interface AssignmentResponse {
@@ -70,6 +74,46 @@ export const fromDateKey = (key: string): Date => {
 
 /** API date-time ("2026-12-21T00:00:00" or "2026-12-21") → "2026-12-21" */
 export const dateKeyOf = (value?: string | null): string => (value ?? "").slice(0, 10);
+
+/**
+ * The Time Table code a saved code points to, for lookups: the "*" and "(LE)" marks HR puts in front
+ * ("*BKK-D", "(LE)BKK-N") are kept in the saved code but are not part of the Time Table code.
+ */
+export type ShiftKind = "dayOff" | "leave" | "work";
+export type AssignState = "on" | "off" | "stop";
+
+const KIND_OF_STATE: Record<AssignState, ShiftKind> = { on: "work", off: "dayOff", stop: "leave" };
+export const STATE_OF_KIND: Record<ShiftKind, AssignState> = { work: "on", dayOff: "off", leave: "stop" };
+
+/**
+ * What a shift means. The backend saves it in assignState ("off" day off, "stop" leave, "on" work day,
+ * set from the "*" / "(LE)" mark on import); a code that still carries its mark is read from the mark.
+ */
+export const shiftKindOf = (code?: string | null, assignState?: string | null): ShiftKind => {
+  const text = (code ?? "").trim();
+  if (text.startsWith("*")) return "dayOff";
+  if (/^\(\s*LE\s*\)/i.test(text)) return "leave";
+  const state = (assignState ?? "").trim().toLowerCase() as AssignState;
+  return KIND_OF_STATE[state] ?? "work";
+};
+
+/** The code as HR writes it: "*BKK-D" for a day off, "(LE)BKK-N" for leave, "BKK-D" for a work day. */
+export const displayCode = (a: Pick<StaffTimeTableAssignment, "timeTableCode" | "assignState">): string => {
+  const code = (a.timeTableCode ?? "").trim();
+  if (!code || timeTableCodeKey(code) !== code.toUpperCase()) return code; // empty, or the mark is already there
+  const kind = shiftKindOf(code, a.assignState);
+  return kind === "dayOff" ? `*${code}` : kind === "leave" ? `(LE)${code}` : code;
+};
+
+/** Labels and colours of each kind, shared by the schedule and the import preview */
+export const SHIFT_KIND_STYLE: Record<ShiftKind, { label: string; className: string; swatch: string }> = {
+  dayOff: { label: "Day off (*)", className: "bg-red-100 text-red-800", swatch: "bg-red-100" },
+  leave: { label: "Leave (LE)", className: "bg-sky-100 text-sky-800", swatch: "bg-sky-100" },
+  work: { label: "Work day", className: "bg-green-100 text-green-800", swatch: "bg-green-100" },
+};
+
+export const timeTableCodeKey = (code?: string | null): string =>
+  (code ?? "").trim().replace(/^(?:\s*(?:\*|\(\s*LE\s*\)))+\s*/i, "").toUpperCase();
 
 /** "YYYY-MM-DD" → the date-time the API stores, without a zone so the date never moves */
 export const toApiDateTime = (key: string): string => `${key}T00:00:00`;

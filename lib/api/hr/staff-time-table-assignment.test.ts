@@ -12,6 +12,9 @@ import {
   shiftWeek,
   toApiDateTime,
   weekDateKeys,
+  displayCode,
+  shiftKindOf,
+  timeTableCodeKey,
 } from "./staff-time-table-assignment";
 
 describe("dates", () => {
@@ -68,5 +71,42 @@ describe("getAssignmentsOnDates", () => {
     expect(post.mock.calls[0][1].perPage).toBe(100);
     expect(post).toHaveBeenCalledTimes(3);
     expect(post.mock.calls[0][1]).toMatchObject({ onDate: "2026-12-21", employeeId: null, timeTableCode: null });
+  });
+});
+
+describe("timeTableCodeKey", () => {
+  it("drops the * and (LE) marks so a saved code finds its Time Table", () => {
+    expect(timeTableCodeKey("*BKK-D")).toBe("BKK-D");
+    expect(timeTableCodeKey(" (le) * bkk-n ")).toBe("BKK-N");
+    expect(timeTableCodeKey("BKK Office")).toBe("BKK OFFICE");
+    expect(timeTableCodeKey(null)).toBe("");
+  });
+});
+
+describe("shiftKindOf", () => {
+  it("reads the first mark: * day off, (LE) leave, none a work day", () => {
+    expect(shiftKindOf("*BKK-D")).toBe("dayOff");
+    expect(shiftKindOf(" (le)BKK-N")).toBe("leave");
+    expect(shiftKindOf("(LE)*BKK-N")).toBe("leave");
+    expect(shiftKindOf("BKK-D")).toBe("work");
+    expect(shiftKindOf(null)).toBe("work");
+  });
+});
+
+describe("assignState", () => {
+  it("gives the kind when the code has no mark, the mark winning otherwise", () => {
+    expect(shiftKindOf("BKK-D", "off")).toBe("dayOff");
+    expect(shiftKindOf("BKK-N", "STOP")).toBe("leave");
+    expect(shiftKindOf("BKK-D", "on")).toBe("work");
+    expect(shiftKindOf("BKK-D", "unknown")).toBe("work");
+    expect(shiftKindOf("*BKK-D", "on")).toBe("dayOff");
+  });
+
+  it("shows the code as HR writes it", () => {
+    expect(displayCode({ timeTableCode: "BKK-D", assignState: "off" })).toBe("*BKK-D");
+    expect(displayCode({ timeTableCode: "BKK-N", assignState: "stop" })).toBe("(LE)BKK-N");
+    expect(displayCode({ timeTableCode: "BKK-D", assignState: "on" })).toBe("BKK-D");
+    expect(displayCode({ timeTableCode: "*BKK-D", assignState: "off" })).toBe("*BKK-D");
+    expect(displayCode({ timeTableCode: null })).toBe("");
   });
 });

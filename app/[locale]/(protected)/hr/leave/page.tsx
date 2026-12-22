@@ -84,9 +84,9 @@ const MENU_CODE = MENU_REF.HR_LEAVE;
 
 const IMPORT_COLUMNS: ImportPreviewColumn[] = [
   { key: "employee", label: "Employee" },
-  { key: "employeeId", label: "Employee ID", className: "whitespace-nowrap" },
+  { key: "employeeId", label: "Employee ID" },
   { key: "leaveType", label: "Leave Type" },
-  { key: "leaveStatus", label: "Status" },
+  { key: "leaveStatus", label: "Leave Status" },
   { key: "startDate", label: "Start", className: "whitespace-nowrap" },
   { key: "endDate", label: "End", className: "whitespace-nowrap" },
   { key: "amountDay", label: "Days" },

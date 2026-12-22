@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { dateKeyOf, type StaffTimeTableAssignment } from "@/lib/api/hr/staff-time-table-assignment";
+import { dateKeyOf, displayCode, type StaffTimeTableAssignment } from "@/lib/api/hr/staff-time-table-assignment";
 
 interface Props {
   /** The shift to remove; null keeps the dialog closed. */
@@ -23,7 +23,7 @@ interface Props {
   onConfirm: (assignment: StaffTimeTableAssignment) => void;
 }
 
-const prettyDate = (key: string) =>
+export const prettyDate = (key: string) =>
   key
     ? new Date(`${key}T00:00:00`).toLocaleDateString("en-GB", {
         weekday: "short",
@@ -50,7 +50,7 @@ export default function RemoveShiftDialog({ target, staffName, isRemoving, onCan
             Remove this shift?{" "}
             <strong>
               {target?.employeeId}
-              {staffName ? ` ${staffName}` : ""} · {prettyDate(dateKey)} · {target?.timeTableCode}
+              {staffName ? ` ${staffName}` : ""} · {prettyDate(dateKey)} · {target ? displayCode(target) : ""}
             </strong>
             . This cannot be undone.
           </AlertDialogDescription>

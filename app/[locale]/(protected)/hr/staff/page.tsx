@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/popover'
 import {
     ChevronLeft, ChevronRight, Plus, MoreHorizontal, MoreVertical, Eye, Search, Users, RefreshCw, AlertCircle, User, FileUp, Download, FileSpreadsheet, Loader2,
-    ArrowUpDown, ArrowUp, ArrowDown, SlidersHorizontal, Filter, X, Trash2,
+    ArrowUpDown, ArrowUp, ArrowDown, SlidersHorizontal, Filter, X, Trash2, ChevronDown, BadgeCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useQAStaffList } from '@/lib/api/hooks/useQAStaffManagement'
@@ -45,6 +45,7 @@ import { PermissionActionGuard } from '@/components/partials/auth/PermissionActi
 import { StaffExcelImportModal } from './components/StaffExcelImportModal'
 import { DeleteStaffDialog, type DeleteStaffTarget } from './components/DeleteStaffDialog'
 import { exportStaffs, getStaffsTemplate } from '@/lib/api/migration/importStaff'
+import { exportAmels, getAmelsTemplate } from '@/lib/api/migration/amelFiles'
 import { useApiTemplateDownload } from '@/hooks/use-api-template-download'
 import './hr-staff.css'
 import { MENU } from "@/lib/permission-codes";
@@ -81,6 +82,8 @@ export default function HRStaffListPage() {
     const importFileInputRef = useRef<HTMLInputElement>(null)
     const { downloadTemplate, isDownloading: isDownloadingTemplate } = useApiTemplateDownload(getStaffsTemplate)
     const { downloadTemplate: downloadExport, isDownloading: isExporting } = useApiTemplateDownload(exportStaffs)
+    const { downloadTemplate: downloadAmelTemplate, isDownloading: isDownloadingAmelTemplate } = useApiTemplateDownload(getAmelsTemplate)
+    const { downloadTemplate: downloadAmelExport, isDownloading: isExportingAmel } = useApiTemplateDownload(exportAmels)
 
     const handleImportClick = () => {
         importFileInputRef.current?.click()
@@ -251,6 +254,42 @@ export default function HRStaffListPage() {
                                 New Staff
                             </Button>
                         </PermissionActionGuard>
+                        {(perm.canExport || perm.canCreate) && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="hr-btn-import h-8"
+                                        data-tour="hr.staff.amel-actions"
+                                    >
+                                        {isDownloadingAmelTemplate || isExportingAmel
+                                            ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                                            : <BadgeCheck className="h-4 w-4 mr-1.5" />}
+                                        AMEL
+                                        <ChevronDown className="h-3.5 w-3.5 ml-1" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-48">
+                                    <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
+                                        <DropdownMenuItem onSelect={downloadAmelTemplate} disabled={isDownloadingAmelTemplate}>
+                                            {isDownloadingAmelTemplate
+                                                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                : <Download className="h-4 w-4 mr-2" />}
+                                            AMEL Template
+                                        </DropdownMenuItem>
+                                    </PermissionActionGuard>
+                                    <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canExport">
+                                        <DropdownMenuItem onSelect={downloadAmelExport} disabled={isExportingAmel}>
+                                            {isExportingAmel
+                                                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                : <FileSpreadsheet className="h-4 w-4 mr-2" />}
+                                            AMEL Export
+                                        </DropdownMenuItem>
+                                    </PermissionActionGuard>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                         {(perm.canExport || perm.canCreate) && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>

@@ -36,7 +36,8 @@ const PER_PAGE = 50;
 
 // Preview cells: tighter than the default table, and text exactly as written in the file (the
 // default cell capitalises every word)
-const headCls = "h-10 px-3";
+// Headers may wrap so long names ("Leave Status") do not widen the table past the dialog
+const headCls = "h-auto min-h-10 whitespace-normal px-3 py-2";
 const cellCls = "h-auto px-3 py-2 normal-case";
 // Status stays in view at the right edge, however wide the other columns are
 const statusCls = "sticky right-0 w-[260px] min-w-[260px] max-w-[260px] whitespace-normal border-l";
@@ -86,6 +87,8 @@ export default function ExcelImportPreviewDialog<T>({
 
   const validCount = preview?.validCount ?? 0;
   const errorCount = preview?.errorCount ?? 0;
+  // Ready rows that carry a note, e.g. a shift that replaces one already saved: still imported
+  const warnCount = preview?.rows.filter((r) => r.payload && r.notes.length > 0).length ?? 0;
 
   const handleImport = async () => {
     if (!preview || validCount === 0) return;
@@ -134,6 +137,11 @@ export default function ExcelImportPreviewDialog<T>({
                 <span className="flex items-center gap-1 text-success">
                   <CheckCircle2 className="h-4 w-4" /> {validCount} ready
                 </span>
+                {warnCount > 0 && (
+                  <span className="flex items-center gap-1 text-warning">
+                    <AlertTriangle className="h-4 w-4" /> {warnCount} with warnings
+                  </span>
+                )}
                 {errorCount > 0 && (
                   <span className="flex items-center gap-1 text-destructive">
                     <XCircle className="h-4 w-4" /> {errorCount} with problems
@@ -191,6 +199,16 @@ export default function ExcelImportPreviewDialog<T>({
               </div>
             )}
 
+            {warnCount > 0 && (
+              <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-xs">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                <span>
+                  Rows with warnings will still be imported. Check each note first, for example a shift that
+                  replaces one already saved on that date.
+                </span>
+              </div>
+            )}
+
             {importError && (
               <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -225,20 +243,34 @@ export default function ExcelImportPreviewDialog<T>({
                       pageRows.map((r, i) => (
                         // One Excel row can give several preview rows (a monthly grid), so the row number is not unique
                         <TableRow key={`${(page - 1) * PER_PAGE + i}-${r.rowNumber}`} className={cn(r.errors.length > 0 && "bg-destructive/5")}>
-                          <TableCell className={cn(cellCls, "text-muted-foreground")}>{(page - 1) * PER_PAGE + i + 1}</TableCell>
+                          <TableCell className={cn(cellCls, "text-muted-foreground")} title={`Excel row ${r.rowNumber}`}>
+                            {(page - 1) * PER_PAGE + i + 1}
+                            {/* The row in the file, so a problem can be found and fixed there */}
+                            <span className="block whitespace-nowrap text-[10px] text-muted-foreground/70">row {r.rowNumber}</span>
+                          </TableCell>
                           {columns.map((c) => (
                             <TableCell key={c.key} className={cn(cellCls, c.className)}>
                               {r.display[c.key] || <span className="text-muted-foreground">—</span>}
                             </TableCell>
                           ))}
                           <TableCell
-                            className={cn(cellCls, statusCls, r.errors.length > 0 ? "bg-red-50" : "bg-background")}
+                            className={cn(
+                              cellCls,
+                              statusCls,
+                              r.errors.length > 0 ? "bg-red-50" : r.notes.length > 0 ? "bg-amber-50" : "bg-background"
+                            )}
                           >
                             {r.errors.length === 0 ? (
                               <div className="space-y-0.5">
-                                <span className="flex items-center gap-1 text-success">
-                                  <CheckCircle2 className="h-4 w-4" /> Ready
-                                </span>
+                                {r.notes.length > 0 ? (
+                                  <span className="flex items-center gap-1 text-warning">
+                                    <AlertTriangle className="h-4 w-4" /> Ready, with warning
+                                  </span>
+                                ) : (
+                                  <span className="flex items-center gap-1 text-success">
+                                    <CheckCircle2 className="h-4 w-4" /> Ready
+                                  </span>
+                                )}
                                 {r.notes.map((n) => (
                                   <p key={n} className="text-xs normal-case text-warning">
                                     {n}

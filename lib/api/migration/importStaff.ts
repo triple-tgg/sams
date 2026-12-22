@@ -65,6 +65,16 @@ export interface ImportAmelLicense extends StaffRef {
     categoryId: number;
     issuedDate: string;
     expiryDate: string;
+    /** From the "AMEL Endorsement (Limitations)" column: the standard wording when it says true, otherwise null. */
+    AmelEndorsementLimitations: string | null;
+}
+
+/** Standard endorsement wording printed in the AMEL booklet. */
+export const DEFAULT_AMEL_ENDORSEMENT = "Unpressurised Piston Engine Airplanes MTOM not exceeding 5,700 Kgs";
+
+/** "true" (any case) → the standard endorsement; false, blank or any other text → null. */
+export function amelEndorsementFromCell(value: string): string | null {
+    return value.trim().toLowerCase() === "true" ? DEFAULT_AMEL_ENDORSEMENT : null;
 }
 
 export interface ImportAircraftLicense extends StaffRef {
@@ -564,8 +574,11 @@ export function buildImportStaffPayload(
                     categoryId,
                     issuedDate: get(data, ["issueddate"]),
                     expiryDate: get(data, ["expirydate"]),
+                    AmelEndorsementLimitations: amelEndorsementFromCell(
+                        get(data, ["amelendorsementlimitations", "amelendorsement", "endorsementlimitations", "limitations"])
+                    ),
                 };
-                if (!isEmptyRecord(entry, ["employeeId", "fullNameTh", "fullNameEn"])) {
+                if (!isEmptyRecord(entry, ["employeeId", "fullNameTh", "fullNameEn", "AmelEndorsementLimitations"])) {
                     add("amelLicense", entry);
                 }
                 continue;

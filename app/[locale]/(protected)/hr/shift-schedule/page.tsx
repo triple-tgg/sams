@@ -62,6 +62,10 @@ import {
   indexAssignments,
   shiftWeek,
   toApiDateTime,
+  SHIFT_KIND_STYLE,
+  displayCode,
+  shiftKindOf,
+  timeTableCodeKey,
   toDateKey,
   weekDateKeys,
   type StaffTimeTableAssignment,
@@ -76,6 +80,7 @@ import {
 } from "@/lib/api/hr/time-leave.hooks";
 import ShiftAssignDialog, { timeTableLabel, type ShiftAssignValues } from "./ShiftAssignDialog";
 import RemoveShiftDialog from "./RemoveShiftDialog";
+import ReplaceShiftDialog, { type ReplaceShiftTarget } from "./ReplaceShiftDialog";
 
 const MENU_CODE = MENU_REF.HR_SHIFT_SCHEDULE;
 
@@ -133,6 +138,8 @@ const ShiftSchedulePage = () => {
   const [dialog, setDialog] = useState<DialogState>({ open: false });
   // The shift waiting for the user to confirm its removal
   const [removeTarget, setRemoveTarget] = useState<StaffTimeTableAssignment | null>(null);
+  // An Assign Shift save waiting for the user to confirm it replaces the shift already on that day
+  const [replaceTarget, setReplaceTarget] = useState<(ReplaceShiftTarget & { values: ShiftAssignValues }) | null>(null);
 
   // List view filters (sent to the API)
   const [listEmployee, setListEmployee] = useState("");
@@ -208,37 +215,61 @@ const ShiftSchedulePage = () => {
     return (res.responseData ?? []).find((a) => assignmentKey(a.employeeId, dateKeyOf(a.onDate)) === key) ?? null;
   };
 
-  const handleSave = async (values: ShiftAssignValues) => {
-    let existing = dialog.open ? dialog.existing : null;
-    if (!existing) {
-      try {
-        existing = await findSaved(values);
-      } catch (err) {
-        toast.error((err as Error).message || "Failed to check existing shifts");
-        return;
-      }
-    }
-    if (existing ? !perm.canEdit : !perm.canCreate) {
-      toast.error(existing ? "This staff member already has a shift on that date" : "You cannot assign shifts");
-      return;
-    }
+  const saveShift = (values: ShiftAssignValues, existing: StaffTimeTableAssignment | null) => {
     upsert.mutate(
       {
         timeAttendanceId: existing?.timeAttendanceId ?? 0,
         employeeId: values.employeeId,
         onDate: toApiDateTime(values.dateKey),
         timeTableCode: values.timeTableCode,
+        ...(values.assignState ? { assignState: values.assignState } : {}),
       },
       {
         onSuccess: (res) => {
           if (isSuccess(res)) {
             toast.success(existing ? "Shift updated" : "Shift assigned");
+            setReplaceTarget(null);
             close();
           } else toast.error(res?.error || "Failed to save shift");
         },
         onError: (err) => toast.error(err.message || "Failed to save shift"),
       }
     );
+  };
+
+  const handleSave = async (values: ShiftAssignValues) => {
+    // Changing a shift that was opened from the grid or the list: the user already sees what is replaced
+    if (dialog.open && dialog.existing) {
+      if (!perm.canEdit) return;
+      saveShift(values, dialog.existing);
+      return;
+    }
+    let existing: StaffTimeTableAssignment | null;
+    try {
+      existing = await findSaved(values);
+    } catch (err) {
+      toast.error((err as Error).message || "Failed to check existing shifts");
+      return;
+    }
+    if (!existing) {
+      if (!perm.canCreate) {
+        toast.error("You cannot assign shifts");
+        return;
+      }
+      saveShift(values, null);
+      return;
+    }
+    if (!perm.canEdit) {
+      toast.error("This staff member already has a shift on that date");
+      return;
+    }
+    const sameCode = displayCode(existing).toUpperCase() === values.timeTableCode.trim().toUpperCase();
+    if (sameCode) {
+      toast.info(`${values.employeeId} already has ${displayCode(existing)} on that date`);
+      return;
+    }
+    // Ask before the shift already saved on that day is replaced
+    setReplaceTarget({ existing, newCode: values.timeTableCode, values });
   };
 
   /** Asks first; the shift is deleted only from the confirm dialog */
@@ -261,17 +292,22 @@ const ShiftSchedulePage = () => {
   };
 
   const shiftChip = (a: StaffTimeTableAssignment) => {
-    const t = tableByCode.get((a.timeTableCode ?? "").trim().toUpperCase());
+    const t = tableByCode.get(timeTableCodeKey(a.timeTableCode));
     return (
       <span
         key={a.timeAttendanceId}
         className={cn(
           "block w-full rounded px-1.5 py-1 text-left text-xs leading-tight",
-          t ? "bg-primary/10 text-primary" : "bg-warning/10 text-warning"
+          // Red "*" day off, blue "(LE)" leave, green work day; a code not in Time Tables stays amber
+          t ? SHIFT_KIND_STYLE[shiftKindOf(a.timeTableCode, a.assignState)].className : "bg-warning/10 text-warning"
         )}
-        title={t ? `${timeTableLabel(t)}${t.name ? ` — ${t.name}` : ""}` : `${a.timeTableCode} is not in Time Tables`}
+        title={
+          t
+            ? `${SHIFT_KIND_STYLE[shiftKindOf(a.timeTableCode, a.assignState)].label} · ${timeTableLabel({ ...t, code: displayCode(a) || t.code })}${t.name ? ` — ${t.name}` : ""}`
+            : `${a.timeTableCode} is not in Time Tables`
+        }
       >
-        <span className="block font-semibold">{a.timeTableCode}</span>
+        <span className="block font-semibold">{displayCode(a)}</span>
         {t && (
           <span className="flex items-center gap-0.5 tabular-nums opacity-80">
             {toTimeInput(t.validCheckInTime)}–{toTimeInput(t.validCheckOutTime)}
@@ -529,6 +565,19 @@ const ShiftSchedulePage = () => {
               )}
 
               {!isLoadingWeek && rows.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-4 px-1 text-xs text-muted-foreground">
+                  {(["work", "dayOff", "leave"] as const).map((k) => (
+                    <span key={k} className="flex items-center gap-1.5">
+                      <span className={cn("inline-block h-3 w-5 rounded-sm", SHIFT_KIND_STYLE[k].swatch)} /> {SHIFT_KIND_STYLE[k].label}
+                    </span>
+                  ))}
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-3 w-5 rounded-sm bg-warning/10" /> Not in Time Tables
+                  </span>
+                </div>
+              )}
+
+              {!isLoadingWeek && rows.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="text-sm text-muted-foreground">
                     Showing {(staffPage - 1) * STAFF_PER_PAGE + 1} to {Math.min(staffPage * STAFF_PER_PAGE, rows.length)} of{" "}
@@ -614,7 +663,7 @@ const ShiftSchedulePage = () => {
                     ) : (
                       listRows.map((a) => {
                         const person = staffByEmployee.get((a.employeeId ?? "").trim().toUpperCase());
-                        const t = tableByCode.get((a.timeTableCode ?? "").trim().toUpperCase());
+                        const t = tableByCode.get(timeTableCodeKey(a.timeTableCode));
                         return (
                           <TableRow key={a.timeAttendanceId}>
                             <TableCell className="text-sm tabular-nums">{dateKeyOf(a.onDate)}</TableCell>
@@ -623,7 +672,17 @@ const ShiftSchedulePage = () => {
                               {person ? person.fullNameEn || person.name : <span className="text-muted-foreground">Not an active staff member</span>}
                             </TableCell>
                             <TableCell className="text-sm normal-case">
-                              {t ? timeTableLabel(t) : <span className="text-warning">{a.timeTableCode} (not in Time Tables)</span>}
+                              {/* The saved code, "*" / "(LE)" marks included */}
+                              {t ? (
+                                <span
+                                  className={cn("rounded px-1.5 py-0.5", SHIFT_KIND_STYLE[shiftKindOf(a.timeTableCode, a.assignState)].className)}
+                                  title={SHIFT_KIND_STYLE[shiftKindOf(a.timeTableCode, a.assignState)].label}
+                                >
+                                  {timeTableLabel({ ...t, code: displayCode(a) || t.code })}
+                                </span>
+                              ) : (
+                                <span className="text-warning">{a.timeTableCode} (not in Time Tables)</span>
+                              )}
                             </TableCell>
                             <TableCell className="text-center">
                               <div className="flex justify-center gap-1">
@@ -724,6 +783,17 @@ const ShiftSchedulePage = () => {
         isRemoving={remove.isPending}
         onCancel={() => setRemoveTarget(null)}
         onConfirm={handleRemove}
+      />
+
+      <ReplaceShiftDialog
+        target={replaceTarget}
+        staffName={(() => {
+          const p = replaceTarget && staffByEmployee.get(replaceTarget.values.employeeId.trim().toUpperCase());
+          return p ? p.fullNameEn || p.name || undefined : undefined;
+        })()}
+        isSaving={upsert.isPending}
+        onCancel={() => setReplaceTarget(null)}
+        onConfirm={() => replaceTarget && saveShift(replaceTarget.values, replaceTarget.existing)}
       />
 
       <ExcelImportPreviewDialog

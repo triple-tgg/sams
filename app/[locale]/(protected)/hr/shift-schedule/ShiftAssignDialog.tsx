@@ -6,14 +6,28 @@ import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import OptionCombobox, {
   type IdOption,
 } from "@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox";
 import { isOvernight, toTimeInput, type StaffTimeTable } from "@/lib/api/master/staff-time-table";
-import type { StaffTimeTableAssignment } from "@/lib/api/hr/staff-time-table-assignment";
+import {
+  shiftKindOf,
+  STATE_OF_KIND,
+  timeTableCodeKey,
+  type AssignState,
+  type StaffTimeTableAssignment,
+} from "@/lib/api/hr/staff-time-table-assignment";
 import type { StaffOption } from "@/lib/api/hr/time-leave.hooks";
 
-export type ShiftAssignValues = { employeeId: string; dateKey: string; timeTableCode: string };
+export type ShiftAssignValues = {
+  employeeId: string;
+  dateKey: string;
+  /** The Time Table code, with a "*" in front when the day is a day off */
+  timeTableCode: string;
+  /** Day off ("off"), or kept from the shift being changed so a leave stays one; left out for a new work day */
+  assignState?: AssignState;
+};
 
 type Props = {
   /** Staff and date are fixed when opened from a grid cell */
@@ -30,6 +44,9 @@ type Props = {
   onSave: (values: ShiftAssignValues) => void;
   onRemove: (assignment: StaffTimeTableAssignment) => void;
 };
+
+/** Day off switch: turned off for now (2026-12-23) until the staff upsert is confirmed to take "*" + code */
+const DAY_OFF_ENABLED = false;
 
 export const timeTableLabel = (t: Pick<StaffTimeTable, "code" | "validCheckInTime" | "validCheckOutTime">) =>
   `${t.code} · ${toTimeInput(t.validCheckInTime)}–${toTimeInput(t.validCheckOutTime)}${
@@ -57,9 +74,11 @@ const ShiftAssignDialog = ({
   const [date, setDate] = useState(dateKey ?? existing?.onDate?.slice(0, 10) ?? "");
   const [timeTableId, setTimeTableId] = useState<number | null>(
     () =>
-      timeTables.find((t) => t.code?.trim().toUpperCase() === existing?.timeTableCode?.trim().toUpperCase())?.id ??
+      timeTables.find((t) => !!existing && t.code?.trim().toUpperCase() === timeTableCodeKey(existing.timeTableCode))?.id ??
       null
   );
+  const existingKind = existing ? shiftKindOf(existing.timeTableCode, existing.assignState) : null;
+  const [dayOff, setDayOff] = useState(existingKind === "dayOff");
   const [touched, setTouched] = useState(false);
 
   // Inactive time tables can't be picked, but the one already assigned stays selectable
@@ -85,7 +104,15 @@ const ShiftAssignDialog = ({
     e.preventDefault();
     setTouched(true);
     if (Object.values(errors).some(Boolean) || !person?.employeeId || !table?.code) return;
-    onSave({ employeeId: person.employeeId, dateKey: date, timeTableCode: table.code });
+    // A day off is sent as "*" + code; a leave being changed stays a leave, otherwise a work day
+    // While the switch is off, the code goes without a mark and a change keeps the shift's own kind
+    const kind = dayOff ? "dayOff" : existingKind === "leave" ? "leave" : "work";
+    onSave({
+      employeeId: person.employeeId,
+      dateKey: date,
+      timeTableCode: dayOff && DAY_OFF_ENABLED ? `*${table.code.trim()}` : table.code,
+      ...(existing || dayOff ? { assignState: STATE_OF_KIND[kind] } : {}),
+    });
   };
 
   const fixedLabel = staff.find((s) => s.employeeId === employeeId)?.label ?? employeeId;
@@ -158,6 +185,27 @@ const ShiftAssignDialog = ({
                 : ""}
             </p>
           )}
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2">
+          <div>
+            <Label htmlFor="shift-day-off">Day off</Label>
+            <p className="text-xs text-muted-foreground">
+              {!DAY_OFF_ENABLED
+                ? "Not available yet"
+                : dayOff && table?.code
+                  ? `Saved as *${table.code.trim()}`
+                  : existingKind === "leave"
+                    ? "Stays a leave"
+                    : "Saved as a work day"}
+            </p>
+          </div>
+          <Switch
+            id="shift-day-off"
+            color="destructive"
+            checked={dayOff}
+            onCheckedChange={setDayOff}
+            disabled={!DAY_OFF_ENABLED || busy || !canSave}
+          />
         </div>
       </div>
 

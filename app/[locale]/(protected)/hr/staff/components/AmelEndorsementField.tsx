@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { Check, Pencil, RotateCcw } from 'lucide-react'
+import { DEFAULT_AMEL_ENDORSEMENT } from '@/lib/api/migration/importStaff'
 
 /** Standard endorsement wording printed in the AMEL booklet. Stored in the license's `limitations` field. */
-export const DEFAULT_AMEL_ENDORSEMENT = 'Unpressurised Piston Engine Airplanes MTOM not exceeding 5,700 Kgs'
+export { DEFAULT_AMEL_ENDORSEMENT }
 
 export interface AmelEndorsementValue {
     hasEndorsement: boolean

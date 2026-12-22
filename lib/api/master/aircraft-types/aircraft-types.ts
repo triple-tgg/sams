@@ -2,6 +2,37 @@ import axiosConfig from "@/lib/axios.config";
 
 // ── Types ────────────────────────────────────────────────────────
 
+/** System config flags shared by every aircraft type in a family group. */
+export interface AircraftTypeConfigFlags {
+  flagEnging1: boolean;
+  flagEnging2: boolean;
+  flagEnging3: boolean;
+  flagEnging4: boolean;
+  flagCsd1: boolean;
+  flagCsd2: boolean;
+  flagCsd3: boolean;
+  flagCsd4: boolean;
+  flagHydrolicGreen: boolean;
+  flagHydrolicBlue: boolean;
+  flagHydrolicYellow: boolean;
+  flagApu: boolean;
+}
+
+/** `aircraftFamilyGroupObj.aircraftTypeConfigObj` from /master/aircraftTypes/list */
+export interface AircraftTypeConfigObj extends AircraftTypeConfigFlags {
+  id: number;
+  aircraftFamilyGroupId: number;
+  isDelete?: boolean;
+}
+
+export interface AircraftFamilyGroupObj {
+  id: number;
+  code: string;
+  name: string;
+  description?: string | null;
+  aircraftTypeConfigObj?: AircraftTypeConfigObj | null;
+}
+
 export interface AircraftType {
   id: number;
   code: string;             // ICAO code e.g. A19N, A20N
@@ -29,6 +60,9 @@ export interface AircraftType {
   // Display colors (hex)
   colorForeground?: string | null;
   colorBackground?: string | null;
+  // Family group — its aircraftTypeConfigObj holds the system config flags to display
+  aircraftFamilyGroupId?: number | null;
+  aircraftFamilyGroupObj?: AircraftFamilyGroupObj | null;
   // Meta
   isDelete?: boolean;
   createdBy?: string;

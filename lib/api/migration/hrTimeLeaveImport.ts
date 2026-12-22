@@ -4,6 +4,7 @@ import { getApiErrorMessage } from "@/lib/api/apiErrorMessage";
 import { countLeaveDays, getLeaves, LEAVE_STATUS, type StaffLeave } from "@/lib/api/hr/staff-leave";
 import {
   dateKeyOf,
+  displayCode,
   getAssignmentsOnDates,
   MAX_PER_PAGE,
   type StaffTimeTableAssignment,
@@ -233,18 +234,23 @@ function readWorkbook(data: ArrayBuffer): XLSX.WorkBook {
   }
 }
 
-function mainSheet(wb: XLSX.WorkBook, preferred: string, required: string[]) {
+function mainSheet(wb: XLSX.WorkBook, preferred: string, required: (string | string[])[]) {
   const sheetName = findSheet(wb, preferred);
   const rows = sheetName ? sheetRows(wb, sheetName) : null;
   if (!sheetName || !rows || rows.length === 0) throw new Error("The file has no data sheet.");
   const idx = headerIndex(rows[0]);
-  const missing = required.filter((h) => !idx.has(normHeader(h)));
+  const missing = required
+    .filter((h) => !(Array.isArray(h) ? h : [h]).some((name) => idx.has(normHeader(name))))
+    .map((h) => (Array.isArray(h) ? h[0] : h));
   if (missing.length) {
     throw new Error(`Missing column(s): ${missing.join(", ")}. Please use the file from the Template button.`);
   }
-  const col = (row: Cell[], header: string): Cell => {
-    const at = idx.get(normHeader(header));
-    return at === undefined ? null : row[at];
+  const col = (row: Cell[], ...headers: string[]): Cell => {
+    for (const header of headers) {
+      const at = idx.get(normHeader(header));
+      if (at !== undefined) return row[at];
+    }
+    return null;
   };
   return { sheetName, rows: rows.slice(1), col };
 }
@@ -290,6 +296,7 @@ function assignmentRow(
   onDateText: string,
   timetable: Cell,
   tt: ReturnType<typeof resolve>,
+  marks: GridCellMark[],
   seen: Map<string, number>,
   where = ""
 ): ImportRow<TimetableAssignmentImportItem> {
@@ -300,7 +307,8 @@ function assignmentRow(
 
   if (!tt) errors.push("Timetable is required");
   else if ("error" in tt) errors.push(tt.error);
-  const timeTableCode = tt && "value" in tt ? cellText(tt.value) : "";
+  // The "*" / "(LE)" marks stay in the saved code; only the code after them is checked against Time Tables
+  const timeTableCode = tt && "value" in tt ? `${markPrefix(marks)}${cellText(tt.value)}` : "";
 
   if (onDate === null) errors.push("On Date is required");
   else if (onDate === undefined) errors.push(`On Date "${onDateText}" is not a valid date`);
@@ -330,9 +338,13 @@ function assignmentRow(
   };
 }
 
+/** The marks written back in front of the code, in the order found: ["asterisk", "le"] → "*(LE)". */
+const markPrefix = (marks: GridCellMark[]) => marks.map((m) => (m === "asterisk" ? "*" : "(LE)")).join("");
+
 /**
- * Splits a grid cell into its prefixes and the timetable code: "*BKK-D" → BKK-D with "asterisk",
- * "(LE)BKK-N" → BKK-N with "le". The prefixes only mark the cell; the code is what is imported.
+ * Splits a timetable cell into its prefixes and the timetable code: "*BKK-D" → BKK-D with "asterisk",
+ * "(LE)BKK-N" → BKK-N with "le". The code is checked against Time Tables; the prefixes are kept in
+ * the imported code ("*BKK-D").
  */
 export function parseGridCellCode(text: string): { code: string; marks: GridCellMark[] } {
   let rest = text.trim();
@@ -430,7 +442,7 @@ function parseAssignmentGrid(
       const { code, marks } = parseGridCellCode(text);
       const tt = resolve("Timetable", code, code, timetables);
       out.push({
-        ...assignmentRow(rowNumber, employeeText, emp, date ?? undefined, label, text, tt, seen, `Day ${label}`),
+        ...assignmentRow(rowNumber, employeeText, emp, date ?? undefined, label, text, tt, marks, seen, `Day ${label}`),
         gridCell: { staff, day: label, text, marks },
       });
     }
@@ -452,7 +464,9 @@ export function parseTimetableAssignmentsFile(data: ArrayBuffer): ImportPreview<
   const rows = sheetName ? sheetRows(wb, sheetName) : null;
   if (!sheetName || !rows || rows.length === 0) throw new Error("The file has no data sheet.");
   const idx = headerIndex(rows[0]);
-  const isList = ["employee", "onDate", "timetable"].every((h) => idx.has(normHeader(h)));
+  const isList = [["employee", "employee name"], ["onDate"], ["timetable"]].every((aliases) =>
+    aliases.some((h) => idx.has(normHeader(h)))
+  );
   if (!isList) {
     const grid = parseAssignmentGrid(rows, staffs, timetables);
     if (grid) return finish(sheetName, grid.rows, grid.grid);
@@ -462,15 +476,20 @@ export function parseTimetableAssignmentsFile(data: ArrayBuffer): ImportPreview<
     );
   }
 
-  const { col } = mainSheet(wb, "timetable assignments", ["employee", "onDate", "timetable"]);
+  const { col } = mainSheet(wb, "timetable assignments", [["employee", "employee name"], "onDate", "timetable"]);
   const out: ImportRow<TimetableAssignmentImportItem>[] = [];
   const seen = new Map<string, number>();
 
   rows.slice(1).forEach((row, i) => {
-    const employee = col(row, "employee");
+    const employee = col(row, "employee", "employee name");
     const onDateCell = col(row, "onDate");
     const timetable = col(row, "timetable");
     if (![employee, onDateCell, timetable].some((c) => cellText(c))) return; // blank template row
+    // "*BKK-D" in the timetable (or timeTableCode) column: check BKK-D, keep the mark
+    const codeCell = col(row, "timeTableCode");
+    const typed = parseGridCellCode(cellText(timetable));
+    const typedCode = parseGridCellCode(cellText(codeCell));
+    const marks = cellText(timetable) ? typed.marks : typedCode.marks;
 
     out.push(
       assignmentRow(
@@ -480,7 +499,8 @@ export function parseTimetableAssignmentsFile(data: ArrayBuffer): ImportPreview<
         parseDateCell(onDateCell),
         cellText(onDateCell),
         timetable,
-        resolve("Timetable", timetable, col(row, "timeTableCode"), timetables),
+        resolve("Timetable", cellText(timetable) ? typed.code : timetable, cellText(codeCell) ? typedCode.code : codeCell, timetables),
+        marks,
         seen
       )
     );
@@ -503,7 +523,7 @@ export interface LeaveImportOptions {
 export function parseLeavesFile(data: ArrayBuffer, options: LeaveImportOptions): ImportPreview<StaffLeaveImportItem> {
   const wb = readWorkbook(data);
   const { sheetName, rows, col } = mainSheet(wb, "leaves", [
-    "employee",
+    ["employee", "employee name"],
     "Leave Type",
     "Leave Status",
     "startDate",
@@ -511,6 +531,7 @@ export function parseLeavesFile(data: ArrayBuffer, options: LeaveImportOptions):
   ]);
   const staffs = buildLookup(wb, "_staffs", ["fullNameEn", "employeeId"], "id");
   const staffCodeById = buildLookup(wb, "_staffs", ["id"], "employeeId");
+  const staffNameById = buildLookup(wb, "_staffs", ["id"], "fullNameEn");
   const staffCodeByName = buildLookup(wb, "_staffs", ["fullNameEn", "employeeId"], "employeeId");
   const types = buildLookup(wb, "_staffLeaveTypes", ["code", "name"], "id");
   const statuses = buildLookup(wb, "_staffLeaveStatus", ["code", "name"], "id");
@@ -520,7 +541,7 @@ export function parseLeavesFile(data: ArrayBuffer, options: LeaveImportOptions):
   const seen = new Map<number, [string, string, number][]>();
 
   rows.forEach((row, i) => {
-    const employee = col(row, "employee");
+    const employee = col(row, "employee", "employee name");
     const type = col(row, "Leave Type");
     const status = col(row, "Leave Status");
     const inputs = [employee, type, status, col(row, "reason"), col(row, "startDate"), col(row, "endDate")];
@@ -605,7 +626,8 @@ export function parseLeavesFile(data: ArrayBuffer, options: LeaveImportOptions):
     out.push({
       rowNumber,
       display: {
-        employee: cellText(employee),
+        // A row given only by staffId still shows who it is
+        employee: cellText(employee) || (staffId ? cellText(staffNameById?.byKey.get(normKey(staffId))) : ""),
         employeeId,
         leaveType: cellText(type),
         leaveStatus: cellText(status),
@@ -644,9 +666,9 @@ const withError = <T>(row: ImportRow<T>, error: string): ImportRow<T> => ({
 });
 
 /**
- * Shift rows against the shifts already saved on the same employee and date. The import endpoint
- * only adds: it refuses a timeAttendanceId other than 0, and with 0 it saves a second shift on the
- * same day (checked on staging 2026-12-22). So a row on a day that already has a shift is never sent.
+ * Shift rows against the shifts already saved on the same employee and date. Such a row is still
+ * imported, with a warning: the import endpoint replaces the saved shift by employee and date. Every
+ * row keeps timeAttendanceId 0, as the endpoint refuses any other id (backend, 2026-12-23).
  */
 export function checkAssignmentsAgainstSaved(
   preview: ImportPreview<TimetableAssignmentImportItem>,
@@ -660,14 +682,13 @@ export function checkAssignmentsAgainstSaved(
     if (!p) return row;
     const existing = byKey.get(`${p.employeeId.trim().toUpperCase()}|${dateKeyOf(p.onDate)}`);
     if (!existing) return row;
-    const code = existing.timeTableCode ?? "";
-    if (code.trim().toUpperCase() === p.timeTableCode.trim().toUpperCase()) {
-      return withError(row, "Already saved with this shift");
-    }
-    return withError(
-      row,
-      `Already has shift ${code} on this date: change it on the schedule (import only adds new shifts)`
-    );
+    // As HR writes it: the backend keeps the "*" / "(LE)" mark in assignState, apart from the code
+    const code = displayCode(existing);
+    const note =
+      code.toUpperCase() === p.timeTableCode.trim().toUpperCase()
+        ? "Already saved with this shift: it will be saved again"
+        : `Replaces shift ${code || "(none)"} already saved on this date`;
+    return { ...row, notes: [...row.notes, note] };
   });
   return finish(preview.sheetName, rows, preview.grid);
 }
@@ -769,7 +790,12 @@ const postImport = async (url: string, items: unknown[], failMessage: string): P
   return readImportResponse(data, failMessage);
 };
 
-/** POST /migration/import-list-staff-timetable-assignments — returns the count the server reports */
+/**
+ * POST /migration/import-list-staff-timetable-assignments with every row, timeAttendanceId 0: the
+ * backend adds a new shift or replaces the one saved on the same employee and date, strips the
+ * "*" / "(LE)" mark from the code and saves it as assignState ("off" / "stop", otherwise "on").
+ * Returns the count the server reports.
+ */
 export const importTimetableAssignments = (items: TimetableAssignmentImportItem[]) =>
   postImport("/migration/import-list-staff-timetable-assignments", items, "Failed to import shift assignments");
 

@@ -18,6 +18,8 @@ import {
     resolveStaffPosition,
     describePositionProblem,
     buildLookupIndex,
+    amelEndorsementFromCell,
+    DEFAULT_AMEL_ENDORSEMENT,
     buildImportStaffPayload,
     countImportStaffPayloadRows,
     parseImportStaffValidation,
@@ -128,6 +130,26 @@ describe("buildLookupIndex [code]-[name]", () => {
         const { payload, warnings } = buildImportStaffPayload(sheets, { ...LOOKUPS, amelCategories: cats });
         expect(payload.amelLicense[0].categoryId).toBe(1);
         expect(warnings.filter((w) => /category/i.test(w))).toEqual([]);
+    });
+});
+
+describe("AMEL Endorsement (Limitations)", () => {
+    it("turns true into the standard wording and anything else into null", () => {
+        expect(amelEndorsementFromCell("true")).toBe(DEFAULT_AMEL_ENDORSEMENT);
+        expect(amelEndorsementFromCell(" TRUE ")).toBe(DEFAULT_AMEL_ENDORSEMENT);
+        expect(amelEndorsementFromCell("False")).toBeNull();
+        expect(amelEndorsementFromCell("")).toBeNull();
+        expect(amelEndorsementFromCell("Some other text")).toBeNull();
+    });
+    it("sends AmelEndorsementLimitations in the AMEL License payload", () => {
+        const headers = ["Employee ID", "License Number", "Category", "AMEL Endorsement (Limitations)"];
+        const sheets = [sheet("AMEL License", headers, [
+            ["0057", "508", "B1.1 - Aeroplane Turbine", "true"],
+            ["0058", "509", "B1.1 - Aeroplane Turbine", "false"],
+            ["0059", "510", "B1.1 - Aeroplane Turbine", "N/A"],
+        ])];
+        const { payload } = buildImportStaffPayload(sheets, LOOKUPS);
+        expect(payload.amelLicense.map((r) => r.AmelEndorsementLimitations)).toEqual([DEFAULT_AMEL_ENDORSEMENT, null, null]);
     });
 });
 

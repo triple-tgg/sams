@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import * as XLSX from "xlsx";
 
-vi.mock("@/lib/axios.config", () => ({ default: {} }));
+const post = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/axios.config", () => ({ default: { post } }));
 
 import {
   checkAssignmentsAgainstSaved,
@@ -10,6 +11,7 @@ import {
   parseGridCellCode,
   parseGridMonth,
   parseLeavesFile,
+  importTimetableAssignments,
   parseTimetableAssignmentsFile,
   readImportResponse,
 } from "./hrTimeLeaveImport";
@@ -164,7 +166,7 @@ describe("parseTimetableAssignmentsFile", () => {
       expect(p.rows[2].errors[0]).toMatch(/Employee "9999" not found/);
     });
 
-    it("strips * and (LE) and imports the code after them", () => {
+    it("checks the code after * and (LE) and keeps the marks in the imported code", () => {
       expect(parseGridCellCode("*BKK-D")).toEqual({ code: "BKK-D", marks: ["asterisk"] });
       expect(parseGridCellCode("(LE)BKK-N")).toEqual({ code: "BKK-N", marks: ["le"] });
       expect(parseGridCellCode(" ( le ) * 9N")).toEqual({ code: "9N", marks: ["le", "asterisk"] });
@@ -190,7 +192,7 @@ describe("parseTimetableAssignmentsFile", () => {
           timetables
         )
       );
-      expect(p.rows.map((r) => r.payload?.timeTableCode)).toEqual(["DAY", "9N"]);
+      expect(p.rows.map((r) => r.payload?.timeTableCode)).toEqual(["*DAY", "(LE)9N"]);
       expect(p.rows[0].display.timetable).toBe("*DAY");
       expect(p.rows[1].gridCell).toEqual({ staff: 0, day: "2026-10-02", text: "(LE)9N", marks: ["le"] });
       // The layout for the preview: every day column and every staff row, even one without shifts
@@ -273,6 +275,24 @@ describe("parseLeavesFile", () => {
     });
   });
 
+  it("shows the name and Employee ID of a row given only by staffId", () => {
+    const p = parseLeavesFile(
+      book(
+        [
+          "leaves",
+          [header, ["", 522, "SICK", "", "APPROVED", "", "", "2026-12-24", "2026-12-24", "", "", "", ""]],
+        ],
+        staffs,
+        types,
+        statuses
+      ),
+      { canReview: true }
+    );
+    expect(p.rows[0].display.employee).toBe("Bob Baker");
+    expect(p.rows[0].display.employeeId).toBe("0265");
+    expect(p.rows[0].payload?.staffId).toBe(522);
+  });
+
   it("keeps a given half day and reports bad rows", () => {
     const p = parseLeavesFile(
       book(
@@ -297,6 +317,29 @@ describe("parseLeavesFile", () => {
       expect.arrayContaining(["Leave Type is required", "Leave Status is required", "Start Date is required"])
     );
     expect(p.validCount).toBe(1);
+  });
+
+  it("accepts the newer template headers (employee name, start date, end date, reviewed date)", () => {
+    const p = parseLeavesFile(
+      book(
+        [
+          "leaves",
+          [
+            ["employee name", "Leave Type", "Leave Status", "reason", "start date", "end date", "amountDay", "approverNote", "reviewedBy", "reviewed date"],
+            ["Bob Baker", "SICK", "APPROVED", "Flu", "2026-12-24", "2026-12-25", 2, "ok", "hr", "2026-12-23 10:15:00"],
+          ],
+        ],
+        staffs,
+        types,
+        statuses
+      ),
+      { canReview: true }
+    );
+    expect(p.errorCount).toBe(0);
+    expect(p.rows[0].display.employee).toBe("Bob Baker");
+    expect(p.rows[0].display.employeeId).toBe("0265");
+    expect(p.rows[0].payload?.staffId).toBe(522);
+    expect(p.rows[0].payload?.reviewedDate).toBe("2026-12-23T10:15:00");
   });
 });
 
@@ -375,14 +418,71 @@ describe("checkAssignmentsAgainstSaved", () => {
     { timeAttendanceId: 12, employeeId: "0038", onDate: "2026-12-24T00:00:00", timeTableCode: "DAY" },
   ] as any;
 
-  it("never sends a row on a day that already has a shift (the endpoint only adds)", () => {
+  it("still imports a row on a day that already has a shift, with a warning and id 0", () => {
     const checked = checkAssignmentsAgainstSaved(p, saved);
-    expect(checked.rows[0].errors).toEqual([
-      "Already has shift DAY on this date: change it on the schedule (import only adds new shifts)",
-    ]);
-    expect(checked.rows[1].errors).toEqual(["Already saved with this shift"]);
+    expect(checked.rows[0].errors).toEqual([]);
+    expect(checked.rows[0].notes).toEqual(["Replaces shift DAY already saved on this date"]);
+    expect(checked.rows[0].payload?.timeAttendanceId).toBe(0);
+    expect(checked.rows[1].notes).toEqual(["Already saved with this shift: it will be saved again"]);
+    expect(checked.rows[1].payload?.timeAttendanceId).toBe(0);
     expect(checked.rows[2].payload?.timeAttendanceId).toBe(0);
-    expect(checked.validCount).toBe(1);
+    expect(checked.rows[2].notes).toEqual([]);
+    expect(checked.validCount).toBe(3);
+    expect(checked.errorCount).toBe(0);
+  });
+
+  it("reads the saved day off / leave from assignState", () => {
+    const marked = parseTimetableAssignmentsFile(
+      book(["timetable assignments", [
+        ["employee", "employeeId", "onDate", "timetable", "timeTableCode"],
+        ["", "0037", "2026-12-24", "*DAY", "DAY"],
+        ["", "0038", "2026-12-24", "DAY", "DAY"],
+      ]])
+    );
+    const checked = checkAssignmentsAgainstSaved(marked, [
+      { timeAttendanceId: 11, employeeId: "0037", onDate: "2026-12-24T00:00:00", timeTableCode: "DAY", assignState: "off" },
+      { timeAttendanceId: 12, employeeId: "0038", onDate: "2026-12-24T00:00:00", timeTableCode: "DAY", assignState: "stop" },
+    ] as any);
+    expect(checked.rows.map((r) => r.payload?.timeTableCode)).toEqual(["*DAY", "DAY"]);
+    expect(checked.rows[0].notes).toEqual(["Already saved with this shift: it will be saved again"]);
+    expect(checked.rows[1].notes).toEqual(["Replaces shift (LE)DAY already saved on this date"]);
+  });
+
+  it("keeps a * / (LE) mark from the list layout and checks the code after it", () => {
+    const list = parseTimetableAssignmentsFile(
+      book(["timetable assignments", [
+        ["employee", "employeeId", "onDate", "timetable", "timeTableCode"],
+        ["", "0037", "2026-12-24", "*DAY", "DAY"],
+        ["", "0038", "2026-12-24", "", "(LE)9N"],
+      ]])
+    );
+    expect(list.errorCount).toBe(0);
+    expect(list.rows.map((r) => r.payload?.timeTableCode)).toEqual(["*DAY", "(LE)9N"]);
+  });
+});
+
+describe("importTimetableAssignments", () => {
+  const item = (id: number, emp: string) => ({
+    timeAttendanceId: id,
+    employeeId: emp,
+    onDate: "2026-12-24T00:00:00",
+    timeTableCode: "*DAY",
+  });
+
+  it("sends every row in one import", async () => {
+    post.mockReset();
+    post.mockResolvedValue({ data: { message: "success", responseData: 3 } });
+    const items = [item(0, "0039"), item(0, "0037"), item(0, "0038")];
+    expect(await importTimetableAssignments(items)).toBe(3);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0][0]).toBe("/migration/import-list-staff-timetable-assignments");
+    expect(post.mock.calls[0][1]).toEqual(items);
+  });
+
+  it("reports the server's error", async () => {
+    post.mockReset();
+    post.mockResolvedValue({ data: { message: "error", responseData: null, error: "Timetable not found" } });
+    await expect(importTimetableAssignments([item(0, "0037")])).rejects.toThrow("Timetable not found");
   });
 });
 
