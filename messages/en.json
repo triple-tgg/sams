@@ -672,7 +672,7 @@
         },
         "header-actions": {
           "title": "Add and export",
-          "content": "New Staff opens the form for one person. The ⋮ menu holds the Excel actions: Import Excel reads a filled-in file, where you review every row before it is saved; Export downloads the list to Excel; Template downloads the empty import file to fill in. The AMEL button holds AMEL Template, the empty AMEL licence file, and AMEL Export, every staff AMEL licence in Excel. You only see the actions your role allows."
+          "content": "New Staff opens the form for one person. The ⋮ menu holds the Excel actions: Import Excel reads a filled-in file, where you review every row before it is saved; Export downloads the list to Excel; Template downloads the empty import file to fill in. The AMEL button holds Import AMEL, which reads a filled-in AMEL file and shows every aircraft rating before it is saved; AMEL Template, the empty AMEL licence file; and AMEL Export, every staff AMEL licence in Excel. You only see the actions your role allows."
         },
         "filters": {
           "title": "Search and filter",
@@ -734,15 +734,15 @@
         },
         "header-actions": {
           "title": "Views and actions",
-          "content": "Switch between the Week grid and a List of assignments. Assign Shift opens the form to give someone a shift; if they already have one that day, you are asked before it is replaced. The ⋮ menu holds the other actions: Refresh reloads; Import Excel reads a filled-in file, either the template list or a monthly grid with one column per day, and shows a preview of every row (with any problems, and a warning on any shift that replaces one already saved) before anything is saved, Export downloads all shift assignments as an Excel file, and Template downloads the blank Excel import template (each only if your role allows it)."
+          "content": "Switch between the Day, Week and Month grids and a List of assignments. Assign Shift opens the form to give someone a shift; if they already have one that day, you are asked before it is replaced. The ⋮ menu holds the other actions: Refresh reloads; Re-auto Roster runs the automatic roster again on the server, which may replace shifts set by hand, and asks before it runs (only if your role can create and edit shifts); Import Excel reads a filled-in file, either the template list or a monthly grid with one column per day, and shows a preview of every row (with any problems, and a warning on any shift that replaces one already saved) before anything is saved, Export downloads all shift assignments as an Excel file, and Template downloads the blank Excel import template (each only if your role allows it)."
         },
         "week-filters": {
-          "title": "Pick the week",
-          "content": "Search for a staff member, turn on Only staff with shifts this week to hide empty rows, and move with the arrows or This Week."
+          "title": "Pick the day, week or month",
+          "content": "Search for a staff member and turn on Only staff with shifts to hide empty rows. Move with the arrows or Today / This Week / This Month, or pick any date to jump to it. The Day view also counts how many staff work each shift that day, and how many have none."
         },
         "grid": {
-          "title": "The week grid",
-          "content": "Each row is a staff member and each column a day. Shifts are green for a work day, red for a day off (code starting with *) and blue for leave (code starting with (LE)). Click an empty day to assign a shift (if your role allows it), or a day that has shifts to see them. In List view you can filter by employee ID, time table code and date."
+          "title": "The schedule grid",
+          "content": "Each row is a staff member and each column a day: the Day view shows each shift in full (times, hours, rest), the Week view its code and times, and the Month view only the code (hover for the details). Shifts are green for a work day, red for a day off (code starting with *) and blue for leave (code starting with (LE)). The station code next to each employee ID decides which time tables the shift form offers: those of that station and those with no station (Show all lists the rest). Click an empty day to assign a shift (if your role allows it), or a day that has shifts to see them. In List view you can filter by employee ID, time table code and date."
         }
       }
     },
@@ -756,7 +756,7 @@
         },
         "header-actions": {
           "title": "Leave actions",
-          "content": "Add Leave records a leave request for a staff member. The ⋮ menu holds the other actions: Refresh reloads the list, Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, Export downloads all leave as an Excel file, and Template downloads the blank Excel import template (each only if your role allows it)."
+          "content": "Add Leave records a leave request for a staff member. The ⋮ menu holds the other actions: Refresh reloads the list, Re-auto Roster runs the automatic roster again on the server, which may replace shifts set by hand, and asks before it runs (only if your role can create and edit shifts in Shift Schedule), Import Excel reads a filled-in file and shows a preview of every row (with any problems) before anything is saved, Export downloads all leave as an Excel file, and Template downloads the blank Excel import template (each only if your role allows it)."
         },
         "filters": {
           "title": "Filter",
@@ -1124,7 +1124,7 @@
         },
         "table": {
           "title": "Coverage by engine",
-          "content": "Each model is followed by its engine variants. The status and bar show coverage: green is covered, amber is low, red has no coverage. Click an engine row to see its aircraft-engine combinations."
+          "content": "Each model row shows its totals and its weakest engine status. Click a model row, or use Expand all, to see its engine variants. The status and bar show coverage: green is covered, amber is low, red has no coverage. Click an engine row to see its aircraft-engine combinations."
         }
       }
     },
@@ -1392,15 +1392,15 @@
         },
         "header-actions": {
           "title": "Refresh and add",
-          "content": "Refresh reloads the list. Add Time Table opens the form (if your role allows it)."
+          "content": "Refresh reloads the list. Add Time Table opens the form. The ⋮ menu holds Import Excel (reads a filled-in file and shows a preview of every row, new or updating a saved code, before anything is saved), Export (all time tables as an Excel file) and Template (the blank import file). Each shows only if your role allows it."
         },
         "search": {
-          "title": "Search and status",
-          "content": "Search by code or name, and filter by status."
+          "title": "Search and filters",
+          "content": "Search by code, name or station, and filter by status and station. \"Any station (not set)\" lists shifts used at every station."
         },
         "table": {
           "title": "The list",
-          "content": "Each row shows the working time, rest, hours, work days and late / early limits. The row menu offers Edit and Delete if your role allows them."
+          "content": "Each row shows the station (Any when not set), working time, rest, hours, work days and late / early limits. The row menu offers Edit and Delete if your role allows them."
         }
       }
     },

@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   Eye,
+  FileSpreadsheet,
+  FileUp,
   Loader2,
   Moon,
   MoreHorizontal,
+  MoreVertical,
   Pencil,
   Plus,
   RefreshCw,
@@ -24,12 +29,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useApiTemplateDownload } from "@/hooks/use-api-template-download";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PermissionActionGuard } from "@/components/partials/auth/PermissionActionGuard";
 import { useMenuPermission } from "@/hooks/use-menu-permission";
 import { MENU_REF } from "@/lib/permission-codes";
 import {
+  getStaffTimeTables,
   isOvernight,
   toTimeInput,
   toTimeTableUpsertRequest,
@@ -38,16 +50,45 @@ import {
   type StaffTimeTableFields,
 } from "@/lib/api/master/staff-time-table";
 import {
+  staffTimeTableKeys,
   useDeleteStaffTimeTable,
   useStaffTimeTables,
   useUpsertStaffTimeTable,
 } from "@/lib/api/master/staff-time-table.hooks";
+import type { ImportPreview } from "@/lib/api/migration/hrTimeLeaveImport";
+import {
+  checkTimeTablesAgainstSaved,
+  exportTimeTables,
+  getTimeTablesTemplate,
+  importTimeTables,
+  parseTimeTablesFile,
+  type TimeTableImportItem,
+} from "@/lib/api/migration/timeTableFiles";
+import ExcelImportPreviewDialog, {
+  type ImportPreviewColumn,
+} from "@/app/[locale]/(protected)/hr/_components/ExcelImportPreviewDialog";
+import { useExcelImportFile } from "@/app/[locale]/(protected)/hr/_components/useExcelImportFile";
+import { useStations } from "@/lib/api/hooks/useStations";
 import TimeTableFormDialog from "./TimeTableFormDialog";
 
 const MENU_CODE = MENU_REF.MASTER_DATA_TIME_TABLE;
 const PER_PAGE = 15;
 type DialogMode = "closed" | "add" | "view" | "edit" | "delete";
 type StatusFilter = "all" | "active" | "inactive";
+/** Station filter: "all", NO_STATION (rows without a station) or a station code */
+const NO_STATION = "__none";
+
+const IMPORT_COLUMNS: ImportPreviewColumn[] = [
+  { key: "action", label: "Action" },
+  { key: "code", label: "Code" },
+  { key: "name", label: "Name" },
+  { key: "station", label: "Station" },
+  { key: "time", label: "Working Time", className: "whitespace-nowrap" },
+  { key: "rest", label: "Rest", className: "whitespace-nowrap" },
+  { key: "hours", label: "Hours" },
+  { key: "days", label: "Work Days" },
+  { key: "active", label: "Active" },
+];
 
 const isSuccess = (res?: { message?: string; error?: string; responseData?: unknown }) =>
   !!res && !res.error && (res.message?.toLowerCase() === "success" || !!res.responseData);
@@ -56,12 +97,15 @@ const TimeTablePage = () => {
   const perm = useMenuPermission(MENU_CODE);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [station, setStation] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState<DialogMode>("closed");
   const [selected, setSelected] = useState<StaffTimeTable | null>(null);
 
   const { data, isLoading, error, refetch, isFetching } = useStaffTimeTables();
+  const stations = useStations();
   const upsert = useUpsertStaffTimeTable();
+  const queryClient = useQueryClient();
   const remove = useDeleteStaffTimeTable();
 
   const all = useMemo(
@@ -71,21 +115,61 @@ const TimeTablePage = () => {
         .sort((a, b) => (a.code ?? "").localeCompare(b.code ?? "")),
     [data]
   );
+  /** Active station codes from Master Data › Stations, sorted */
+  const stationCodes = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          (stations.data?.responseData ?? [])
+            .filter((s) => s.isdelete !== true)
+            .map((s) => (s.code ?? "").trim())
+            .filter(Boolean)
+        )
+      ).sort(),
+    [stations.data]
+  );
+  /** Station codes the filter offers: stations in use by a time table, then the rest */
+  const filterStations = useMemo(() => {
+    const used = new Set(all.map((t) => t.stationCode?.trim()).filter(Boolean) as string[]);
+    return Array.from(new Set([...Array.from(used).sort(), ...stationCodes]));
+  }, [all, stationCodes]);
+
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return all.filter(
-      (t) =>
+    return all.filter((t) => {
+      const sc = t.stationCode?.trim() || "";
+      return (
         (status === "all" || (status === "active") === t.isActive) &&
-        (!q || t.code?.toLowerCase().includes(q) || t.name?.toLowerCase().includes(q))
-    );
-  }, [all, search, status]);
+        (station === "all" || (station === NO_STATION ? !sc : sc === station)) &&
+        (!q ||
+          t.code?.toLowerCase().includes(q) ||
+          t.name?.toLowerCase().includes(q) ||
+          sc.toLowerCase().includes(q))
+      );
+    });
+  }, [all, search, status, station]);
+  const filtered = !!search || status !== "all" || station !== "all";
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const pageRows = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
-  useEffect(() => setPage(1), [search, status]);
+  useEffect(() => setPage(1), [search, status, station]);
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
+
+  // Excel: Template / Export download as-is; Import reads the file, matches rows to saved codes, then previews
+  const parseImport = useCallback(
+    (data: ArrayBuffer) => parseTimeTablesFile(data, { stationCodes }),
+    [stationCodes]
+  );
+  const checkImport = useCallback(
+    async (p: ImportPreview<TimeTableImportItem>) =>
+      checkTimeTablesAgainstSaved(p, (await getStaffTimeTables()).responseData ?? [], { canEdit: perm.canEdit }),
+    [perm.canEdit]
+  );
+  const excelImport = useExcelImportFile(parseImport, checkImport);
+  const { downloadTemplate, isDownloading: isDownloadingTemplate } = useApiTemplateDownload(getTimeTablesTemplate);
+  const { downloadTemplate: downloadExport, isDownloading: isExporting } = useApiTemplateDownload(exportTimeTables);
 
   const otherCodes = useMemo(
     () =>
@@ -158,7 +242,61 @@ const TimeTablePage = () => {
                 <Plus className="mr-2 h-4 w-4" />
                 Add Time Table
               </Button>
+              <input
+                ref={excelImport.inputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={excelImport.onFileChange}
+              />
             </PermissionActionGuard>
+            {(perm.canCreate || perm.canExport) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label="More actions"
+                    data-tour="master-data.time-table.more-actions"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+                    <DropdownMenuItem onSelect={excelImport.pickFile} disabled={excelImport.isReading}>
+                      {excelImport.isReading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <FileUp className="mr-2 h-4 w-4" />
+                      )}
+                      Import Excel
+                    </DropdownMenuItem>
+                  </PermissionActionGuard>
+                  <PermissionActionGuard menuCode={MENU_CODE} action="canExport">
+                    <DropdownMenuItem onSelect={downloadExport} disabled={isExporting}>
+                      {isExporting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <FileSpreadsheet className="mr-2 h-4 w-4" />
+                      )}
+                      Export
+                    </DropdownMenuItem>
+                  </PermissionActionGuard>
+                  <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
+                    <DropdownMenuItem onSelect={downloadTemplate} disabled={isDownloadingTemplate}>
+                      {isDownloadingTemplate ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Download className="mr-2 h-4 w-4" />
+                      )}
+                      Template
+                    </DropdownMenuItem>
+                  </PermissionActionGuard>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </CardHeader>
 
@@ -178,7 +316,7 @@ const TimeTablePage = () => {
                   <div className="relative">
                     <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      placeholder="Search code or name..."
+                      placeholder="Search code, name or station..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className="h-9 pl-9"
@@ -198,7 +336,24 @@ const TimeTablePage = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                {(search || status !== "all") && (
+                <div className="w-[170px]">
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">Station</label>
+                  <Select value={station} onValueChange={setStation}>
+                    <SelectTrigger className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[280px]">
+                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value={NO_STATION}>Any station (not set)</SelectItem>
+                      {filterStations.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {filtered && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -206,6 +361,7 @@ const TimeTablePage = () => {
                     onClick={() => {
                       setSearch("");
                       setStatus("all");
+                      setStation("all");
                     }}
                   >
                     <X className="mr-1 h-4 w-4" />
@@ -221,6 +377,7 @@ const TimeTablePage = () => {
                       <TableHead className="w-[60px]">No.</TableHead>
                       <TableHead className="w-[130px]">Code</TableHead>
                       <TableHead className="min-w-[160px]">Name</TableHead>
+                      <TableHead className="w-[100px]">Station</TableHead>
                       <TableHead className="w-[150px]">Working Time</TableHead>
                       <TableHead className="w-[120px]">Rest</TableHead>
                       <TableHead className="w-[80px]">Hours</TableHead>
@@ -234,7 +391,7 @@ const TimeTablePage = () => {
                     {isLoading ? (
                       Array.from({ length: 6 }).map((_, i) => (
                         <TableRow key={i}>
-                          {Array.from({ length: 10 }).map((__, j) => (
+                          {Array.from({ length: 11 }).map((__, j) => (
                             <TableCell key={j}>
                               <Skeleton className="h-4 w-full max-w-[120px]" />
                             </TableCell>
@@ -243,8 +400,8 @@ const TimeTablePage = () => {
                       ))
                     ) : pageRows.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={10} className="py-10 text-center normal-case text-muted-foreground">
-                          {search || status !== "all" ? "No matching time tables found" : "No time tables yet"}
+                        <TableCell colSpan={11} className="py-10 text-center normal-case text-muted-foreground">
+                          {filtered ? "No matching time tables found" : "No time tables yet"}
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -257,6 +414,13 @@ const TimeTablePage = () => {
                             </span>
                           </TableCell>
                           <TableCell className="font-medium normal-case">{t.name || "-"}</TableCell>
+                          <TableCell className="text-sm">
+                            {t.stationCode ? (
+                              <span className="font-medium">{t.stationCode}</span>
+                            ) : (
+                              <span className="text-xs normal-case text-muted-foreground">Any</span>
+                            )}
+                          </TableCell>
                           <TableCell className="whitespace-nowrap text-sm normal-case">
                             <span className="tabular-nums">
                               {toTimeInput(t.validCheckInTime)}–{toTimeInput(t.validCheckOutTime)}
@@ -366,7 +530,7 @@ const TimeTablePage = () => {
         open={mode === "add" || mode === "edit" || mode === "view"}
         onOpenChange={(o) => !o && !upsert.isPending && close()}
       >
-        <DialogContent className="sm:max-w-[620px]">
+        <DialogContent className="md:max-w-[680px]">
           {(mode === "add" || mode === "edit" || mode === "view") && (
             <TimeTableFormDialog
               key={`${mode}-${selected?.id ?? 0}`}
@@ -374,6 +538,8 @@ const TimeTablePage = () => {
               item={selected}
               isSaving={upsert.isPending}
               existingCodes={otherCodes}
+              stationCodes={stationCodes}
+              isLoadingStations={stations.isLoading}
               onClose={close}
               onSubmit={handleSave}
             />
@@ -408,6 +574,19 @@ const TimeTablePage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ExcelImportPreviewDialog
+        open={excelImport.open}
+        onOpenChange={excelImport.setOpen}
+        title="Import Time Tables"
+        itemLabel={{ one: "time table", many: "time tables" }}
+        fileName={excelImport.fileName}
+        preview={excelImport.preview}
+        columns={IMPORT_COLUMNS}
+        onImport={importTimeTables}
+        onImported={() => queryClient.invalidateQueries({ queryKey: staffTimeTableKeys.all })}
+        warningExample="a row that updates a time table already saved with the same code"
+      />
     </div>
   );
 };

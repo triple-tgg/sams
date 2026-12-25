@@ -215,20 +215,10 @@ const coursesExportFilename = () => {
   return `Courses Export ${ymd}.xlsx`;
 };
 
-/**
- * POST /migration/courses-export — all courses as an Excel file.
- * Staging currently serves this route with GET only (POST → 405), so a 405 retries with GET.
- */
+/** GET /migration/courses-export — all courses as an Excel file (GET only; POST → 405). */
 export const exportCourses = async (): Promise<TemplateDownload> => {
-  const config = { responseType: "blob" as const, timeout: 120000 }; // file download
   try {
-    let response;
-    try {
-      response = await axiosConfig.post("/migration/courses-export", {}, config);
-    } catch (error: any) {
-      if (error?.response?.status !== 405) throw error;
-      response = await axiosConfig.get("/migration/courses-export", config);
-    }
+    const response = await axiosConfig.get("/migration/courses-export", { responseType: "blob", timeout: 120000 });
     return {
       blob: response.data as Blob,
       fileName: parseContentDispositionFilename(

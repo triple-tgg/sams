@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { User, Phone, Briefcase, Pencil, Award, Plane, FileText, Shield, ExternalLink, Upload, X, Loader2, CheckCircle2, Save, Check, AlertTriangle } from 'lucide-react'
 import { StaffData } from '../types'
 import { formatDate } from '../utils'
+import { passportStatus } from '@/lib/staff/passport'
 import { EditPersonalInfoModal } from './EditPersonalInfoModal'
 import { EditContactModal } from './EditContactModal'
 import { EditEmploymentModal, type EmploymentFormData } from './EditEmploymentModal'
@@ -89,6 +90,25 @@ function InfoRow({ label, value, mono }: { label: string; value: string; mono?: 
         <div className="flex flex-col gap-1">
             <span className="text-xs font-medium text-slate-400 tracking-wide">{label}</span>
             <span className={`text-sm font-medium text-slate-800 ${mono ? '' : ''}`}>{value}</span>
+        </div>
+    )
+}
+
+/** Passport expiry date with an Expired / Expiring soon badge. */
+function PassportExpiryRow({ value }: { value?: string }) {
+    const status = passportStatus(value)
+    return (
+        <div className="flex flex-col gap-1">
+            <span className="text-xs font-medium text-slate-400 tracking-wide">Passport Expiry</span>
+            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
+                {formatDate(value || '-')}
+                {status === 'expired' && (
+                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Expired</span>
+                )}
+                {status === 'expiring' && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Expiring soon</span>
+                )}
+            </span>
         </div>
     )
 }
@@ -416,6 +436,8 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
             placeOfBirth: data.placeOfBirth === '-' ? '' : data.placeOfBirth,
             staffNationalTypeId: Number(data.nationalTypeId) || null,
             idCardNo: data.idCard,
+            passportNumber: data.passportNumber,
+            passportExpirationDate: data.passportExpiry || null,
             nationality: data.nationality,
         })
         if (!payload) return
@@ -435,6 +457,7 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
             // Owner editing their own profile cannot change Email — keep the stored value
             email: isSelf && !perm.canEdit ? apiData?.email : data.email,
             address: data.address,
+            addressEn: data.addressEn,
         })
         if (!payload) return
 
@@ -647,8 +670,10 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                             )}
                             <InfoRow label="Place of Birth" value={staff.placeOfBirth} />
                             <InfoRow label="ID Type" value={idTypeName} />
-                            <InfoRow label="Thai ID / Passport No." value={staff.idCard} mono />
                             <InfoRow label="Nationality" value={staff.nationality} />
+                            <InfoRow label="Thai ID Card No." value={staff.idCard} mono />
+                            <InfoRow label="Passport No." value={staff.passportNumber || '-'} mono />
+                            <PassportExpiryRow value={staff.passportExpiry} />
                         </div>
                     </Section>
 
@@ -658,8 +683,12 @@ export function ProfileTab({ staff, apiData }: { staff: StaffData, apiData?: Sta
                             <InfoRow label="Phone" value={staff.phone} />
                             <InfoRow label="Email" value={staff.email} />
                             <div className="col-span-full flex flex-col gap-1">
-                                <span className="text-xs font-medium text-slate-400 tracking-wide">Address</span>
+                                <span className="text-xs font-medium text-slate-400 tracking-wide">Address (Thai)</span>
                                 <span className="text-sm font-medium text-slate-800">{staff.address}</span>
+                            </div>
+                            <div className="col-span-full flex flex-col gap-1">
+                                <span className="text-xs font-medium text-slate-400 tracking-wide">Address (English)</span>
+                                <span className="text-sm font-medium text-slate-800">{staff.addressEn || '-'}</span>
                             </div>
                         </div>
                     </Section>

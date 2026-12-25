@@ -43,7 +43,8 @@ async function fetchAllActiveStaff(): Promise<QAStaffItem[]> {
         });
         const batch = res.responseData ?? [];
         all.push(...batch);
-        if (batch.length < 500 || all.length >= (res.total ?? 0)) break;
+        // Stop on a short page: staff-management/listdata sends `total` as the rows on that page, not the overall count
+        if (batch.length < 500) break;
     }
     return all;
 }
@@ -67,7 +68,7 @@ async function fetchAllMonitoringCrs(): Promise<{ rows: MonitoringCrsStaffRow[];
         if (page === 1) airlines = data?.airlines ?? [];
         const batch = data?.staffRows ?? [];
         rows.push(...batch);
-        if (batch.length < 100 || rows.length >= (res.total ?? 0)) break;
+        if (batch.length < 100) break;
     }
     return { rows, airlines };
 }
@@ -138,7 +139,8 @@ export function useRosterStaff() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [detailQueries.map((q) => q.dataUpdatedAt).join(',')]);
 
-    const staff = useMemo<RosterStaff[]>(() => {
+    /** Every active staff member, licence holder or not (fallback list for the staff matrix pages). */
+    const allStaff = useMemo<RosterStaff[]>(() => {
         const comboById = new Map(combinations.map((c) => [c.id, c]));
         const crsById = new Map(crsRows.map((r) => [r.staffId, r]));
 
@@ -162,6 +164,7 @@ export function useRosterStaff() {
                     employeeId: s.employeeId || s.code || '',
                     name: s.fullNameEn || s.name || crs?.staffName || '',
                     jobTitle: s.positionObj?.name || s.jobTitle || crs?.jobTitle || '',
+                    staffTypeName: s.staffstypeObj?.name || s.staffstypeObj?.code || '',
                     isActive: s.isActive,
                     ...readStation(stationSource, stationCodeById),
                     licences,
@@ -190,16 +193,18 @@ export function useRosterStaff() {
                             aircraftTypes: (e.eligibleAircraftTypes ?? []).map((t) => t.code || t.name).filter(Boolean),
                         })),
                 };
-            })
-            // Certifying staff and licence holders; other staff play no part in the roster.
-            .filter((s) => s.sams || s.licences.length > 0);
+            });
     }, [staffList, crsRows, combinations, listHasStation, detailById, stationCodeById]);
+
+    // Certifying staff and licence holders; other staff play no part in the roster.
+    const staff = useMemo(() => allStaff.filter((s) => s.sams || s.licences.length > 0), [allStaff]);
 
     const authAirlines = crsQuery.data?.airlines ?? [];
     const authAirlineIds = useMemo(() => new Set(authAirlines.map((a) => a.airlineId)), [authAirlines]);
 
     return {
         staff,
+        allStaff,
         stations,
         authAirlines,
         authAirlineIds,

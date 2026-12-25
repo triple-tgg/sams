@@ -2,9 +2,11 @@ import axiosConfig from "@/lib/axios.config";
 
 // ──────────────────────────────────────────────────────────────
 // Staff time tables (work shifts): Master Data › HR › Time Tables
-//   GET  /master/staffTimeTables/listdata   · POST /getlist (paged, by name)
+//   GET  /master/staffTimeTables/listdata   (every row; 77 on staging)
+//   POST /master/staffTimeTables/getlist    ({ page, perPage, name?, stationCode? } → total, totalAll)
 //   GET  /master/staffTimeTables/{id}       · POST /upsert · POST /delete
 // Times are "HH:mm:ss". A shift may end the next day (check-out before check-in).
+// stationCode (added by the backend 2026-12) is optional: null = used at every station.
 // ──────────────────────────────────────────────────────────────
 
 const BASE = "/master/staffTimeTables";
@@ -23,6 +25,8 @@ export type WorkDayKey = (typeof WEEK_DAYS)[number]["key"];
 
 export interface StaffTimeTableFields extends Record<WorkDayKey, boolean> {
   code: string;
+  /** Station code (e.g. "BKK"); null or "" = any station */
+  stationCode: string | null;
   name: string;
   /** "HH:mm:ss" */
   validCheckInTime: string;
@@ -119,6 +123,18 @@ export function workDaysLabel(item: Record<WorkDayKey, boolean>): string {
   return WEEK_DAYS.filter((_, i) => on[i]).map((d) => d.short).join(", ");
 }
 
+const stationKey = (code?: string | null) => code?.trim().toUpperCase() ?? "";
+
+/**
+ * A time table can be used by staff at this station: it has no station (used everywhere)
+ * or the same station. Staff with no station can use every time table.
+ */
+export function isTimeTableForStation(table: Pick<StaffTimeTableFields, "stationCode">, staffStation?: string | null): boolean {
+  const own = stationKey(table.stationCode);
+  const staff = stationKey(staffStation);
+  return !own || !staff || own === staff;
+}
+
 /** Body for upsert: trimmed text, "HH:mm:ss" times, numbers that are never NaN */
 export function toTimeTableUpsertRequest(id: number, values: StaffTimeTableFields): StaffTimeTableUpsertRequest {
   const num = (v: number) => (Number.isFinite(v) ? v : 0);
@@ -126,6 +142,7 @@ export function toTimeTableUpsertRequest(id: number, values: StaffTimeTableField
     ...values,
     id,
     code: values.code.trim(),
+    stationCode: values.stationCode?.trim() || null,
     name: values.name.trim(),
     validCheckInTime: fromTimeInput(values.validCheckInTime) ?? "",
     validCheckOutTime: fromTimeInput(values.validCheckOutTime) ?? "",

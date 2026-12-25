@@ -7,7 +7,10 @@ import { StaffData } from '../types'
 interface ContactFormData {
     phone: string
     email: string
+    /** Address in Thai */
     address: string
+    /** Address in English */
+    addressEn: string
 }
 
 interface EditContactModalProps {
@@ -81,6 +84,7 @@ export function EditContactModal({ isOpen, onClose, staff, onSave, emailLocked =
         phone: blankIfDash(staff.phone),
         email: blankIfDash(staff.email),
         address: blankIfDash(staff.address),
+        addressEn: blankIfDash(staff.addressEn),
     })
 
     useEffect(() => {
@@ -89,6 +93,7 @@ export function EditContactModal({ isOpen, onClose, staff, onSave, emailLocked =
                 phone: blankIfDash(staff.phone),
                 email: blankIfDash(staff.email),
                 address: blankIfDash(staff.address),
+                addressEn: blankIfDash(staff.addressEn),
             })
         }
     }, [isOpen, staff])
@@ -153,11 +158,21 @@ export function EditContactModal({ isOpen, onClose, staff, onSave, emailLocked =
                         />
                         <div className="col-span-full">
                             <FormTextarea
-                                label="Address"
+                                label="Address (Thai)"
                                 name="address"
                                 value={form.address}
                                 onChange={handleChange}
-                                placeholder="Address"
+                                placeholder="ที่อยู่ (ภาษาไทย)"
+                                rows={3}
+                            />
+                        </div>
+                        <div className="col-span-full">
+                            <FormTextarea
+                                label="Address (English)"
+                                name="addressEn"
+                                value={form.addressEn}
+                                onChange={handleChange}
+                                placeholder="Address in English"
                                 rows={3}
                             />
                         </div>

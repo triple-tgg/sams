@@ -106,10 +106,16 @@ export interface StaffData {
     titleId?: number
     dob: string
     idCard: string
+    /** Passport number ('-' when not set) */
+    passportNumber?: string
+    /** Passport expiry as YYYY-MM-DD ('-' when not set) */
+    passportExpiry?: string
     nationality: string
     phone: string
     email: string
     address: string
+    /** Address in English ('-' when not set); address is the Thai one */
+    addressEn?: string
     placeOfBirth: string
     license?: StaffLicense
     ratings: string[]

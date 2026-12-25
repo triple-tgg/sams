@@ -91,6 +91,8 @@ import {
     isMasterDataSheet,
     isBlankHeaderColumn,
     isTemplateFillerRow,
+    mergeAircraftLicenseSheets,
+    AIRCRAFT_LICENCE_TYPE_COLUMNS,
     CAREER_TRACK_COLUMNS,
     EMPLOYMENT_STATUS_COLUMNS,
     STAFF_CATEGORY_COLUMNS,
@@ -126,6 +128,7 @@ import {
     nationalTypeApi,
     positionLevelApi,
     staffDivisionApi,
+    staffAircraftLicensTypeApi,
     staffJobTitleApi,
     staffUnitApi,
 } from '@/lib/api/master/code-name-master';
@@ -582,6 +585,8 @@ export function StaffExcelImportModal({
     const { data: stationsResp } = stationsQuery;
     const staffTitlesQuery = useStaffTitles();
     const { data: staffTitles = [] } = staffTitlesQuery;
+    const aircraftLicenceTypesQuery = useCodeNameMasterList(staffAircraftLicensTypeApi);
+    const { data: aircraftLicenceTypesResp } = aircraftLicenceTypesQuery;
     // A master that is still loading, or failed to load, says nothing about the sheet: without this every row
     // would be reported as "not in the master list".
     const pendingMasters = [
@@ -598,6 +603,7 @@ export function StaffExcelImportModal({
         { label: 'Department', query: departmentsQuery },
         { label: 'Job Title', query: jobTitlesQuery },
         { label: 'Level', query: levelsQuery },
+        { label: 'Licence Type', query: aircraftLicenceTypesQuery },
     ].filter(({ query }) => !query.data);
     const pendingMasterLabels = pendingMasters.map((m) => m.label).join(', ');
     const { data: aircraftLicenses } = useAircraftTypeLicenses();
@@ -775,6 +781,12 @@ export function StaffExcelImportModal({
         const list = amelCategories ?? [];
         return list.filter((c) => !c.isdelete);
     }, [amelCategories]);
+
+    /** Staff aircraft licence types (AMEL, CERTIFICATE) for the Aircraft License staffAircraftLicensTypeCode column */
+    const aircraftLicenceTypesList = useMemo(
+        () => (aircraftLicenceTypesResp?.responseData ?? []).filter((t) => !t.isdelete),
+        [aircraftLicenceTypesResp]
+    );
 
     const coursesList = useMemo(() => {
         return coursesResp?.responseData ?? [];
@@ -1761,7 +1773,8 @@ export function StaffExcelImportModal({
                 return;
             }
 
-            setSheets(parsedSheets);
+            // "Aircraft License (AMEL)" + "Aircraft License (Certificate)" → one Aircraft License tab with a licence type column
+            setSheets(mergeAircraftLicenseSheets(parsedSheets));
             setTablePage(null);
             setActiveSheetIndex(0);
             setHasFile(true);
@@ -1832,9 +1845,13 @@ export function StaffExcelImportModal({
             }
 
             if (section === 'aircraftLicense') {
+                const typeHeader = sheet.headers.find((h) => AIRCRAFT_LICENCE_TYPE_COLUMNS.includes(normalizeKey(h)));
                 sheet.rows.forEach((r) => {
                     const mappings = aircraftRowMappings[r.rowIndex] || [];
                     if (mappings.length === 0 || mappings.some((m) => !m.combinationId)) {
+                        badRows.add(r.rowIndex);
+                    }
+                    if (typeHeader && !findMatchingOption(r.data[typeHeader], aircraftLicenceTypesList)) {
                         badRows.add(r.rowIndex);
                     }
                 });
@@ -1842,7 +1859,7 @@ export function StaffExcelImportModal({
 
             return badRows;
         },
-        [getStaffInfoProblems, amelCategoriesList, coursesList, aircraftRowMappings]
+        [getStaffInfoProblems, amelCategoriesList, coursesList, aircraftRowMappings, aircraftLicenceTypesList]
     );
 
     /** Worked out once per data change: matching every row against the master lists is too slow to repeat on each render. */
@@ -1944,6 +1961,7 @@ export function StaffExcelImportModal({
         const invalidCategoryRows: string[] = [];
         const invalidCourseRows: string[] = [];
         const invalidAircraftRows: string[] = [];
+        const invalidLicenceTypeRows: string[] = [];
 
         sheets.forEach((sheet) => {
             const section = sectionForSheet(sheet.name);
@@ -1984,10 +2002,14 @@ export function StaffExcelImportModal({
                 });
             }
             if (section === 'aircraftLicense') {
+                const typeHeader = sheet.headers.find((h) => AIRCRAFT_LICENCE_TYPE_COLUMNS.includes(normalizeKey(h)));
                 sheet.rows.forEach((r) => {
                     const mappings = aircraftRowMappings[r.rowIndex] || [];
                     if (mappings.length === 0 || mappings.some((m) => !m.combinationId)) {
                         invalidAircraftRows.push(`Row ${r.rowIndex}`);
+                    }
+                    if (typeHeader && !findMatchingOption(r.data[typeHeader], aircraftLicenceTypesList)) {
+                        invalidLicenceTypeRows.push(`Row ${r.rowIndex}`);
                     }
                 });
             }
@@ -2049,6 +2071,13 @@ export function StaffExcelImportModal({
             return null;
         }
 
+        if (invalidLicenceTypeRows.length > 0) {
+            toast.error(
+                `Cannot import: ${invalidLicenceTypeRows.length} row(s) in Aircraft License have a missing or invalid licence type. Please select AMEL or Certificate.`
+            );
+            return null;
+        }
+
         const { payload, warnings, sources } = buildImportStaffPayload(sheets, {
             positions: positionsList,
             nationalTypes: nationalTypesList,
@@ -2060,6 +2089,7 @@ export function StaffExcelImportModal({
             aircraftLicenses: aircraftLicenses ?? [],
             aircraftCombinations: combinationsList,
             aircraftRowMappings: aircraftRowMappings,
+            aircraftLicenceTypes: aircraftLicenceTypesList,
             amelCategories: amelCategoriesList,
             courses: coursesList,
             titles: staffTitles,
@@ -2075,7 +2105,7 @@ export function StaffExcelImportModal({
             return null;
         }
         return { payload, sources };
-    }, [sheets, pendingMasterLabels, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
+    }, [sheets, pendingMasterLabels, positionsList, getStaffInfoProblems, nationalTypesList, jobGradesList, careerTracksList, employmentStatusesList, staffTypesList, stationsList, aircraftLicenses, combinationsList, aircraftRowMappings, aircraftLicenceTypesList, amelCategoriesList, coursesList, staffTitles, unknownEmployeeIssues, nameMismatchIssues, employeeIdsLoaded]);
 
     // Any edit to the sheets makes the last validation stale.
     useEffect(() => {
@@ -2093,6 +2123,21 @@ export function StaffExcelImportModal({
         if (section === 'staffInfo') {
             for (const problem of getStaffInfoProblems(sheet, row)) {
                 problems.push({ header: problem.header, reason: describeStaffInfoProblem(sheet, row, problem), warning: !isBlockingField(problem) });
+            }
+        } else if (section === 'aircraftLicense' && unmappedRowsBySheet.get(sheet)?.has(row.rowIndex)) {
+            const mappings = aircraftRowMappings[row.rowIndex] || [];
+            if (mappings.length === 0 || mappings.some((m) => !m.combinationId)) {
+                const header = headerOf('aircraftlicense');
+                const value = header ? row.data[header]?.trim() : '';
+                problems.push({ header, reason: value ? `Aircraft License "${value}" is not in the master list.` : 'Aircraft License is blank.' });
+            }
+            const typeHeader = headerOf(...AIRCRAFT_LICENCE_TYPE_COLUMNS);
+            const typeValue = typeHeader ? row.data[typeHeader]?.trim() : '';
+            if (typeHeader && !findMatchingOption(typeValue, aircraftLicenceTypesList)) {
+                problems.push({
+                    header: typeHeader,
+                    reason: typeValue ? `Licence type "${typeValue}" is not AMEL or Certificate.` : 'Licence type is blank.',
+                });
             }
         } else if (unmappedRowsBySheet.get(sheet)?.has(row.rowIndex)) {
             const [field, header] =
@@ -2565,7 +2610,7 @@ export function StaffExcelImportModal({
                                         : activeSheetSection === 'amelLicense'
                                             ? 'Category'
                                             : activeSheetSection === 'aircraftLicense'
-                                                ? 'Aircraft License'
+                                                ? 'Aircraft License / Licence Type'
                                                 : 'Course Code';
                                 const groups = [
                                     activeSheetServerErrors.length > 0 && {
@@ -2797,6 +2842,8 @@ export function StaffExcelImportModal({
                                                                         section === 'staffInfo' && STATION_COLUMNS.includes(normH);
                                                                     const isCategoryCol =
                                                                         section === 'amelLicense' && normH === 'category';
+                                                                    const isLicenceTypeCol =
+                                                                        section === 'aircraftLicense' && AIRCRAFT_LICENCE_TYPE_COLUMNS.includes(normH);
                                                                     const isCourseCodeCol =
                                                                         section === 'trainingRecords' && normH === 'coursecode';
                                                                     const isTrainingCourseCol =
@@ -2805,6 +2852,23 @@ export function StaffExcelImportModal({
                                                                     const isValidUntilCol =
                                                                         section === 'trainingRecords' &&
                                                                         (normH === 'validuntil' || normH === 'validto');
+
+                                                                    if (isLicenceTypeCol) {
+                                                                        const currentVal = (editingRowData[header] ?? '').trim();
+                                                                        const matchedType = findMatchingOption(currentVal, aircraftLicenceTypesList);
+                                                                        return (
+                                                                            <td key={idx} className="text-xs px-2 py-1 border-b min-w-[180px]">
+                                                                                <SearchSelectCell
+                                                                                    label="Licence Type"
+                                                                                    value={matchedType ? matchedType.name : currentVal}
+                                                                                    invalid={!matchedType}
+                                                                                    placeholder="-- Select Licence Type --"
+                                                                                    options={aircraftLicenceTypesList.map((t) => ({ value: t.name, label: t.name || t.code }))}
+                                                                                    onChange={(value) => setEditingRowData((prev) => ({ ...prev, [header]: value }))}
+                                                                                />
+                                                                            </td>
+                                                                        );
+                                                                    }
 
                                                                     if (isTitleCol) {
                                                                         const currentVal = (editingRowData[header] ?? '').trim();
@@ -3223,6 +3287,8 @@ export function StaffExcelImportModal({
                                                                         : null;
                                                                 const isCategoryCol =
                                                                     section === 'amelLicense' && normH === 'category';
+                                                                const isLicenceTypeCol =
+                                                                    section === 'aircraftLicense' && AIRCRAFT_LICENCE_TYPE_COLUMNS.includes(normH);
                                                                 const isCourseCodeCol =
                                                                     section === 'trainingRecords' && normH === 'coursecode';
                                                                 const isTrainingCourseCol =
@@ -3438,6 +3504,37 @@ export function StaffExcelImportModal({
                                                                                     {displayVal}
                                                                                 </TooltipContent>
                                                                             </Tooltip>
+                                                                        </td>
+                                                                    );
+                                                                }
+
+                                                                if (isLicenceTypeCol) {
+                                                                    const matchedType = findMatchingOption(rawVal, aircraftLicenceTypesList);
+                                                                    return (
+                                                                        <td key={idx} className="text-xs px-3 py-1.5 border-b whitespace-nowrap">
+                                                                            {matchedType ? (
+                                                                                <span className="cursor-default">{matchedType.name || matchedType.code}</span>
+                                                                            ) : (
+                                                                                <Tooltip>
+                                                                                    <TooltipTrigger asChild>
+                                                                                        <span
+                                                                                            onClick={() => startEditRow(row)}
+                                                                                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 transition-colors"
+                                                                                        >
+                                                                                            <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
+                                                                                            <span className="max-w-[180px] truncate">{rawVal || 'Missing Licence Type'}</span>
+                                                                                        </span>
+                                                                                    </TooltipTrigger>
+                                                                                    <TooltipContent
+                                                                                        side="top"
+                                                                                        className="z-[9999] max-w-sm text-xs bg-slate-900 text-slate-50 dark:bg-slate-800 dark:text-slate-100 px-2.5 py-1.5 rounded shadow-md"
+                                                                                    >
+                                                                                        {rawVal
+                                                                                            ? `Invalid Licence Type: "${rawVal}" is not AMEL or Certificate. Click to select one.`
+                                                                                            : 'Licence Type is required. Click to select.'}
+                                                                                    </TooltipContent>
+                                                                                </Tooltip>
+                                                                            )}
                                                                         </td>
                                                                     );
                                                                 }

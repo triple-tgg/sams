@@ -2,7 +2,9 @@ import axiosConfig from "@/lib/axios.config";
 
 // ──────────────────────────────────────────────────────────────
 // Time table assignments (shift schedule): which time table a staff member works on a date.
-//   POST /staffs/timeTableAssignments/listdata  { employeeId, timeTableCode, onDate, page, perPage }
+//   POST /staffs/timeTableAssignments/listdata  { employeeId, timeTableCode, startDate, endDate, page, perPage }
+//     startDate / endDate are "YYYY-MM-DD", both included (a time part returns nothing). Since the
+//     backend added them (2026-12-25) onDate is ignored: it returns every row. perPage is 1–100.
 //   GET  /staffs/timeTableAssignments/{id}      · POST /upsert · POST /delete { id }
 // Rows are keyed by employeeId (text) and timeTableCode (text), not by numeric ids.
 // ──────────────────────────────────────────────────────────────
@@ -26,8 +28,12 @@ export interface StaffTimeTableAssignment {
 export interface AssignmentListRequest {
   employeeId?: string;
   timeTableCode?: string;
-  /** "YYYY-MM-DD" */
+  /** One date, "YYYY-MM-DD": sent as startDate = endDate (the API ignores onDate) */
   onDate?: string;
+  /** "YYYY-MM-DD", included */
+  startDate?: string;
+  /** "YYYY-MM-DD", included */
+  endDate?: string;
   page: number;
   perPage: number;
 }
@@ -129,6 +135,19 @@ export function weekDateKeys(anchor: Date): string[] {
   });
 }
 
+/** Every date of the month that holds `anchor` */
+export function monthDateKeys(anchor: Date): string[] {
+  const days = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+  return Array.from({ length: days }, (_, i) => toDateKey(new Date(anchor.getFullYear(), anchor.getMonth(), i + 1)));
+}
+
+/** Same date `months` later; the day is clamped to the month's last day (31 Jan + 1 → 28/29 Feb) */
+export function shiftMonth(anchor: Date, months: number): Date {
+  const first = new Date(anchor.getFullYear(), anchor.getMonth() + months, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(anchor.getDate(), last));
+}
+
 /** Same day a week later (or earlier with a negative step) */
 export const shiftWeek = (anchor: Date, weeks: number): Date =>
   new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + weeks * 7);
@@ -158,7 +177,8 @@ export const getAssignments = async (params: AssignmentListRequest): Promise<Ass
     const res = await axiosConfig.post(`${BASE}/listdata`, {
       employeeId: params.employeeId?.trim() || null,
       timeTableCode: params.timeTableCode?.trim() || null,
-      onDate: params.onDate || null,
+      startDate: params.startDate || params.onDate || null,
+      endDate: params.endDate || params.onDate || null,
       page: params.page,
       perPage: params.perPage,
     });
@@ -172,21 +192,29 @@ export const getAssignments = async (params: AssignmentListRequest): Promise<Ass
 export const MAX_PER_PAGE = 100;
 const MAX_PAGES = 50;
 
-/** Every assignment on the given dates (one request per date, following pages) */
+/** Every assignment from startDate to endDate ("YYYY-MM-DD", both included): page 1, then the other pages together */
+export async function getAssignmentsInRange(startDate: string, endDate: string): Promise<StaffTimeTableAssignment[]> {
+  const first = await getAssignments({ startDate, endDate, page: 1, perPage: MAX_PER_PAGE });
+  const rows = [...(first.responseData ?? [])];
+  const pages = Math.min(MAX_PAGES, Math.ceil((first.total ?? 0) / MAX_PER_PAGE));
+  if (pages > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: pages - 1 }, (_, i) => getAssignments({ startDate, endDate, page: i + 2, perPage: MAX_PER_PAGE }))
+    );
+    for (const res of rest) rows.push(...(res.responseData ?? []));
+  }
+  // A row can move between pages while they load; keep each assignment once
+  const seen = new Set<number>();
+  return rows.filter((r) => (seen.has(r.timeAttendanceId) ? false : (seen.add(r.timeAttendanceId), true)));
+}
+
+/** Every assignment on the given dates: one range from the first to the last date, then only those dates */
 export async function getAssignmentsOnDates(dateKeys: string[]): Promise<StaffTimeTableAssignment[]> {
-  const perDate = await Promise.all(
-    dateKeys.map(async (onDate) => {
-      const rows: StaffTimeTableAssignment[] = [];
-      for (let page = 1; page <= MAX_PAGES; page++) {
-        const res = await getAssignments({ onDate, page, perPage: MAX_PER_PAGE });
-        const data = res.responseData ?? [];
-        rows.push(...data);
-        if (data.length < MAX_PER_PAGE || rows.length >= (res.total ?? 0)) break;
-      }
-      return rows;
-    })
-  );
-  return perDate.flat();
+  if (dateKeys.length === 0) return [];
+  const sorted = [...dateKeys].sort();
+  const wanted = new Set(dateKeys);
+  const rows = await getAssignmentsInRange(sorted[0], sorted[sorted.length - 1]);
+  return rows.filter((r) => wanted.has(dateKeyOf(r.onDate)));
 }
 
 export const upsertAssignment = async (data: AssignmentUpsertRequest): Promise<AssignmentResponse> => {
@@ -195,6 +223,19 @@ export const upsertAssignment = async (data: AssignmentUpsertRequest): Promise<A
     return res.data;
   } catch (error) {
     throw new Error(errorMessage(error, "Failed to save shift"));
+  }
+};
+
+/**
+ * GET /staff/auto-router/manual — runs the automatic roster again on the server, which
+ * creates or changes shift assignments. No parameters; the server decides the staff and dates.
+ */
+export const runAutoRoster = async (): Promise<AssignmentResponse> => {
+  try {
+    const res = await axiosConfig.get("/staff/auto-router/manual", { timeout: 300000 });
+    return res.data;
+  } catch (error) {
+    throw new Error(errorMessage(error, "Failed to run the auto roster"));
   }
 };
 

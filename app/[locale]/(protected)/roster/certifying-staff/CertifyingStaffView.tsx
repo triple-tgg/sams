@@ -17,6 +17,7 @@ import type { AircraftEngineCombination } from '@/lib/api/master/aircraft-engine
 import { cn } from '@/lib/utils';
 import { groupCombinationDisplayLabels } from '@/lib/utils/aircraftEngineDisplay';
 import { useRosterStaff } from '@/lib/roster/useRosterData';
+import { buildFallbackAmelRows, buildFallbackLicenceRows, paginateRows, shouldUseStaffFallback } from '@/lib/roster/staffFallback';
 import {
     getAmelCertifyingStaff,
     getAmelMechStaff,
@@ -447,8 +448,22 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
 
     const amelData = amelQuery.data;
     const amelColumns = amelData?.columns;
-    const rawAmelRows = amelData?.rows ?? [];
-    const amelPagination = amelData?.pagination ?? {
+
+    // The roster API listed nobody: fall back to every active staff member from Staff Management.
+    const isAmelFallback = shouldUseStaffFallback(amelData, amelQuery.isSuccess);
+    const amelFallback = useMemo(() => {
+        if (!isAmelFallback) return null;
+        const rows = buildFallbackAmelRows(live.allStaff, {
+            search: debouncedAmelSearch,
+            station: amelStation,
+            aircraftType: amelAircraftType,
+            unassignedValue: UNASSIGNED,
+        });
+        return paginateRows(rows, amelPage, amelPageSize);
+    }, [isAmelFallback, live.allStaff, debouncedAmelSearch, amelStation, amelAircraftType, amelPage, amelPageSize]);
+
+    const rawAmelRows = amelFallback?.rows ?? amelData?.rows ?? [];
+    const amelPagination = amelFallback?.pagination ?? amelData?.pagination ?? {
         page: amelPage,
         pageSize: amelPageSize,
         totalRecords: rawAmelRows.length,
@@ -606,8 +621,21 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
     const licenceData = licenceQuery.data;
     const licenceColumns = licenceData?.columns;
     const rawLicenceAirlines: AircraftLicenceAirline[] = licenceColumns?.airlines ?? [];
-    const rawLicenceRows: AircraftLicenceStaffRow[] = licenceData?.rows ?? [];
-    const licencePagination = licenceData?.pagination ?? {
+
+    const isLicenceFallback = shouldUseStaffFallback(licenceData, licenceQuery.isSuccess);
+    const licenceFallback = useMemo(() => {
+        if (!isLicenceFallback) return null;
+        const rows = buildFallbackLicenceRows(live.allStaff, {
+            search: debouncedLicenceSearch,
+            station: licenceStation,
+            aircraftType: licenceAircraftType,
+            unassignedValue: UNASSIGNED,
+        });
+        return paginateRows(rows, licencePage, licencePageSize);
+    }, [isLicenceFallback, live.allStaff, debouncedLicenceSearch, licenceStation, licenceAircraftType, licencePage, licencePageSize]);
+
+    const rawLicenceRows: AircraftLicenceStaffRow[] = licenceFallback?.rows ?? licenceData?.rows ?? [];
+    const licencePagination = licenceFallback?.pagination ?? licenceData?.pagination ?? {
         page: licencePage,
         pageSize: licencePageSize,
         totalRecords: rawLicenceRows.length,
@@ -875,12 +903,17 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
                                     Aircraft & Engine Licences
                                 </span>
                             </div>
+                            {isAmelFallback && (
+                                <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                                    No licence data from the roster yet — showing all active staff from Staff Management
+                                </span>
+                            )}
                             {amelQuery.isFetching && !amelQuery.isLoading && (
                                 <span className="text-[11px] text-muted-foreground animate-pulse">Refreshing...</span>
                             )}
                         </div>
 
-                        {amelQuery.isLoading ? (
+                        {amelQuery.isLoading || (isAmelFallback && live.isLoading) ? (
                             <LoadingBlock label="Loading AMEL certifying staff data..." />
                         ) : amelQuery.error ? (
                             <EmptyBlock>Failed to load staff: {(amelQuery.error as Error).message}</EmptyBlock>
@@ -1302,12 +1335,17 @@ export default function CertifyingStaffView({ variant = 'certifying' }: Certifyi
                                     Customer & Airline Authorizations
                                 </span>
                             </div>
+                            {isLicenceFallback && (
+                                <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                                    No licence data from the roster yet — showing all active staff from Staff Management
+                                </span>
+                            )}
                             {licenceQuery.isFetching && !licenceQuery.isLoading && (
                                 <span className="text-[11px] text-muted-foreground animate-pulse">Refreshing...</span>
                             )}
                         </div>
 
-                        {licenceQuery.isLoading ? (
+                        {licenceQuery.isLoading || (isLicenceFallback && live.isLoading) ? (
                             <LoadingBlock label="Loading Aircraft Licence data..." />
                         ) : licenceQuery.error ? (
                             <EmptyBlock>Failed to load staff: {(licenceQuery.error as Error).message}</EmptyBlock>

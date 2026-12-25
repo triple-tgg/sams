@@ -43,12 +43,18 @@ interface StaffForm {
     placeOfBirth: string
     /** National type id (Thai ID / Passport) */
     idType: string
+    /** Thai ID card number */
     idCard: string
+    passportNumber: string
+    /** Passport expiry, YYYY-MM-DD */
+    passportExpiry: string
     nationality: string
     // Contact
     phone: string
     email: string
+    /** Address in Thai */
     address: string
+    addressEn: string
     // Employment
     empId: string
     /** Department Mapping id, as a string; sets Position, Position Level and AMO 145, and fills Unit, Division, Department and Job Title */
@@ -110,10 +116,13 @@ const INITIAL_FORM: StaffForm = {
     placeOfBirth: '',
     idType: '',
     idCard: '',
+    passportNumber: '',
+    passportExpiry: '',
     nationality: 'Thai',
     phone: '',
     email: '',
     address: '',
+    addressEn: '',
     empId: '',
     position: '',
     jobGrade: '',
@@ -231,7 +240,8 @@ const REQUIRED_FIELD_LABELS: Partial<Record<keyof StaffForm, string>> = {
     nameEn: 'Full Name (English)',
     titleName: 'Title',
     dob: 'Date of Birth',
-    idCard: 'Thai ID / Passport No.',
+    // Filled by either the Thai ID card number or the passport number
+    idCard: 'Thai ID Card No. or Passport No.',
     nationality: 'Nationality',
     phone: 'Phone',
     email: 'Email',
@@ -480,7 +490,10 @@ export default function NewStaffPage() {
 
     // ── Completion calculation ──
     const { filled, total, pct, missing } = useMemo(() => {
-        const missingFields = REQUIRED_FIELDS.filter(f => form[f].trim() === '')
+        // Staff without a Thai ID card (foreign staff) give a passport number instead
+        const isBlank = (f: keyof StaffForm) =>
+            f === 'idCard' ? !form.idCard.trim() && !form.passportNumber.trim() : form[f].trim() === ''
+        const missingFields = REQUIRED_FIELDS.filter(isBlank)
         const totalCount = REQUIRED_FIELDS.length
         const filledCount = totalCount - missingFields.length
         return {
@@ -511,9 +524,12 @@ export default function NewStaffPage() {
             placeOfBirth: form.placeOfBirth || '',
             nationality: form.nationality || '',
             idCardNo: form.idCard || '',
+            passportNumber: form.passportNumber.trim(),
+            passportExpirationDate: form.passportExpiry || null,
             phone: form.phone || '',
             email: form.email || '',
             address: form.address || '',
+            addressEn: form.addressEn.trim(),
             employeeId: form.empId || '',
             startDate: form.startDate || '',
             endWorkingDate: null,
@@ -698,10 +714,17 @@ export default function NewStaffPage() {
                                         </select>
                                     </Field>
                                     <div className="col-span-2">
-                                        <Field label="Thai ID / Passport No." required error={getError('idCard')}>
+                                        <Field label="Thai ID Card No." required={!form.passportNumber.trim()} error={getError('idCard')}>
                                             <input type="text" value={form.idCard} onChange={e => update('idCard', e.target.value)} onBlur={() => touch('idCard')} placeholder="x-xxxx-xxxxx-xx-x" className={inputCls('idCard')} />
                                         </Field>
                                     </div>
+                                    <Field label="Passport No." required={!form.idCard.trim()}>
+                                        <input type="text" value={form.passportNumber} onChange={e => update('passportNumber', e.target.value)} placeholder="Passport No." className={inputNormal} />
+                                    </Field>
+                                    <Field label="Passport Expiry">
+                                        <input type="date" value={form.passportExpiry} onChange={e => update('passportExpiry', e.target.value)} className={inputNormal} />
+                                    </Field>
+                                    <p className="col-span-2 -mt-2 text-xs text-slate-400">Give the Thai ID card number, the passport number, or both.</p>
                                 </div>
                             </SectionCard>
 
@@ -721,11 +744,22 @@ export default function NewStaffPage() {
                                         <input type="email" value={form.email} onChange={e => update('email', e.target.value)} onBlur={() => touch('email')} placeholder="name@company.com" className={inputCls('email')} />
                                     </Field>
                                     <div className="col-span-2">
-                                        <Field label="Address">
+                                        <Field label="Address (Thai)">
                                             <textarea
                                                 value={form.address}
                                                 onChange={e => update('address', e.target.value)}
-                                                placeholder="Full address"
+                                                placeholder="ที่อยู่ (ภาษาไทย)"
+                                                rows={3}
+                                                className={`${inputNormal} resize-none`}
+                                            />
+                                        </Field>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <Field label="Address (English)">
+                                            <textarea
+                                                value={form.addressEn}
+                                                onChange={e => update('addressEn', e.target.value)}
+                                                placeholder="Address in English"
                                                 rows={3}
                                                 className={`${inputNormal} resize-none`}
                                             />

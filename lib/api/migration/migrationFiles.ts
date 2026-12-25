@@ -33,19 +33,12 @@ export const downloadMigrationTemplate = async (url: string, fallbackName: strin
 };
 
 /**
- * POST an export as an Excel file. Other migration exports are served with GET only
- * on staging (POST → 405), so a 405 retries with GET.
+ * GET an export as an Excel file. The migration exports are served with GET only
+ * (POST → 405 Method Not Allowed).
  */
 export const downloadMigrationExport = async (url: string, fallbackName: string, failMessage: string): Promise<TemplateDownload> => {
-    const config = { responseType: "blob" as const, timeout: 120000 };
     try {
-        let response;
-        try {
-            response = await axiosConfig.post(url, {}, config);
-        } catch (error: any) {
-            if (error?.response?.status !== 405) throw error;
-            response = await axiosConfig.get(url, config);
-        }
+        const response = await axiosConfig.get(url, { responseType: "blob", timeout: 120000 });
         return {
             blob: response.data as Blob,
             fileName: parseContentDispositionFilename(response.headers?.["content-disposition"], fallbackName),

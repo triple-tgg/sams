@@ -4,6 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { getQAStaffList, getStaffById, type QAStaffItem } from "@/lib/api/qa/staff-management";
 import {
   deleteAssignment,
+  runAutoRoster,
   getAssignments,
   getAssignmentsOnDates,
   MAX_PER_PAGE,
@@ -32,47 +33,59 @@ export type StaffOption = Pick<QAStaffItem, "id" | "employeeId" | "fullNameEn" |
 const staffLabel = (s: QAStaffItem) =>
   [s.employeeId, s.fullNameEn || s.name].filter(Boolean).join(" · ") || `Staff ${s.id}`;
 
+/**
+ * Every active staff member, sorted by employee id. Pages are followed until one comes back short:
+ * staff-management/listdata sends `total` as the rows on that page (100), not the overall count
+ * (that is `totalAll`), so stopping at `total` loaded only the first 100 staff (checked 2026-12-25).
+ */
+export async function fetchActiveStaffOptions(): Promise<StaffOption[]> {
+  const all: QAStaffItem[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const res = await getQAStaffList({
+      name: "",
+      employeeId: "",
+      departmentId: 0,
+      staffstypeId: [],
+      isActive: true,
+      sortBy: "employeeId",
+      sortDirection: "asc",
+      page,
+      perPage: MAX_PER_PAGE,
+    });
+    const data = res.responseData ?? [];
+    all.push(...data);
+    if (data.length < MAX_PER_PAGE) break;
+  }
+  return all
+    .map((s) => ({
+      id: s.id,
+      employeeId: s.employeeId,
+      fullNameEn: s.fullNameEn,
+      name: s.name,
+      label: staffLabel(s),
+      stationCode: (s as { stationObj?: { code?: string | null } | null }).stationObj?.code ?? null,
+    }))
+    .sort((a, b) => (a.employeeId ?? "").localeCompare(b.employeeId ?? ""));
+}
+
 /** Every active staff member, sorted by employee id */
 export function useStaffOptions() {
   return useQuery({
     queryKey: timeLeaveKeys.staffOptions,
-    queryFn: async (): Promise<StaffOption[]> => {
-      // The API pages at most 100 rows, so follow the pages
-      const all: QAStaffItem[] = [];
-      for (let page = 1; page <= 50; page++) {
-        const res = await getQAStaffList({
-          name: "",
-          employeeId: "",
-          departmentId: 0,
-          staffstypeId: [],
-          isActive: true,
-          sortBy: "employeeId",
-          sortDirection: "asc",
-          page,
-          perPage: MAX_PER_PAGE,
-        });
-        const data = res.responseData ?? [];
-        all.push(...data);
-        if (data.length < MAX_PER_PAGE || all.length >= (res.total ?? 0)) break;
-      }
-      return all
-        .map((s) => ({
-          id: s.id,
-          employeeId: s.employeeId,
-          fullNameEn: s.fullNameEn,
-          name: s.name,
-          label: staffLabel(s),
-          stationCode: (s as { stationObj?: { code?: string | null } | null }).stationObj?.code ?? null,
-        }))
-        .sort((a, b) => (a.employeeId ?? "").localeCompare(b.employeeId ?? ""));
-    },
+    queryFn: fetchActiveStaffOptions,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
 }
 
 /** Label for a staff member who is not in the active list, e.g. "0037 · Jane Doe (inactive)" */
-export function inactiveStaffLabel(s: { id: number; employeeId?: string | null; fullNameEn?: string | null; name?: string | null; isActive?: boolean }) {
+export function inactiveStaffLabel(s: {
+  id: number;
+  employeeId?: string | null;
+  fullNameEn?: string | null;
+  name?: string | null;
+  isActive?: boolean;
+}) {
   const base = [s.employeeId, s.fullNameEn || s.name].filter(Boolean).join(" · ") || `Staff ${s.id}`;
   return s.isActive === false ? `${base} (inactive)` : base;
 }
@@ -98,7 +111,10 @@ export function useStaffLabelsById(ids: number[]): Map<number, string> {
   const labels = results.map((r) => r.data ?? null);
   const key = labels.join("|");
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => new Map(unique.flatMap((id, i) => (labels[i] ? [[id, labels[i]!] as [number, string]] : []))), [unique, key]);
+  return useMemo(
+    () => new Map(unique.flatMap((id, i) => (labels[i] ? [[id, labels[i]!] as [number, string]] : []))),
+    [unique, key]
+  );
 }
 
 // ── Shift assignments ──
@@ -134,6 +150,15 @@ export function useDeleteAssignment() {
   return useMutation({
     mutationFn: (id: number) => deleteAssignment(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: timeLeaveKeys.assignments }),
+  });
+}
+
+/** Runs the automatic roster again, then reloads every shift assignment query. */
+export function useRunAutoRoster() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => runAutoRoster(),
+    onSettled: () => qc.invalidateQueries({ queryKey: timeLeaveKeys.assignments }),
   });
 }
 

@@ -79,6 +79,7 @@ import {
   useUpsertLeave,
 } from "@/lib/api/hr/time-leave.hooks";
 import LeaveFormDialog from "./LeaveFormDialog";
+import { useReAutoRoster } from "../_components/useReAutoRoster";
 
 const MENU_CODE = MENU_REF.HR_LEAVE;
 
@@ -150,6 +151,7 @@ const LeavePage = () => {
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<DialogState>({ kind: "closed" });
   const [note, setNote] = useState("");
+  const autoRoster = useReAutoRoster("hr.leave.re-auto-roster");
 
   const params = {
     staffId: staffFilter,
@@ -294,6 +296,7 @@ const LeavePage = () => {
                   <RefreshCw className={cn("mr-2 h-4 w-4", isFetching && "animate-spin")} />
                   Refresh
                 </DropdownMenuItem>
+                {autoRoster.menuItem}
                 {(perm.canExport || perm.canCreate) && <DropdownMenuSeparator />}
                 <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
                   <DropdownMenuItem
@@ -664,6 +667,7 @@ const LeavePage = () => {
         onImport={importLeaves}
         onImported={() => queryClient.invalidateQueries({ queryKey: timeLeaveKeys.leaves })}
       />
+      {autoRoster.dialog}
     </div>
   );
 };

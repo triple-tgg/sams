@@ -5,6 +5,7 @@ vi.mock("@/lib/axios.config", () => ({ default: {} }));
 import {
   fromTimeInput,
   isOvernight,
+  isTimeTableForStation,
   suggestWorkingHours,
   toTimeInput,
   toTimeTableUpsertRequest,
@@ -58,6 +59,7 @@ describe("toTimeTableUpsertRequest", () => {
     const body = toTimeTableUpsertRequest(0, {
       ...days(["Mon"]),
       code: " BKK-D ",
+      stationCode: " ",
       name: " Day ",
       validCheckInTime: "06:00",
       validCheckOutTime: "19:00",
@@ -71,6 +73,7 @@ describe("toTimeTableUpsertRequest", () => {
     expect(body).toMatchObject({
       id: 0,
       code: "BKK-D",
+      stationCode: null,
       name: "Day",
       validCheckInTime: "06:00:00",
       validCheckOutTime: "19:00:00",
@@ -82,5 +85,40 @@ describe("toTimeTableUpsertRequest", () => {
       isWorkOnMonday: true,
       isWorkOnTuesday: false,
     });
+  });
+
+  it("keeps a picked station code, trimmed", () => {
+    const body = toTimeTableUpsertRequest(5, {
+      ...days([]),
+      code: "BKK-D",
+      stationCode: " BKK ",
+      name: "Day",
+      validCheckInTime: "06:00",
+      validCheckOutTime: "19:00",
+      startRestTime: null,
+      endRestTime: null,
+      workingHour: 12,
+      allowLateMin: 0,
+      allowEarlyMin: 0,
+      isActive: true,
+    });
+    expect(body.stationCode).toBe("BKK");
+    expect(body.id).toBe(5);
+  });
+});
+
+describe("isTimeTableForStation", () => {
+  it("allows a time table with no station at every station", () => {
+    expect(isTimeTableForStation({ stationCode: null }, "BKK")).toBe(true);
+    expect(isTimeTableForStation({ stationCode: " " }, "HKT")).toBe(true);
+  });
+
+  it("allows a station time table only at that station, ignoring case and spaces", () => {
+    expect(isTimeTableForStation({ stationCode: "BKK" }, " bkk ")).toBe(true);
+    expect(isTimeTableForStation({ stationCode: "BKK" }, "HKT")).toBe(false);
+  });
+
+  it("allows every time table for staff without a station", () => {
+    expect(isTimeTableForStation({ stationCode: "BKK" }, null)).toBe(true);
   });
 });

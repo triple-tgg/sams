@@ -11,7 +11,7 @@ const SidebarContent = ({ children }: { children: React.ReactNode }) => {
 
   if (config.sidebar === "two-column") {
     return (
-      <aside data-tour="app.sidebar.nav" className={cn("fixed z-50 h-full xl:flex hidden", {})}>
+      <aside data-tour="app.sidebar.nav" className={cn("fixed top-0 start-0 z-50 h-full xl:flex hidden", {})}>
         <div className=" relative flex h-full ">{children}</div>
       </aside>
     );
@@ -34,7 +34,7 @@ const SidebarContent = ({ children }: { children: React.ReactNode }) => {
           "w-[72px]": config.collapsed && config.sidebar !== "compact",
           "border-b": config.skin === "bordered",
           "shadow-base": config.skin === "default",
-          "h-full start-0":
+          "h-full top-0 start-0":
             config.layout !== "semi-box" && config.layout !== "compact",
           "m-6 bottom-0 top-0  start-0   rounded-md":
             config.layout === "semi-box",

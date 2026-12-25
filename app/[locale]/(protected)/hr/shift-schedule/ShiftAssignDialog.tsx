@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, Loader2, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarDays, Loader2, MapPin, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,12 @@ import { Switch } from "@/components/ui/switch";
 import OptionCombobox, {
   type IdOption,
 } from "@/app/[locale]/(protected)/master-data/staff-department-mapping/components/OptionCombobox";
-import { isOvernight, toTimeInput, type StaffTimeTable } from "@/lib/api/master/staff-time-table";
+import {
+  isOvernight,
+  isTimeTableForStation,
+  toTimeInput,
+  type StaffTimeTable,
+} from "@/lib/api/master/staff-time-table";
 import {
   shiftKindOf,
   STATE_OF_KIND,
@@ -80,19 +85,41 @@ const ShiftAssignDialog = ({
   const existingKind = existing ? shiftKindOf(existing.timeTableCode, existing.assignState) : null;
   const [dayOff, setDayOff] = useState(existingKind === "dayOff");
   const [touched, setTouched] = useState(false);
+  // Time tables of other stations are hidden unless the user asks to see them
+  const [showAllStations, setShowAllStations] = useState(false);
+
+  const person = staff.find((s) => s.id === staffId);
+  const station = person?.stationCode?.trim() || null;
 
   // Inactive time tables can't be picked, but the one already assigned stays selectable
+  const activeTables = useMemo(
+    () => timeTables.filter((t) => t.isActive || t.id === timeTableId),
+    [timeTables, timeTableId]
+  );
+  const otherStationCount = activeTables.filter((t) => !isTimeTableForStation(t, station)).length;
   const options: IdOption[] = useMemo(
     () =>
-      timeTables
-        .filter((t) => t.isActive || t.id === timeTableId)
-        .map((t) => ({ id: t.id, label: `${timeTableLabel(t)}${t.name && t.name !== t.code ? ` — ${t.name}` : ""}` })),
-    [timeTables, timeTableId]
+      activeTables
+        .filter((t) => showAllStations || t.id === timeTableId || isTimeTableForStation(t, station))
+        .map((t) => ({
+          id: t.id,
+          label: `${timeTableLabel(t)}${t.name && t.name !== t.code ? ` — ${t.name}` : ""}${
+            t.stationCode ? ` [${t.stationCode}]` : ""
+          }`,
+        })),
+    [activeTables, showAllStations, timeTableId, station]
   );
   const staffOptions: IdOption[] = useMemo(() => staff.map((s) => ({ id: s.id, label: s.label })), [staff]);
 
-  const person = staff.find((s) => s.id === staffId);
   const table = timeTables.find((t) => t.id === timeTableId);
+  const wrongStation = !!table && !isTimeTableForStation(table, station);
+
+  const pickStaff = (id: number | null) => {
+    setStaffId(id);
+    // A picked time table of another station no longer fits the new staff member
+    const next = staff.find((s) => s.id === id)?.stationCode ?? null;
+    if (table && !showAllStations && !isTimeTableForStation(table, next)) setTimeTableId(null);
+  };
   const errors = {
     staff: person?.employeeId ? "" : "Select a staff member",
     date: date ? "" : "Select a date",
@@ -133,7 +160,9 @@ const ShiftAssignDialog = ({
           {existing ? "Change Shift" : "Assign Shift"}
         </DialogTitle>
         <DialogDescription>
-          {fixed ? `${fixedLabel} · ${prettyDate}` : "Pick the staff member, the date and the time table."}
+          {fixed
+            ? [fixedLabel, station, prettyDate].filter(Boolean).join(" · ")
+            : "Pick the staff member, the date and the time table."}
         </DialogDescription>
       </DialogHeader>
 
@@ -148,7 +177,7 @@ const ShiftAssignDialog = ({
                 options={staffOptions}
                 placeholder="Select staff"
                 disabled={busy || !!existing}
-                onChange={setStaffId}
+                onChange={pickStaff}
               />
               {touched && errors.staff && <p className="text-xs text-destructive">{errors.staff}</p>}
             </div>
@@ -183,6 +212,30 @@ const ShiftAssignDialog = ({
               {table.startRestTime && table.endRestTime
                 ? ` · rest ${toTimeInput(table.startRestTime)}–${toTimeInput(table.endRestTime)}`
                 : ""}
+            </p>
+          )}
+          {station && (otherStationCount > 0 || showAllStations) && (
+            <p className="flex items-start gap-1 text-xs text-muted-foreground">
+              <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+              <span>
+                {showAllStations
+                  ? "Showing time tables of every station."
+                  : `Showing time tables for ${station} and any station (${otherStationCount} of other stations hidden).`}{" "}
+                <button
+                  type="button"
+                  className="text-primary hover:underline disabled:opacity-50"
+                  disabled={busy || !canSave}
+                  onClick={() => setShowAllStations((v) => !v)}
+                >
+                  {showAllStations ? `Only ${station}` : "Show all"}
+                </button>
+              </span>
+            </p>
+          )}
+          {wrongStation && (
+            <p className="flex items-start gap-1 text-xs text-warning">
+              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+              {table?.code} is for {table?.stationCode}; this staff member is at {station}.
             </p>
           )}
         </div>

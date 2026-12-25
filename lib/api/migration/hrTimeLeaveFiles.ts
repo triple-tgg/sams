@@ -4,7 +4,7 @@ import { downloadMigrationExport, downloadMigrationTemplate, todayYmd } from "./
 export const getTimetableAssignmentsTemplate = () =>
     downloadMigrationTemplate("/migration/timetable-assignments-template", "Timetable Assignments Template.xlsx");
 
-/** POST /migration/timetable-assignments-export — all shift assignments as an Excel file. */
+/** GET /migration/timetable-assignments-export — all shift assignments as an Excel file. */
 export const exportTimetableAssignments = () =>
     downloadMigrationExport(
         "/migration/timetable-assignments-export",
@@ -15,6 +15,6 @@ export const exportTimetableAssignments = () =>
 /** GET /migration/leaves-template — Excel template for staff leave. */
 export const getLeavesTemplate = () => downloadMigrationTemplate("/migration/leaves-template", "Leaves Template.xlsx");
 
-/** POST /migration/leaves-export — all staff leave as an Excel file. */
+/** GET /migration/leaves-export — all staff leave as an Excel file. */
 export const exportLeaves = () =>
     downloadMigrationExport("/migration/leaves-export", `Leaves Export ${todayYmd()}.xlsx`, "Failed to export leave");

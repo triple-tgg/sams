@@ -179,6 +179,17 @@ export function keepIsActive(
 }
 
 /** Leave types (ANNUAL, SICK, PERSONAL…). By id is /{id}, not /byid/{id}. */
+/**
+ * Staff aircraft licence types (AMEL, CERTIFICATE): staffAircraftLicensTypeId of a staff aircraft rating.
+ * The backend spells it "Licens"; byid is GET {base}/{id}.
+ */
+export const staffAircraftLicensTypeApi = createCodeNameMasterApi("/master/staffAircraftLicensTypes", "aircraft licence type", {
+  list: "/master/staffAircraftLicensTypes/listdata",
+  byId: (id) => `/master/staffAircraftLicensTypes/${id}`,
+  upsert: "/master/staffAircraftLicensTypes/upsert",
+  remove: "/master/staffAircraftLicensTypes/delete",
+});
+
 export const staffLeaveTypeApi = keepIsActive(
   createCodeNameMasterApi("/master/staffLeaveTypes", "leave type", {
     list: "/master/staffLeaveTypes/listdata",

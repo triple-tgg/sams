@@ -21,6 +21,8 @@ import {
     amelEndorsementFromCell,
     DEFAULT_AMEL_ENDORSEMENT,
     buildImportStaffPayload,
+    mergeAircraftLicenseSheets,
+    licenceTypeCodeFromSheetName,
     countImportStaffPayloadRows,
     parseImportStaffValidation,
     resolveValidationRowErrors,
@@ -200,6 +202,25 @@ describe("buildImportStaffPayload", () => {
         });
         expect(payload.staffInfo[0]).not.toHaveProperty("positionId");
         expect(warnings).toEqual([]);
+    });
+
+    it("reads Thai ID, passport and English address from their own columns", () => {
+        const sheets = [sheet("Staff Info",
+            ["Employee ID", "ID Type", "Thai ID", "passport no", "passport expiration date", "Address", "AddressEn"],
+            [
+                ["0068", "Thai ID", "3240300021758", "AA1234567", "2030-05-01", "กรุงเทพฯ", "Bangkok"],
+                ["0069", "", "", "", "", "", ""],
+            ])];
+        const { payload } = buildImportStaffPayload(sheets, LOOKUPS);
+        expect(payload.staffInfo[0]).toMatchObject({
+            idCardNo: "3240300021758",
+            passportNumber: "AA1234567",
+            passportExpirationDate: "2030-05-01",
+            address: "กรุงเทพฯ",
+            addressEn: "Bangkok",
+        });
+        // A blank expiry is sent as null, not as an empty date
+        expect(payload.staffInfo[1]).toMatchObject({ passportNumber: "", passportExpirationDate: null, addressEn: "" });
     });
 
     it.each([
@@ -1153,5 +1174,73 @@ describe("staff info mapping id and end working date", () => {
     it("reads End Working Date, and leaves it out when blank so an existing date is kept", () => {
         expect(info(["End Working Date"], ["2026-12-31"]).endWorkingDate).toBe("2026-12-31");
         expect(info(["End Working Date", "Phone"], ["", "0999"])).not.toHaveProperty("endWorkingDate");
+    });
+});
+
+describe("Aircraft License sheets by licence type", () => {
+    const head = ["Employee ID", "Full Name (Thai)", "Full Name (English)", "Aircraft License", "staffAircraftLicensTypeCode"];
+    const mergedHead = [...head.slice(0, 4), "Licence Type"];
+    const TYPES = [
+        { id: 1, code: "AMEL", name: "License (AMEL)" },
+        { id: 2, code: "CERTIFICATE", name: "License (Certificate)" },
+    ];
+
+    it("reads the licence type from the sheet name", () => {
+        expect(licenceTypeCodeFromSheetName("Aircraft License (AMEL)")).toBe("AMEL");
+        expect(licenceTypeCodeFromSheetName("Aircraft License (Certificate)")).toBe("CERTIFICATE");
+        expect(licenceTypeCodeFromSheetName("Aircraft License")).toBeNull();
+    });
+
+    it("merges the AMEL and Certificate sheets into one Aircraft License sheet, in place", () => {
+        const sheets = [
+            sheet("Staff Info", ["Employee ID"], [["0012"]]),
+            sheet("Aircraft License (AMEL)", head, [["0012", "ก", "A", "A220-100(PW1500G)", "License (AMEL)"]]),
+            sheet("Aircraft License (Certificate)", head, [
+                ["0012", "ก", "A", "A310-200(GE-CF6)", ""],
+                ["0012", "ก", "A", "A310-200(JT9D)", "AMEL"],
+            ]),
+            sheet("Education", ["Employee ID"], [["0012"]]),
+        ];
+        const merged = mergeAircraftLicenseSheets(sheets);
+        expect(merged.map((s) => s.name)).toEqual(["Staff Info", "Aircraft License", "Education"]);
+        const lic = merged[1];
+        expect(lic.headers).toEqual(mergedHead);
+        expect(lic.rows.map((r) => [r.rowIndex, r.data["Aircraft License"], r.data["Licence Type"]])).toEqual([
+            [1, "A220-100(PW1500G)", "License (AMEL)"],
+            [2, "A310-200(GE-CF6)", "CERTIFICATE"], // blank → from the sheet name
+            [3, "A310-200(JT9D)", "AMEL"], // a value in the cell wins
+        ]);
+    });
+
+    it("adds the licence type column to an old Aircraft License sheet, left blank", () => {
+        const old = [sheet("Aircraft License", head.slice(0, 4), [["0012", "ก", "A", "A220-100(PW1500G)"]])];
+        const merged = mergeAircraftLicenseSheets(old);
+        expect(merged[0].headers).toEqual(mergedHead);
+        expect(merged[0].rows[0].data["Licence Type"]).toBe("");
+    });
+
+    it("sends staffAircraftLicensTypeId from the code or the name", () => {
+        const sheets = mergeAircraftLicenseSheets([
+            sheet("Aircraft License (AMEL)", head, [["0068", "นายเดชา", "Mr. Decha", "SOCATA TB-9", ""]]),
+            sheet("Aircraft License (Certificate)", head, [
+                ["0068", "นายเดชา", "Mr. Decha", "SOCATA TB-9", "License (Certificate)"],
+                ["0068", "นายเดชา", "Mr. Decha", "SOCATA TB-9", "B1"],
+            ]),
+        ]);
+        const { payload, warnings } = buildImportStaffPayload(sheets, { ...LOOKUPS, aircraftLicenceTypes: TYPES });
+        expect(payload.aircraftLicense.map((r) => [r.aircraftLicenseId, r.staffAircraftLicensTypeId])).toEqual([
+            [21, 1],
+            [21, 2],
+            [21, null],
+        ]);
+        expect(warnings).toContain('Aircraft License row 3: licence type "B1" is not in the aircraft licence type master');
+    });
+
+    it("reads back a merged sheet with the Licence Type header (e.g. an exported review file)", () => {
+        const review = [sheet("Aircraft License", mergedHead, [["0068", "นายเดชา", "Mr. Decha", "SOCATA TB-9", "License (Certificate)"]])];
+        const merged = mergeAircraftLicenseSheets(review);
+        expect(merged[0].headers).toEqual(mergedHead);
+        const { payload } = buildImportStaffPayload(merged, { ...LOOKUPS, aircraftLicenceTypes: TYPES });
+        expect(payload.aircraftLicense[0].staffAircraftLicensTypeId).toBe(2);
     });
 });

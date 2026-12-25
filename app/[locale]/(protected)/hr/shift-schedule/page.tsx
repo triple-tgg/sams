@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Calendar,
   CalendarDays,
+  CalendarRange,
   Download,
   FileSpreadsheet,
   FileUp,
@@ -60,6 +62,8 @@ import {
   fromDateKey,
   getAssignments,
   indexAssignments,
+  monthDateKeys,
+  shiftMonth,
   shiftWeek,
   toApiDateTime,
   SHIFT_KIND_STYLE,
@@ -81,6 +85,7 @@ import {
 import ShiftAssignDialog, { timeTableLabel, type ShiftAssignValues } from "./ShiftAssignDialog";
 import RemoveShiftDialog from "./RemoveShiftDialog";
 import ReplaceShiftDialog, { type ReplaceShiftTarget } from "./ReplaceShiftDialog";
+import { useReAutoRoster } from "../_components/useReAutoRoster";
 
 const MENU_CODE = MENU_REF.HR_SHIFT_SCHEDULE;
 
@@ -98,7 +103,17 @@ const checkImport = async (p: ImportPreview<TimetableAssignmentImportItem>) =>
 const STAFF_PER_PAGE = 20;
 const LIST_PER_PAGE = 20;
 
-type View = "week" | "list";
+type View = "day" | "week" | "month" | "list";
+type CalendarView = Exclude<View, "list">;
+
+/** What one period is called in texts like "Only staff with shifts this week" */
+const PERIOD_NAME: Record<CalendarView, string> = { day: "day", week: "week", month: "month" };
+/** Step for the arrows and the name of the button that goes back to today */
+const STEP: Record<CalendarView, { move: (d: Date, n: number) => Date; today: string }> = {
+  day: { move: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), today: "Today" },
+  week: { move: shiftWeek, today: "This Week" },
+  month: { move: shiftMonth, today: "This Month" },
+};
 type DialogState =
   | { open: false }
   | { open: true; employeeId?: string; dateKey?: string; existing: StaffTimeTableAssignment | null };
@@ -114,9 +129,13 @@ const dayHeader = (key: string) => {
   };
 };
 
-const weekRangeLabel = (keys: string[]) => {
+const periodLabel = (view: CalendarView, keys: string[]) => {
   const first = fromDateKey(keys[0]);
-  const last = fromDateKey(keys[6]);
+  if (view === "day") {
+    return first.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  }
+  if (view === "month") return first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const last = fromDateKey(keys[keys.length - 1]);
   const opts: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" };
   return `${first.toLocaleDateString("en-GB", opts)} – ${last.toLocaleDateString("en-GB", {
     ...opts,
@@ -147,16 +166,23 @@ const ShiftSchedulePage = () => {
   const [listDate, setListDate] = useState("");
   const [listPage, setListPage] = useState(1);
 
-  const weekKeys = useMemo(() => weekDateKeys(anchor), [anchor]);
+  const calendarView: CalendarView = view === "list" ? "week" : view;
+  const gridKeys = useMemo(
+    () =>
+      calendarView === "day" ? [toDateKey(anchor)] : calendarView === "month" ? monthDateKeys(anchor) : weekDateKeys(anchor),
+    [calendarView, anchor]
+  );
+  const period = PERIOD_NAME[calendarView];
   const todayKey = toDateKey(new Date());
 
   const staffQuery = useStaffOptions();
   const tablesQuery = useStaffTimeTables();
-  const weekQuery = useAssignmentsOnDates(view === "week" ? weekKeys : []);
+  const gridQuery = useAssignmentsOnDates(view !== "list" ? gridKeys : []);
   const listParams = { employeeId: listEmployee, timeTableCode: listCode, onDate: listDate, page: listPage, perPage: LIST_PER_PAGE };
   const listQuery = useAssignmentList(listParams, view === "list");
   const upsert = useUpsertAssignment();
   const remove = useDeleteAssignment();
+  const autoRoster = useReAutoRoster("hr.shift-schedule.re-auto-roster");
 
   const staff = useMemo(() => staffQuery.data ?? [], [staffQuery.data]);
   const timeTables = useMemo(
@@ -174,10 +200,10 @@ const ShiftSchedulePage = () => {
     return map;
   }, [staff]);
 
-  const weekIndex = useMemo(() => indexAssignments(weekQuery.data ?? []), [weekQuery.data]);
+  const gridIndex = useMemo(() => indexAssignments(gridQuery.data ?? []), [gridQuery.data]);
   const assignedEmployees = useMemo(
-    () => new Set((weekQuery.data ?? []).map((a) => (a.employeeId ?? "").trim().toUpperCase())),
-    [weekQuery.data]
+    () => new Set((gridQuery.data ?? []).map((a) => (a.employeeId ?? "").trim().toUpperCase())),
+    [gridQuery.data]
   );
 
   const rows = useMemo(() => {
@@ -297,7 +323,13 @@ const ShiftSchedulePage = () => {
       <span
         key={a.timeAttendanceId}
         className={cn(
-          "block w-full rounded px-1.5 py-1 text-left text-xs leading-tight",
+          "block w-full rounded text-left leading-tight",
+          // Month: code only; Day: one line with the details; Week: code over the times
+          calendarView === "month"
+            ? "truncate px-0.5 py-1 text-center text-[10px] font-semibold"
+            : calendarView === "day"
+              ? "flex flex-wrap items-center gap-x-3 gap-y-0.5 px-2.5 py-1.5 text-sm"
+              : "px-1.5 py-1 text-xs",
           // Red "*" day off, blue "(LE)" leave, green work day; a code not in Time Tables stays amber
           t ? SHIFT_KIND_STYLE[shiftKindOf(a.timeTableCode, a.assignState)].className : "bg-warning/10 text-warning"
         )}
@@ -307,19 +339,52 @@ const ShiftSchedulePage = () => {
             : `${a.timeTableCode} is not in Time Tables`
         }
       >
-        <span className="block font-semibold">{displayCode(a)}</span>
-        {t && (
-          <span className="flex items-center gap-0.5 tabular-nums opacity-80">
-            {toTimeInput(t.validCheckInTime)}–{toTimeInput(t.validCheckOutTime)}
-            {isOvernight(t.validCheckInTime, t.validCheckOutTime) && <Moon className="h-3 w-3" />}
-          </span>
+        {calendarView === "month" ? (
+          // The colour already says day off / leave, so the * / (LE) mark is left out to fit the cell
+          displayCode(a).replace(/^(?:\s*(?:\*|\(\s*LE\s*\)))+\s*/i, "")
+        ) : (
+          <>
+            <span className={cn("font-semibold", calendarView === "week" && "block")}>{displayCode(a)}</span>
+            {t && (
+              <span className="flex items-center gap-0.5 tabular-nums opacity-80">
+                {toTimeInput(t.validCheckInTime)}–{toTimeInput(t.validCheckOutTime)}
+                {isOvernight(t.validCheckInTime, t.validCheckOutTime) && <Moon className="h-3 w-3" />}
+              </span>
+            )}
+            {calendarView === "day" && t && (
+              <>
+                <span className="opacity-80">{SHIFT_KIND_STYLE[shiftKindOf(a.timeTableCode, a.assignState)].label}</span>
+                <span className="tabular-nums opacity-80">{t.workingHour} h</span>
+                {t.startRestTime && t.endRestTime && (
+                  <span className="tabular-nums opacity-80">
+                    Rest {toTimeInput(t.startRestTime)}–{toTimeInput(t.endRestTime)}
+                  </span>
+                )}
+                {t.name && t.name !== t.code && <span className="opacity-80">{t.name}</span>}
+              </>
+            )}
+          </>
         )}
       </span>
     );
   };
 
-  const isLoadingWeek = staffQuery.isLoading || weekQuery.isLoading || tablesQuery.isLoading;
-  const loadError = staffQuery.error || weekQuery.error || tablesQuery.error;
+  /** Day view: how many staff work each time table that day, plus active staff with no shift */
+  const daySummary = useMemo(() => {
+    if (calendarView !== "day") return null;
+    const counts = new Map<string, { code: string; kind: ReturnType<typeof shiftKindOf>; count: number }>();
+    for (const a of gridQuery.data ?? []) {
+      const code = displayCode(a) || "-";
+      const entry = counts.get(code) ?? { code, kind: shiftKindOf(a.timeTableCode, a.assignState), count: 0 };
+      entry.count += 1;
+      counts.set(code, entry);
+    }
+    const unassigned = staff.filter((s) => !assignedEmployees.has((s.employeeId ?? "").trim().toUpperCase())).length;
+    return { items: [...counts.values()].sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)), unassigned };
+  }, [calendarView, gridQuery.data, staff, assignedEmployees]);
+
+  const isLoadingGrid = staffQuery.isLoading || gridQuery.isLoading || tablesQuery.isLoading;
+  const loadError = staffQuery.error || gridQuery.error || tablesQuery.error;
   const listRows = listQuery.data?.responseData ?? [];
   const listTotal = listQuery.data?.total ?? 0;
   const listPages = Math.max(1, Math.ceil(listTotal / LIST_PER_PAGE));
@@ -341,7 +406,9 @@ const ShiftSchedulePage = () => {
             <div className="flex rounded-md border p-0.5">
               {(
                 [
+                  ["day", "Day", Calendar],
                   ["week", "Week", LayoutGrid],
+                  ["month", "Month", CalendarRange],
                   ["list", "List", List],
                 ] as const
               ).map(([key, label, Icon]) => (
@@ -387,14 +454,15 @@ const ShiftSchedulePage = () => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuItem
-                  onSelect={() => (view === "week" ? weekQuery.refetch() : listQuery.refetch())}
-                  disabled={weekQuery.isFetching || listQuery.isFetching}
+                  onSelect={() => (view !== "list" ? gridQuery.refetch() : listQuery.refetch())}
+                  disabled={gridQuery.isFetching || listQuery.isFetching}
                 >
                   <RefreshCw
-                    className={cn("mr-2 h-4 w-4", (weekQuery.isFetching || listQuery.isFetching) && "animate-spin")}
+                    className={cn("mr-2 h-4 w-4", (gridQuery.isFetching || listQuery.isFetching) && "animate-spin")}
                   />
                   Refresh
                 </DropdownMenuItem>
+                {autoRoster.menuItem}
                 {(perm.canExport || perm.canCreate) && <DropdownMenuSeparator />}
                 <PermissionActionGuard menuCode={MENU_CODE} action="canCreate">
                   <DropdownMenuItem
@@ -436,7 +504,7 @@ const ShiftSchedulePage = () => {
         </CardHeader>
 
         <CardContent>
-          {view === "week" ? (
+          {view !== "list" ? (
             <>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3" data-tour="hr.shift-schedule.week-filters">
                 <div className="flex flex-wrap items-end gap-3">
@@ -455,28 +523,59 @@ const ShiftSchedulePage = () => {
                   <div className="flex h-9 items-center gap-2">
                     <Switch id="only-assigned" checked={onlyAssigned} onCheckedChange={setOnlyAssigned} />
                     <Label htmlFor="only-assigned" className="text-sm font-normal">
-                      Only staff with shifts this week
+                      Only staff with shifts this {period}
                     </Label>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setAnchor((a) => shiftWeek(a, -1))} aria-label="Previous week">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAnchor((a) => STEP[calendarView].move(a, -1))}
+                    aria-label={`Previous ${period}`}
+                  >
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setAnchor(new Date())}>
-                    This Week
+                    {STEP[calendarView].today}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => setAnchor((a) => shiftWeek(a, 1))} aria-label="Next week">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAnchor((a) => STEP[calendarView].move(a, 1))}
+                    aria-label={`Next ${period}`}
+                  >
                     <ChevronRight className="h-4 w-4" />
                   </Button>
-                  <span className="min-w-[170px] text-sm font-medium">{weekRangeLabel(weekKeys)}</span>
+                  <Input
+                    type="date"
+                    aria-label="Go to date"
+                    title="Go to date"
+                    value={toDateKey(anchor)}
+                    onChange={(e) => e.target.value && setAnchor(fromDateKey(e.target.value))}
+                    className="h-8 w-[150px]"
+                  />
+                  <span className="min-w-[170px] text-sm font-medium">{periodLabel(calendarView, gridKeys)}</span>
                 </div>
               </div>
+
+              {daySummary && !isLoadingGrid && !loadError && (
+                <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
+                  {daySummary.items.map((i) => (
+                    <span key={i.code} className={cn("rounded px-2 py-1 font-medium", SHIFT_KIND_STYLE[i.kind].className)}>
+                      {i.code} <span className="tabular-nums opacity-80">· {i.count}</span>
+                    </span>
+                  ))}
+                  <span className="rounded bg-muted px-2 py-1 text-muted-foreground">
+                    No shift <span className="tabular-nums">· {daySummary.unassigned}</span>
+                  </span>
+                </div>
+              )}
 
               {loadError ? (
                 <div className="py-8 text-center text-destructive">
                   <p>Failed to load the schedule: {loadError.message}</p>
-                  <Button variant="outline" className="mt-4" onClick={() => weekQuery.refetch()}>
+                  <Button variant="outline" className="mt-4" onClick={() => gridQuery.refetch()}>
                     Try Again
                   </Button>
                 </div>
@@ -486,37 +585,43 @@ const ShiftSchedulePage = () => {
                     <TableHeader data-tour="hr.shift-schedule.grid-header">
                       <TableRow>
                         <TableHead className="sticky left-0 z-10 w-[220px] bg-background">Staff</TableHead>
-                        {weekKeys.map((key) => {
+                        {gridKeys.map((key) => {
                           const h = dayHeader(key);
                           return (
                             <TableHead
                               key={key}
-                              className={cn("w-[120px] text-center", key === todayKey && "bg-primary/5 text-primary")}
+                              className={cn(
+                                "text-center",
+                                calendarView === "month" ? "w-[76px] px-1" : calendarView === "week" ? "w-[120px]" : "",
+                                key === todayKey && "bg-primary/5 text-primary"
+                              )}
                             >
-                              <div className="text-xs">{h.weekday}</div>
-                              <div className="text-xs font-normal normal-case">{h.date}</div>
+                              <div className="text-xs">{calendarView === "month" ? h.weekday.slice(0, 2) : h.weekday}</div>
+                              <div className="text-xs font-normal normal-case">
+                                {calendarView === "month" ? fromDateKey(key).getDate() : h.date}
+                              </div>
                             </TableHead>
                           );
                         })}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {isLoadingWeek ? (
+                      {isLoadingGrid ? (
                         Array.from({ length: 6 }).map((_, i) => (
                           <TableRow key={i}>
                             <TableCell className="sticky left-0 bg-background">
                               <Skeleton className="h-4 w-40" />
                             </TableCell>
-                            {weekKeys.map((k) => (
+                            {gridKeys.map((k) => (
                               <TableCell key={k}>
-                                <Skeleton className="mx-auto h-8 w-20" />
+                                <Skeleton className={cn("mx-auto h-8", calendarView === "month" ? "w-10" : "w-20")} />
                               </TableCell>
                             ))}
                           </TableRow>
                         ))
                       ) : pageRows.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="py-10 text-center normal-case text-muted-foreground">
+                          <TableCell colSpan={gridKeys.length + 1} className="py-10 text-center normal-case text-muted-foreground">
                             {search || onlyAssigned ? "No matching staff" : "No active staff"}
                           </TableCell>
                         </TableRow>
@@ -524,13 +629,20 @@ const ShiftSchedulePage = () => {
                         pageRows.map((s) => (
                           <TableRow key={s.id}>
                             <TableCell className="sticky left-0 z-10 bg-background normal-case">
-                              <div className="text-xs font-semibold text-primary">{s.employeeId}</div>
+                              <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                                {s.employeeId}
+                                {s.stationCode && (
+                                  <span className="rounded bg-muted px-1 py-px text-[10px] font-medium text-muted-foreground">
+                                    {s.stationCode}
+                                  </span>
+                                )}
+                              </div>
                               <div className="truncate text-sm" title={s.fullNameEn || s.name || undefined}>
                                 {s.fullNameEn || s.name || "-"}
                               </div>
                             </TableCell>
-                            {weekKeys.map((key) => {
-                              const list = s.employeeId ? (weekIndex.get(assignmentKey(s.employeeId, key)) ?? []) : [];
+                            {gridKeys.map((key) => {
+                              const list = s.employeeId ? (gridIndex.get(assignmentKey(s.employeeId, key)) ?? []) : [];
                               const first = list[0] ?? null;
                               const clickable = first ? perm.canView : perm.canCreate;
                               return (
@@ -543,15 +655,24 @@ const ShiftSchedulePage = () => {
                                       type="button"
                                       onClick={() => openCell(s.employeeId!, key, first)}
                                       className={cn(
-                                        "flex min-h-[44px] w-full flex-col gap-1 rounded border border-transparent p-0.5 hover:border-primary/40",
+                                        "flex w-full flex-col gap-1 rounded border border-transparent p-0.5 hover:border-primary/40",
+                                        calendarView === "month" ? "min-h-[32px]" : calendarView === "day" ? "min-h-[36px]" : "min-h-[44px]",
                                         !first && "items-center justify-center text-muted-foreground/40 hover:text-primary"
                                       )}
                                       aria-label={first ? `Change shift on ${key}` : `Assign shift on ${key}`}
                                     >
-                                      {first ? list.map(shiftChip) : <Plus className="h-4 w-4" />}
+                                      {first ? (
+                                        list.map(shiftChip)
+                                      ) : calendarView === "day" ? (
+                                        <span className="flex items-center gap-1 text-xs">
+                                          <Plus className="h-4 w-4" /> Assign
+                                        </span>
+                                      ) : (
+                                        <Plus className={calendarView === "month" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                                      )}
                                     </button>
                                   ) : (
-                                    <div className="flex min-h-[44px] flex-col gap-1 p-0.5">{list.map(shiftChip)}</div>
+                                    <div className="flex min-h-[32px] flex-col gap-1 p-0.5">{list.map(shiftChip)}</div>
                                   )}
                                 </TableCell>
                               );
@@ -564,7 +685,7 @@ const ShiftSchedulePage = () => {
                 </div>
               )}
 
-              {!isLoadingWeek && rows.length > 0 && (
+              {!isLoadingGrid && rows.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center gap-4 px-1 text-xs text-muted-foreground">
                   {(["work", "dayOff", "leave"] as const).map((k) => (
                     <span key={k} className="flex items-center gap-1.5">
@@ -577,13 +698,13 @@ const ShiftSchedulePage = () => {
                 </div>
               )}
 
-              {!isLoadingWeek && rows.length > 0 && (
+              {!isLoadingGrid && rows.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="text-sm text-muted-foreground">
                     Showing {(staffPage - 1) * STAFF_PER_PAGE + 1} to {Math.min(staffPage * STAFF_PER_PAGE, rows.length)} of{" "}
                     {rows.length} staff
                     {unknownCount > 0 &&
-                      ` · ${unknownCount} employee ID${unknownCount === 1 ? "" : "s"} with shifts this week are not active staff (see List)`}
+                      ` · ${unknownCount} employee ID${unknownCount === 1 ? "" : "s"} with shifts this ${period} are not active staff (see List)`}
                   </div>
                   {staffPages > 1 && (
                     <div className="flex items-center gap-2">
@@ -784,6 +905,8 @@ const ShiftSchedulePage = () => {
         onCancel={() => setRemoveTarget(null)}
         onConfirm={handleRemove}
       />
+
+      {autoRoster.dialog}
 
       <ReplaceShiftDialog
         target={replaceTarget}

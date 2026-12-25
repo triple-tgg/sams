@@ -1,5 +1,6 @@
 'use client'
-import React, { useState, useMemo, useRef } from 'react'
+import React, { useState, useMemo, useRef, useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -46,6 +47,13 @@ import { StaffExcelImportModal } from './components/StaffExcelImportModal'
 import { DeleteStaffDialog, type DeleteStaffTarget } from './components/DeleteStaffDialog'
 import { exportStaffs, getStaffsTemplate } from '@/lib/api/migration/importStaff'
 import { exportAmels, getAmelsTemplate } from '@/lib/api/migration/amelFiles'
+import {
+    ALREADY_SAVED, checkAmelsAgainstSaved, fetchSavedAmelsFor, importAmels, loadAmelImportLookups, parseAmelsFile,
+    type AmelImportLookups, type StaffAmelImportItem,
+} from '@/lib/api/migration/amelImport'
+import type { ImportPreview } from '@/lib/api/migration/hrTimeLeaveImport'
+import ExcelImportPreviewDialog, { type ImportPreviewColumn } from '../_components/ExcelImportPreviewDialog'
+import { useExcelImportFile } from '../_components/useExcelImportFile'
 import { useApiTemplateDownload } from '@/hooks/use-api-template-download'
 import './hr-staff.css'
 import { MENU } from "@/lib/permission-codes";
@@ -62,6 +70,15 @@ const staffTypeColors: Record<string, string> = {
     'Trainee': '#d97706',
     'Operational Staff': '#dc2626',
 }
+
+const AMEL_IMPORT_COLUMNS: ImportPreviewColumn[] = [
+    { key: 'licenceType', label: 'Licence Type', className: 'whitespace-nowrap' },
+    { key: 'employeeId', label: 'Staff ID' },
+    { key: 'name', label: 'Staff Name' },
+    { key: 'aircraft', label: 'Aircraft', className: 'whitespace-nowrap' },
+    { key: 'engine', label: 'Engine', className: 'whitespace-nowrap' },
+    { key: 'cell', label: 'Cell' },
+]
 
 export default function HRStaffListPage() {
     const locale = useLocale();
@@ -84,6 +101,25 @@ export default function HRStaffListPage() {
     const { downloadTemplate: downloadExport, isDownloading: isExporting } = useApiTemplateDownload(exportStaffs)
     const { downloadTemplate: downloadAmelTemplate, isDownloading: isDownloadingAmelTemplate } = useApiTemplateDownload(getAmelsTemplate)
     const { downloadTemplate: downloadAmelExport, isDownloading: isExportingAmel } = useApiTemplateDownload(exportAmels)
+
+    // AMEL import: masters are loaded when a file is picked, so the rows are checked against current data
+    const queryClient = useQueryClient()
+    const amelLookupsRef = useRef<AmelImportLookups | null>(null)
+    const parseAmelImport = useCallback(async (data: ArrayBuffer) => {
+        const lookups = await loadAmelImportLookups()
+        amelLookupsRef.current = lookups
+        return parseAmelsFile(data, lookups)
+    }, [])
+    const checkAmelImport = useCallback(
+        async (preview: ImportPreview<StaffAmelImportItem>) =>
+            checkAmelsAgainstSaved(preview, await fetchSavedAmelsFor(preview), amelLookupsRef.current?.licenceTypes),
+        []
+    )
+    // Reading masters and every staff's saved ratings takes a few seconds: open the preview right away
+    const amelImport = useExcelImportFile(parseAmelImport, checkAmelImport, {
+        openWhileReading: true,
+        readingText: 'Reading the file and loading staff and aircraft data…',
+    })
 
     const handleImportClick = () => {
         importFileInputRef.current?.click()
@@ -244,6 +280,13 @@ export default function HRStaffListPage() {
                             className="hidden"
                             onChange={handleImportFileSelect}
                         />
+                        <input
+                            ref={amelImport.inputRef}
+                            type="file"
+                            accept=".xlsx,.xls"
+                            className="hidden"
+                            onChange={amelImport.onFileChange}
+                        />
                         <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
                             <Button
                                 size="sm"
@@ -263,7 +306,7 @@ export default function HRStaffListPage() {
                                         className="hr-btn-import h-8"
                                         data-tour="hr.staff.amel-actions"
                                     >
-                                        {isDownloadingAmelTemplate || isExportingAmel
+                                        {isDownloadingAmelTemplate || isExportingAmel || amelImport.isReading
                                             ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
                                             : <BadgeCheck className="h-4 w-4 mr-1.5" />}
                                         AMEL
@@ -271,6 +314,14 @@ export default function HRStaffListPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-48">
+                                    <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
+                                        <DropdownMenuItem onSelect={amelImport.pickFile} disabled={amelImport.isReading}>
+                                            {amelImport.isReading
+                                                ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                : <FileUp className="h-4 w-4 mr-2" />}
+                                            Import AMEL
+                                        </DropdownMenuItem>
+                                    </PermissionActionGuard>
                                     <PermissionActionGuard menuCode={MENU.HR_STAFF} action="canCreate">
                                         <DropdownMenuItem onSelect={downloadAmelTemplate} disabled={isDownloadingAmelTemplate}>
                                             {isDownloadingAmelTemplate
@@ -987,6 +1038,27 @@ export default function HRStaffListPage() {
                     setSelectedImportFile(null)
                 }}
                 onImportSuccess={() => refetch()}
+            />
+
+            {/* AMEL Import preview */}
+            <ExcelImportPreviewDialog
+                open={amelImport.open}
+                onOpenChange={amelImport.setOpen}
+                title="Import AMEL"
+                itemLabel={{ one: 'aircraft rating', many: 'aircraft ratings' }}
+                fileName={amelImport.fileName}
+                preview={amelImport.preview}
+                columns={AMEL_IMPORT_COLUMNS}
+                onImport={importAmels}
+                onImported={() => {
+                    refetch()
+                    queryClient.invalidateQueries({ queryKey: ['qa-staff-detail'] })
+                }}
+                warningExample="an aircraft already saved on the staff with the other licence type"
+                skipError={ALREADY_SAVED}
+                matrixHint="One tab per sheet. Only the aircraft columns and staff rows the sheet fills are shown."
+                loading={amelImport.isReading}
+                loadingText={amelImport.readingStep}
             />
 
             {/* Delete Confirmation */}

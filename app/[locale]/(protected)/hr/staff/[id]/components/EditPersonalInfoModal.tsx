@@ -17,7 +17,11 @@ export interface PersonalInfoFormData {
     placeOfBirth: string
     /** National type id (Thai ID / Passport) as a string */
     nationalTypeId: string
+    /** Thai ID card number */
     idCard: string
+    passportNumber: string
+    /** Passport expiry as YYYY-MM-DD; empty when not set */
+    passportExpiry: string
     nationality: string
 }
 
@@ -96,6 +100,8 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
         placeOfBirth: blankIfDash(staff.placeOfBirth),
         nationalTypeId: staff.nationalTypeId ? String(staff.nationalTypeId) : '',
         idCard: blankIfDash(staff.idCard),
+        passportNumber: blankIfDash(staff.passportNumber),
+        passportExpiry: toDateInputValue(staff.passportExpiry),
         nationality: blankIfDash(staff.nationality),
     })
 
@@ -110,6 +116,8 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
                 placeOfBirth: blankIfDash(staff.placeOfBirth),
                 nationalTypeId: staff.nationalTypeId ? String(staff.nationalTypeId) : '',
                 idCard: blankIfDash(staff.idCard),
+                passportNumber: blankIfDash(staff.passportNumber),
+                passportExpiry: toDateInputValue(staff.passportExpiry),
                 nationality: blankIfDash(staff.nationality),
             })
         }
@@ -248,7 +256,16 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
                         </div>
                         <div className="col-span-3">
                             <FormField
-                                label="Thai ID / Passport No."
+                                label="Nationality"
+                                name="nationality"
+                                value={form.nationality}
+                                onChange={handleChange}
+                                placeholder="Nationality"
+                            />
+                        </div>
+                        <div className="col-span-full">
+                            <FormField
+                                label="Thai ID Card No."
                                 name="idCard"
                                 value={form.idCard}
                                 onChange={handleChange}
@@ -257,11 +274,20 @@ export function EditPersonalInfoModal({ isOpen, onClose, staff, onSave }: EditPe
                         </div>
                         <div className="col-span-3">
                             <FormField
-                                label="Nationality"
-                                name="nationality"
-                                value={form.nationality}
+                                label="Passport No."
+                                name="passportNumber"
+                                value={form.passportNumber}
                                 onChange={handleChange}
-                                placeholder="Nationality"
+                                placeholder="Passport No."
+                            />
+                        </div>
+                        <div className="col-span-3">
+                            <FormField
+                                label="Passport Expiry"
+                                name="passportExpiry"
+                                value={form.passportExpiry}
+                                onChange={handleChange}
+                                type="date"
                             />
                         </div>
                     </div>

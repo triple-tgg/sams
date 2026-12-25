@@ -172,6 +172,26 @@ describe("staff education years", () => {
     });
 });
 
+describe("passport and English address fields", () => {
+    it("keeps them when another section is saved", () => {
+        const payload = buildStaffUpsertRequest(
+            makeStaff({ passportNumber: "AA1234567", passportExpirationDate: "2030-05-01T00:00:00", addressEn: "1 Sukhumvit Rd, Bangkok" }),
+            { phone: "02" },
+        );
+        expect(payload).toMatchObject({
+            phone: "02",
+            passportNumber: "AA1234567",
+            passportExpirationDate: "2030-05-01",
+            addressEn: "1 Sukhumvit Rd, Bangkok",
+        });
+    });
+
+    it("sends blanks (null expiry) when they are not set", () => {
+        const payload = buildStaffUpsertRequest(makeStaff({ passportNumber: null, passportExpirationDate: null, addressEn: null }));
+        expect(payload).toMatchObject({ passportNumber: "", passportExpirationDate: null, addressEn: "" });
+    });
+});
+
 describe("staff department mapping fields", () => {
     it("keeps the mapping and HR master ids when another field is edited", () => {
         const payload = buildStaffUpsertRequest(

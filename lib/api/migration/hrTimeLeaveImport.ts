@@ -36,6 +36,31 @@ export interface ImportRow<TPayload> {
   notes: string[];
   /** Where the row sits in a monthly grid file (see ImportGrid) */
   gridCell?: ImportGridCell;
+  /** Where the row sits in a staff × column file (see ImportMatrix) */
+  matrixCell?: ImportMatrixCell;
+}
+
+export interface ImportMatrixCell {
+  /** Index into ImportMatrix.staff */
+  staff: number;
+  /** ImportMatrix.columns key (unique across the file's sheets) */
+  column: string;
+  /** The cell as written */
+  text: string;
+}
+
+/**
+ * Layout of a file with one row per staff member and one column per item under a group header
+ * (AMEL: aircraft model over engine), so the preview can show it the way the sheet does.
+ */
+export interface ImportMatrix {
+  /** Name of the sheet the layout comes from, shown as a tab when the file has more than one */
+  label?: string;
+  /** Top header, in sheet order; each group spans its columns */
+  groups: { label: string; columns: string[] }[];
+  /** Second header, in sheet order; `error` = the column itself cannot be imported */
+  columns: { key: string; label: string; error?: string }[];
+  staff: { rowNumber: number; employeeId: string; name: string }[];
 }
 
 /** Prefixes a grid cell can carry before the timetable code: "*BKK-D", "(LE)BKK-N". */
@@ -66,6 +91,8 @@ export interface ImportPreview<TPayload> {
   errorCount: number;
   /** Set when the file is a monthly grid */
   grid?: ImportGrid;
+  /** Set when the file is made of staff × column sheets: one layout per sheet, in file order */
+  matrices?: ImportMatrix[];
 }
 
 export interface TimetableAssignmentImportItem {
@@ -90,10 +117,10 @@ export interface StaffLeaveImportItem {
 
 // ── Cell helpers ──
 
-type Cell = string | number | boolean | Date | null | undefined;
+export type Cell = string | number | boolean | Date | null | undefined;
 
 const normHeader = (v: Cell) => String(v ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const normKey = (v: Cell) => String(v ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+export const normKey = (v: Cell) => String(v ?? "").trim().replace(/\s+/g, " ").toUpperCase();
 
 export const cellText = (v: Cell): string => {
   if (v === null || v === undefined) return "";
@@ -147,7 +174,7 @@ const positiveInt = (v: Cell): number | null => {
 
 type SheetRows = Cell[][];
 
-const sheetRows = (wb: XLSX.WorkBook, name: string): SheetRows | null => {
+export const sheetRows = (wb: XLSX.WorkBook, name: string): SheetRows | null => {
   const ws = wb.Sheets[name];
   if (!ws) return null;
   return XLSX.utils.sheet_to_json<Cell[]>(ws, { header: 1, raw: true, defval: null, blankrows: false });
@@ -224,7 +251,7 @@ function resolve(
   return null;
 }
 
-function readWorkbook(data: ArrayBuffer): XLSX.WorkBook {
+export function readWorkbook(data: ArrayBuffer): XLSX.WorkBook {
   try {
     // Not cellDates: in xlsx 0.18 that turns midnight into 23:59:56 of the day before in some time
     // zones (Asia/Bangkok). Date cells stay serial numbers and parseDateCell converts them exactly.
@@ -234,7 +261,7 @@ function readWorkbook(data: ArrayBuffer): XLSX.WorkBook {
   }
 }
 
-function mainSheet(wb: XLSX.WorkBook, preferred: string, required: (string | string[])[]) {
+export function mainSheet(wb: XLSX.WorkBook, preferred: string, required: (string | string[])[]) {
   const sheetName = findSheet(wb, preferred);
   const rows = sheetName ? sheetRows(wb, sheetName) : null;
   if (!sheetName || !rows || rows.length === 0) throw new Error("The file has no data sheet.");
@@ -257,7 +284,7 @@ function mainSheet(wb: XLSX.WorkBook, preferred: string, required: (string | str
 
 const overlaps = (aStart: string, aEnd: string, bStart: string, bEnd: string) => aStart <= bEnd && bStart <= aEnd;
 
-const finish = <T>(sheetName: string, rows: ImportRow<T>[], grid?: ImportGrid): ImportPreview<T> => {
+export const finish = <T>(sheetName: string, rows: ImportRow<T>[], grid?: ImportGrid): ImportPreview<T> => {
   const validCount = rows.filter((r) => r.payload).length;
   return { sheetName, rows, validCount, errorCount: rows.length - validCount, ...(grid ? { grid } : {}) };
 };
@@ -733,7 +760,8 @@ export async function fetchAllLeaves(): Promise<StaffLeave[]> {
     if (res.error) throw new Error(res.error);
     const data = res.responseData ?? [];
     all.push(...data);
-    if (data.length < MAX_PER_PAGE || all.length >= (res.total ?? 0)) break;
+    // Stop on a short page, not at `total`: some list APIs send `total` as the rows on that page
+    if (data.length < MAX_PER_PAGE) break;
   }
   return all;
 }
@@ -779,7 +807,7 @@ export function readImportResponse(data: ImportResponse | null | undefined, fail
   return typeof body.responseData === "number" ? body.responseData : null;
 }
 
-const postImport = async (url: string, items: unknown[], failMessage: string): Promise<number | null> => {
+export const postImport = async (url: string, items: unknown[], failMessage: string): Promise<number | null> => {
   let data: ImportResponse;
   try {
     const res = await axiosConfig.post(url, items, { timeout: 120000 });

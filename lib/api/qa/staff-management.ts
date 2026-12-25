@@ -61,9 +61,15 @@ export interface QAStaffItem {
     placeOfBirth: string | null;
     nationality: string | null;
     idCardNo: string | null;
+    /** Passport number, kept apart from the Thai ID card number. */
+    passportNumber?: string | null;
+    /** Passport expiry, ISO date-time (e.g. "2030-05-01T00:00:00"). */
+    passportExpirationDate?: string | null;
     phone: string | null;
     email: string | null;
     address: string | null;
+    /** Address in English (address is the Thai one). */
+    addressEn?: string | null;
     employeeId: string | null;
     startDate: string | null;
     endWorkingDate: string | null;
@@ -360,7 +366,7 @@ export interface UpsertStaffDocument {
 export interface UpsertAircraftLicense {
     id: number;
     aircraftEngineId: number;
-    /** Licence type (backend spells it "Licens"). Master and meaning not confirmed yet; sent back unchanged when the staff record has one. */
+    /** Licence type id from /master/staffAircraftLicensTypes (1 AMEL, 2 CERTIFICATE on staging); backend spells it "Licens". Sent back unchanged when the staff record has one. */
     staffAircraftLicensTypeId?: number | null;
     isDelete: boolean;
 }
@@ -393,9 +399,13 @@ export interface UpsertStaffRequest {
     placeOfBirth: string;
     nationality: string;
     idCardNo: string;
+    passportNumber: string;
+    /** YYYY-MM-DD, or null when not set. */
+    passportExpirationDate: string | null;
     phone: string;
     email: string;
     address: string;
+    addressEn: string;
     employeeId: string;
     startDate: string;
     endWorkingDate: string | null;
@@ -621,7 +631,7 @@ export interface StaffAircraftLicenseItem {
     id: number;
     staffId: number;
     aircraftEngineId: number;
-    /** Licence type (backend spells it "Licens"); master not confirmed yet. */
+    /** Licence type id from /master/staffAircraftLicensTypes (AMEL, CERTIFICATE); backend spells it "Licens". */
     staffAircraftLicensTypeId?: number | null;
     aircraftEngineObj: AircraftEngineObj | null;
     isdelete: boolean;
@@ -686,9 +696,15 @@ export interface StaffByIdData {
     placeOfBirth: string | null;
     nationality: string | null;
     idCardNo: string | null;
+    /** Passport number, kept apart from the Thai ID card number. */
+    passportNumber?: string | null;
+    /** Passport expiry, ISO date-time (e.g. "2030-05-01T00:00:00"). */
+    passportExpirationDate?: string | null;
     phone: string | null;
     email: string | null;
     address: string | null;
+    /** Address in English (address is the Thai one). */
+    addressEn?: string | null;
     employeeId: string | null;
     /** True when a login account is linked to this staff member. */
     isUser?: boolean;
@@ -759,9 +775,13 @@ export const buildStaffUpsertRequest = (
     placeOfBirth: data.placeOfBirth || "",
     nationality: data.nationality || "",
     idCardNo: data.idCardNo || "",
+    // Sent back as they are, so saving another section never clears them
+    passportNumber: data.passportNumber || "",
+    passportExpirationDate: data.passportExpirationDate ? data.passportExpirationDate.slice(0, 10) : null,
     phone: data.phone || "",
     email: data.email || "",
     address: data.address || "",
+    addressEn: data.addressEn || "",
     employeeId: data.employeeId || "",
     startDate: data.startDate || "",
     endWorkingDate: data.endWorkingDate || null,

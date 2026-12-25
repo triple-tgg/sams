@@ -53,6 +53,8 @@ export interface RosterStaff {
     employeeId: string;
     name: string;
     jobTitle: string;
+    /** Staff type name from Staff Management (e.g. "Frontline"). */
+    staffTypeName?: string;
     isActive: boolean;
     stationId: number | null;
     stationCode: string;

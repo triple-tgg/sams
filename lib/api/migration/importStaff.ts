@@ -35,13 +35,19 @@ export interface ImportStaffInfo {
     staffJobTitleId: number | null;
     /** Resolved from the Station column against the station master; BKK when blank. */
     stationId: number | null;
+    /** Thai ID card number only; the passport has its own columns since 2026-12-25. */
     idCardNo: string;
+    passportNumber: string;
+    /** From the "passport expiration date" column, as written in the file; null when blank. */
+    passportExpirationDate: string | null;
     nationality: string;
     dateOfBirth: string;
     placeOfBirth: string;
     phone: string;
     email: string;
     address: string;
+    /** From the AddressEn column (address is the Thai one). */
+    addressEn: string;
     /** Resolved from the ID Type column against the national type master. */
     staffNationalTypeId: number | null;
     staffJobGradeId: number | null;
@@ -80,6 +86,11 @@ export function amelEndorsementFromCell(value: string): string | null {
 export interface ImportAircraftLicense extends StaffRef {
     /** Resolved from the Aircraft License column against the licence master. */
     aircraftLicenseId: number;
+    /**
+     * From the staffAircraftLicensTypeCode column (code "AMEL" / "CERTIFICATE" or name "License (AMEL)")
+     * against /master/staffAircraftLicensTypes; null when blank or unknown.
+     */
+    staffAircraftLicensTypeId: number | null;
 }
 
 export interface ImportPreviousTrainingRecord extends StaffRef {
@@ -158,6 +169,8 @@ export interface ImportStaffLookups {
     aircraftLicenses?: Array<{ id: number; code?: string | null; name: string }>;
     aircraftCombinations?: Array<any>;
     aircraftRowMappings?: Record<number, SplitAircraftCombinationItem[]>;
+    /** Staff aircraft licence types (AMEL, CERTIFICATE), for the staffAircraftLicensTypeCode column. */
+    aircraftLicenceTypes?: MasterOption[];
     amelCategories?: Array<{ id: number; code?: string | null; name: string }>;
     courses?: Array<{ id?: number; courseCode: string; courseName: string }>;
     /** Name title master, for the Title / Title TH columns. */
@@ -213,6 +226,9 @@ const SHEET_SECTIONS: Record<string, keyof ImportStaffRequest> = {
     amellicense: "amelLicense",
     amel: "amelLicense",
     aircraftlicense: "aircraftLicense",
+    // The template splits Aircraft License by licence type; mergeAircraftLicenseSheets joins them
+    aircraftlicenseamel: "aircraftLicense",
+    aircraftlicensecertificate: "aircraftLicense",
     previoustrainingrecords: "previousTrainingRecords",
     previoustraining: "previousTrainingRecords",
     trainingrecords: "trainingRecords",
@@ -234,6 +250,62 @@ export function isMasterDataSheet(sheetName: string): boolean {
 export function sectionForSheet(sheetName: string): keyof ImportStaffRequest | null {
     if (isMasterDataSheet(sheetName)) return null;
     return SHEET_SECTIONS[normalizeKey(sheetName)] ?? null;
+}
+
+// ── Aircraft License sheets ─────────────────────────────────────────────────
+
+/** Licence type column of the Aircraft License sheets (code or name of /master/staffAircraftLicensTypes). */
+export const AIRCRAFT_LICENCE_TYPE_COLUMNS = ["staffaircraftlicenstypecode", "staffaircraftlicenstype", "licencetype", "licensetype"];
+/** Header of the licence type column in the merged sheet; the template's own header is staffAircraftLicensTypeCode */
+export const AIRCRAFT_LICENCE_TYPE_HEADER = "Licence Type";
+export const MERGED_AIRCRAFT_LICENSE_SHEET = "Aircraft License";
+
+/** "Aircraft License (AMEL)" → "AMEL", "Aircraft License (Certificate)" → "CERTIFICATE"; null without a suffix. */
+export function licenceTypeCodeFromSheetName(sheetName: string): string | null {
+    const m = sheetName.match(/\(([^)]+)\)\s*$/);
+    return m ? m[1].trim().toUpperCase() : null;
+}
+
+/**
+ * The template has one Aircraft License sheet per licence type ("Aircraft License (AMEL)",
+ * "Aircraft License (Certificate)"). They are shown and sent as one "Aircraft License" sheet with a
+ * "Licence Type" column (staffAircraftLicensTypeCode in the template); a blank type is filled from the sheet the row came from. Rows are
+ * numbered again from 1. Other sheets are left as they are, in place.
+ */
+export function mergeAircraftLicenseSheets<T extends ParsedSheetInput>(sheets: T[]): T[] {
+    const licenceSheets = sheets.filter((s) => sectionForSheet(s.name) === "aircraftLicense");
+    if (licenceSheets.length === 0) return sheets;
+
+    const typeHeaderOf = (s: ParsedSheetInput) =>
+        s.headers.find((h) => AIRCRAFT_LICENCE_TYPE_COLUMNS.includes(normalizeKey(h)));
+    const headers: string[] = [];
+    for (const s of licenceSheets) {
+        for (const h of s.headers) {
+            if (AIRCRAFT_LICENCE_TYPE_COLUMNS.includes(normalizeKey(h))) continue;
+            if (!headers.includes(h)) headers.push(h);
+        }
+    }
+    headers.push(AIRCRAFT_LICENCE_TYPE_HEADER);
+
+    const rows: ParsedSheetRow[] = [];
+    for (const s of licenceSheets) {
+        const typeHeader = typeHeaderOf(s);
+        const fallback = licenceTypeCodeFromSheetName(s.name) ?? "";
+        for (const r of s.rows) {
+            const data: Record<string, string> = {};
+            for (const h of headers) data[h] = h === AIRCRAFT_LICENCE_TYPE_HEADER ? "" : r.data[h] ?? "";
+            data[AIRCRAFT_LICENCE_TYPE_HEADER] = (typeHeader ? r.data[typeHeader] ?? "" : "").trim() || fallback;
+            rows.push({ ...r, rowIndex: rows.length + 1, data });
+        }
+    }
+
+    const merged = { ...licenceSheets[0], name: MERGED_AIRCRAFT_LICENSE_SHEET, headers, rows } as T;
+    const out: T[] = [];
+    for (const s of sheets) {
+        if (sectionForSheet(s.name) !== "aircraftLicense") out.push(s);
+        else if (s === licenceSheets[0]) out.push(merged);
+    }
+    return out;
 }
 
 // ── Lookups ─────────────────────────────────────────────────────────────────
@@ -452,6 +524,7 @@ export function buildImportStaffPayload(
 
     const stationIndex = buildLookupIndex(lookups.stations ?? []);
     const licenceIndex = buildLookupIndex(lookups.aircraftLicenses ?? []);
+    const licenceTypeIndex = buildLookupIndex(lookups.aircraftLicenceTypes ?? []);
     const categoryIndex = buildLookupIndex(lookups.amelCategories ?? []);
     const courseIndex = new Map<string, string>();
     if (lookups.courses) {
@@ -534,13 +607,18 @@ export function buildImportStaffPayload(
                     staffDepartmentMappingId,
                     ...mappingOrgIds(positionMapping?.mapping),
                     stationId,
-                    idCardNo: get(data, ["thaiidpassportno", "thaiidcardno", "idcardno"]),
+                    // "Thai ID" in the current template; older files used "Thai ID / Passport No."
+                    idCardNo: get(data, ["thaiid", "thaiidcardno", "idcardno", "thaiidpassportno"]),
+                    passportNumber: get(data, ["passportno", "passportnumber"]),
+                    passportExpirationDate:
+                        get(data, ["passportexpirationdate", "passportexpirydate", "passportexpiry"]) || null,
                     nationality: get(data, ["nationality"]),
                     dateOfBirth: get(data, ["dateofbirth", "dob"]),
                     placeOfBirth: get(data, ["placeofbirth"]),
                     phone: get(data, ["phone"]),
                     email: get(data, ["email"]),
-                    address: get(data, ["address"]),
+                    address: get(data, ["address", "addressth", "addressthai"]),
+                    addressEn: get(data, ["addressen", "addressenglish"]),
                     staffNationalTypeId: masterId(ID_TYPE_COLUMNS, lookups.nationalTypes, "ID type"),
                     staffJobGradeId: masterId(JOB_GRADE_COLUMNS, lookups.jobGrades, "job grade"),
                     staffCareerTrackId: masterId(CAREER_TRACK_COLUMNS, lookups.careerTracks, "career track"),
@@ -588,6 +666,12 @@ export function buildImportStaffPayload(
                 const licenceName = get(data, ["aircraftlicense"]);
                 if (!licenceName) continue;
 
+                const typeText = get(data, AIRCRAFT_LICENCE_TYPE_COLUMNS);
+                const staffAircraftLicensTypeId = typeText ? licenceTypeIndex.get(normalizeKey(typeText)) ?? null : null;
+                if (typeText && staffAircraftLicensTypeId === null) {
+                    warnings.push(`${sheet.name} row ${rowIndex}: licence type "${typeText}" is not in the aircraft licence type master`);
+                }
+
                 // 1. If pre-resolved combinations mapping is provided for this row
                 const customMappings = lookups.aircraftRowMappings?.[rowIndex];
                 if (customMappings && customMappings.length > 0) {
@@ -596,6 +680,7 @@ export function buildImportStaffPayload(
                             add("aircraftLicense", {
                                 ...ref,
                                 aircraftLicenseId: item.combinationId,
+                                staffAircraftLicensTypeId,
                             });
                         }
                     }
@@ -613,6 +698,7 @@ export function buildImportStaffPayload(
                                 add("aircraftLicense", {
                                     ...ref,
                                     aircraftLicenseId: item.combinationId,
+                                    staffAircraftLicensTypeId,
                                 });
                             }
                         }
@@ -628,7 +714,7 @@ export function buildImportStaffPayload(
                 if (!matched) {
                     warnings.push(`${sheet.name} row ${rowIndex}: aircraft licence "${licenceName}" is not in the licence master`);
                 }
-                add("aircraftLicense", { ...ref, aircraftLicenseId: matched ?? 0 });
+                add("aircraftLicense", { ...ref, aircraftLicenseId: matched ?? 0, staffAircraftLicensTypeId });
                 continue;
             }
 
@@ -1356,7 +1442,6 @@ export async function fetchKnownStaffIndex(
     maxPages = 40
 ): Promise<Map<string, StaffNameRef>> {
     const byId = new Map<string, StaffNameRef>();
-    let collected = 0;
 
     for (let page = 1; page <= maxPages; page++) {
         const res = await getQAStaffList({
@@ -1380,10 +1465,9 @@ export async function fetchKnownStaffIndex(
                 fullNameEn: staff.fullNameEn ?? "",
             });
         }
-        collected += batch.length;
 
-        const total = res.total ?? res.totalAll ?? collected;
-        if (batch.length === 0 || collected >= total) break;
+        // Stop on a short page: staff-management/listdata sends `total` as the rows on that page, not the overall count
+        if (batch.length < pageSize) break;
     }
 
     return byId;
@@ -1425,20 +1509,10 @@ const staffsExportFilename = () => {
     return `Staffs Export ${ymd}.xlsx`;
 };
 
-/**
- * POST /migration/staffs-export — all staff as an Excel file.
- * Staging currently serves this route with GET only (POST → 405), so a 405 retries with GET.
- */
+/** GET /migration/staffs-export — all staff as an Excel file (GET only; POST → 405). */
 export const exportStaffs = async (): Promise<TemplateDownload> => {
-    const config = { responseType: "blob" as const, timeout: 120000 }; // file download
     try {
-        let response;
-        try {
-            response = await axiosConfig.post("/migration/staffs-export", {}, config);
-        } catch (error: any) {
-            if (error?.response?.status !== 405) throw error;
-            response = await axiosConfig.get("/migration/staffs-export", config);
-        }
+        const response = await axiosConfig.get("/migration/staffs-export", { responseType: "blob", timeout: 120000 });
         return {
             blob: response.data as Blob,
             fileName: parseContentDispositionFilename(
